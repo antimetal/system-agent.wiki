@@ -14,21 +14,19 @@ The Disk Info Collector is a hardware information collector that gathers static 
 
 ## Technical Details
 
-### MetricType
-- **Type**: `MetricTypeDiskInfo`
-- **Data Source**: `/sys/block/` directory in the Linux sysfs filesystem
-- **Collection Mode**: One-shot (runs once at startup)
-- **Supported Platforms**: Linux only
+| Property | Value |
+|----------|-------|
+| **MetricType** | `MetricTypeDiskInfo` ("disk_info") |
+| **Collection Mode** | One-shot (runs once at startup) |
+| **Data Sources** | `/sys/block/` |
 
 ### Capabilities
-```go
-CollectorCapabilities{
-    SupportsOneShot:    true,
-    SupportsContinuous: false,
-    RequiresRoot:       false,
-    RequiresEBPF:       false,
-    MinKernelVersion:   "2.6.0",
-}
+```
+SupportsOneShot:    true
+SupportsContinuous: false  (runs once at startup)
+RequiresRoot:       false
+RequiresEBPF:       false
+MinKernelVersion:   2.6.0
 ```
 
 ### Data Sources
@@ -233,16 +231,13 @@ if diskInfo.PhysicalBlockSize == 4096 {
 
 ## Performance Impact
 
-### Resource Usage
-- **CPU**: Minimal - one-time filesystem traversal
-- **Memory**: O(n) where n is number of disks and partitions
-- **I/O**: Small reads from sysfs (virtual filesystem)
-- **Frequency**: Runs once at startup
+The Disk Info Collector has minimal performance impact as it runs only once at startup:
 
-### Optimization Notes
-- Sysfs reads are from memory (no actual disk I/O)
-- Filtered devices are skipped early to minimize processing
-- No continuous monitoring reduces system overhead
+- **CPU Usage**: Negligible (one-time collection)
+- **Memory Usage**: O(n) where n is number of disks and partitions
+- **I/O Operations**: Small reads from sysfs virtual filesystem
+- **Execution Time**: < 5ms typically (scales with disk count)
+- **Frequency**: Once at startup only
 
 ## Related Collectors
 

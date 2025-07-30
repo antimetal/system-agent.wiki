@@ -14,9 +14,11 @@ The CPU Info Collector is a hardware information collector in the Antimetal Syst
 
 ## Technical Details
 
-### Metric Type
-- **Type**: `cpu_info`
-- **Category**: Hardware configuration collector
+| Property | Value |
+|----------|-------|
+| **MetricType** | `MetricTypeCPUInfo` ("cpu_info") |
+| **Collection Mode** | One-shot (runs once at startup) |
+| **Data Sources** | `/proc/cpuinfo`, `/sys/devices/system/cpu/` |
 
 ### Data Sources
 - **Primary**: `/proc/cpuinfo` - CPU specifications and topology
@@ -24,15 +26,13 @@ The CPU Info Collector is a hardware information collector in the Antimetal Syst
   - `/sys/devices/system/cpu/cpu0/cpufreq/` - Frequency scaling information
   - `/sys/devices/system/node/` - NUMA node detection
 
-### Collector Capabilities
-```go
-capabilities := performance.CollectorCapabilities{
-    SupportsOneShot:    true,
-    SupportsContinuous: false,  // Runs once at startup
-    RequiresRoot:       false,
-    RequiresEBPF:       false,
-    MinKernelVersion:   "2.6.0",
-}
+### Capabilities
+```
+SupportsOneShot:    true
+SupportsContinuous: false  (runs once at startup)
+RequiresRoot:       false
+RequiresEBPF:       false
+MinKernelVersion:   2.6.0
 ```
 
 ## Collected Metrics
@@ -217,19 +217,13 @@ hasAESNI := slices.Contains(cpuInfo.Flags, "aes")
 
 ## Performance Impact
 
-- **Execution Time**: Typically < 10ms
-- **Memory Usage**: Minimal (~10KB for typical systems)
-- **CPU Usage**: Negligible (one-time collection)
-- **I/O Operations**: 
-  - 1 read of `/proc/cpuinfo` (typically 2-20KB)
-  - 2 reads of sysfs frequency files (< 100 bytes each)
-  - 1 glob operation for NUMA detection
+The CPU Info Collector has minimal performance impact as it runs only once at startup:
 
-### Resource Characteristics
-- **Non-blocking**: Uses simple file reads
-- **No system calls**: Pure filesystem operations
-- **No root required**: All files are world-readable
-- **Thread-safe**: No shared state
+- **CPU Usage**: Negligible (one-time collection)
+- **Memory Usage**: ~10KB for typical systems
+- **I/O Operations**: One read of `/proc/cpuinfo` plus few sysfs reads
+- **Execution Time**: < 10ms typically
+- **Frequency**: Once at startup only
 
 ## Related Collectors
 

@@ -1,35 +1,40 @@
-# NUMA Collector
+# NUMA Memory Collector
 
 ## Overview
 
-The NUMA (Non-Uniform Memory Access) Collector monitors memory access patterns and topology in NUMA-enabled systems. NUMA is a computer memory design where memory access time depends on the memory location relative to the processor. In NUMA systems, processors can access their own local memory faster than non-local memory (typically 2-3x slower for remote access).
+The NUMA (Non-Uniform Memory Access) Memory Collector continuously monitors memory access patterns and allocation statistics in NUMA-enabled systems. NUMA is a computer memory design where memory access time depends on the memory location relative to the processor. In NUMA systems, processors can access their own local memory faster than non-local memory (typically 2-3x slower for remote access).
 
 This collector is essential for:
 - **Performance optimization**: Identifying memory locality issues that can significantly impact application performance
 - **Resource allocation**: Understanding CPU and memory topology for better workload placement
 - **Troubleshooting**: Detecting cross-node memory access patterns that indicate suboptimal configurations
-- **Capacity planning**: Monitoring per-node memory usage and allocation patterns
+- **Capacity planning**: Monitoring per-node memory usage and allocation patterns in real-time
+
+Unlike other hardware info collectors, NUMA continuously monitors runtime statistics because memory allocation patterns change dynamically during system operation.
 
 ## Technical Details
 
-### MetricType
-`MetricTypeNUMA` ("numa")
+| Property | Value |
+|----------|-------|
+| **MetricType** | `MetricTypeNUMA` ("numa") |
+| **Collection Mode** | Continuous (periodic) |
+| **Data Sources** | `/sys/devices/system/node/`, `/proc/sys/kernel/` |
 
 ### Data Sources
-- `/sys/devices/system/node/node*/numastat` - Per-node allocation statistics
-- `/sys/devices/system/node/node*/meminfo` - Per-node memory usage
-- `/sys/devices/system/node/node*/cpulist` - CPUs assigned to each node
-- `/sys/devices/system/node/node*/distance` - Distance matrix between nodes
+- `/sys/devices/system/node/node*/numastat` - Per-node allocation statistics (runtime)
+- `/sys/devices/system/node/node*/meminfo` - Per-node memory usage (runtime)
+- `/sys/devices/system/node/node*/cpulist` - CPUs assigned to each node (static)
+- `/sys/devices/system/node/node*/distance` - Distance matrix between nodes (static)
 - `/proc/sys/kernel/numa_balancing` - Auto-balancing configuration
 
 ### Capabilities
-| Capability | Value |
-|------------|-------|
-| SupportsOneShot | true |
-| SupportsContinuous | false |
-| RequiresRoot | false |
-| RequiresEBPF | false |
-| MinKernelVersion | 2.6.7 |
+```
+SupportsOneShot:    true
+SupportsContinuous: true  (runs periodically)
+RequiresRoot:       false
+RequiresEBPF:       false
+MinKernelVersion:   2.6.7
+```
 
 ### Source Code
 Primary implementation: [`pkg/performance/collectors/numa.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/numa.go)
@@ -103,8 +108,17 @@ type NUMANodeStats struct {
 ## Configuration
 
 ### Enabling the Collector
-Add `MetricTypeNUMA` to the `EnabledCollectors` in your configuration:
+The NUMA collector runs continuously at the configured interval:
 
+```yaml
+performance:
+  enabled: true
+  interval: "60s"  # Collection interval
+  collectors:
+    - numa
+```
+
+For programmatic configuration:
 ```go
 config := performance.CollectionConfig{
     EnabledCollectors: map[performance.MetricType]bool{
@@ -253,11 +267,13 @@ rate(numa_foreign[5m])
 
 ## Performance Impact
 
-The NUMA collector has minimal performance impact:
+Since this collector runs continuously (unlike other hardware info collectors), consider the ongoing resource usage:
+
 - **CPU Usage**: Negligible - only reads text files from sysfs
 - **Memory Usage**: Small - proportional to number of NUMA nodes (typically < 1KB)
-- **I/O Operations**: Few file reads per collection (5-10 files per node)
+- **I/O Operations**: Few file reads per collection interval (5-10 files per node)
 - **Collection Time**: Fast - typically < 1ms for 2-4 node systems
+- **Frequency Impact**: Default 60s interval has minimal impact; can be adjusted based on monitoring needs
 
 ## Related Collectors
 

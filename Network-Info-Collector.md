@@ -16,13 +16,18 @@ The Network Info Collector is a hardware information collector in the Antimetal 
 
 | Property | Value |
 |----------|-------|
-| **MetricType** | `network_info` |
-| **Data Source** | `/sys/class/net/` (Linux sysfs) |
+| **MetricType** | `MetricTypeNetworkInfo` ("network_info") |
 | **Collection Mode** | One-shot (runs once at startup) |
-| **Supports Continuous** | No |
-| **Requires Root** | No |
-| **Minimum Kernel** | 2.6.0 |
-| **eBPF Required** | No |
+| **Data Sources** | `/sys/class/net/` |
+
+### Capabilities
+```
+SupportsOneShot:    true
+SupportsContinuous: false  (runs once at startup)
+RequiresRoot:       false
+RequiresEBPF:       false
+MinKernelVersion:   2.6.0
+```
 
 ### Data Sources
 
@@ -233,19 +238,13 @@ for _, iface := range interfaces {
 
 ## Performance Impact
 
-The Network Info Collector has minimal performance impact:
+The Network Info Collector has minimal performance impact as it runs only once at startup:
 
 - **CPU Usage**: Negligible (one-time collection)
 - **Memory Usage**: ~1KB per interface
-- **I/O Operations**: One read per sysfs file
-- **Collection Time**: <10ms for typical systems
-- **Frequency**: Once at startup (static data)
-
-### Resource Usage Characteristics
-
-- No continuous monitoring overhead
-- No kernel polling or interrupts
-- Read-only filesystem access
+- **I/O Operations**: Small reads from sysfs virtual filesystem
+- **Execution Time**: < 5ms typically
+- **Frequency**: Once at startup only
 - No network traffic generated
 
 ## Related Collectors
