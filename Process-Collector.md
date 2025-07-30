@@ -87,8 +87,8 @@ This strategy minimizes overhead when monitoring systems with thousands of proce
 ## Data Structure
 
 The Process Collector returns `[]*performance.ProcessStats`. See the implementation at:
-- Collector: [`pkg/performance/collectors/process.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/process.go)
-- Data Types: [`pkg/performance/types.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/types.go#L164-L196)
+- Collector: [`pkg/performance/collectors/process.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/process.go)
+- Data Types: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L164-L196)
 
 ## Configuration
 

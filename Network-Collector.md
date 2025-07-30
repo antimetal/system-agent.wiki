@@ -79,7 +79,7 @@ This collector is essential for:
 
 The collector returns `[]performance.NetworkStats`, an array containing statistics for each network interface. Each `NetworkStats` struct contains all the metrics listed above.
 
-**Source Code**: [`pkg/performance/collectors/network.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/network.go)
+**Source Code**: [`pkg/performance/collectors/network.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/network.go)
 
 ## Configuration
 

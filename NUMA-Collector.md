@@ -37,7 +37,7 @@ MinKernelVersion:   2.6.7
 ```
 
 ### Source Code
-Primary implementation: [`pkg/performance/collectors/numa.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/numa.go)
+Primary implementation: [`pkg/performance/collectors/numa.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/numa.go)
 
 ## Collected Metrics
 

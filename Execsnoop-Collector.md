@@ -56,13 +56,13 @@ The collector captures the following information for each process execution:
 ## Data Structure
 
 ### eBPF Program Location
-- **Source**: `ebpf/src/execsnoop.bpf.c` ([View in branch](https://github.com/antimetal/agent/tree/jallen/ebpf-execsnoop))
+- **Source**: `ebpf/src/execsnoop.bpf.c` ([View in branch](https://github.com/antimetal/system-agent/tree/jallen/ebpf-execsnoop))
 - **Compiled objects**: `execsnoop-5.15.bpf.o`, `execsnoop-6.8.bpf.o`
-- **Type definitions**: [`ebpf/include/execsnoop_types.h`](https://github.com/antimetal/agent/blob/jallen/ebpf-execsnoop/ebpf/include/execsnoop_types.h)
+- **Type definitions**: [`ebpf/include/execsnoop_types.h`](https://github.com/antimetal/system-agent/blob/jallen/ebpf-execsnoop/ebpf/include/execsnoop_types.h)
 
 ### Go Implementation
-- **Collector**: [`pkg/performance/collectors/execsnoop.go`](https://github.com/antimetal/agent/blob/jallen/ebpf-execsnoop/pkg/performance/collectors/execsnoop.go)
-- **Generated types**: [`pkg/performance/collectors/execsnoop_types.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/execsnoop_types.go)
+- **Collector**: [`pkg/performance/collectors/execsnoop.go`](https://github.com/antimetal/system-agent/blob/jallen/ebpf-execsnoop/pkg/performance/collectors/execsnoop.go)
+- **Generated types**: [`pkg/performance/collectors/execsnoop_types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/execsnoop_types.go)
 
 ### Event Structure (C/eBPF)
 ```c
@@ -321,4 +321,4 @@ The Execsnoop collector has minimal performance impact due to eBPF's efficient d
 - [CO-RE Documentation](https://nakryiko.com/posts/bpf-core-reference-guide/)
 - [Linux Tracepoints](https://www.kernel.org/doc/html/latest/trace/tracepoints.html)
 - [BPF Ring Buffer](https://nakryiko.com/posts/bpf-ringbuf/)
-- [Antimetal Agent eBPF Infrastructure](https://github.com/antimetal/agent/tree/jallen/ebpf-execsnoop/ebpf)
+- [Antimetal Agent eBPF Infrastructure](https://github.com/antimetal/system-agent/tree/jallen/ebpf-execsnoop/ebpf)

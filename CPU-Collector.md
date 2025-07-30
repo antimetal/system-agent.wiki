@@ -63,9 +63,9 @@ To convert jiffies to seconds: divide by `USER_HZ` (typically 100)
 ## Data Structure
 
 The collector implementation can be found at:
-- **Source**: [`pkg/performance/collectors/cpu.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/cpu.go)
-- **Tests**: [`pkg/performance/collectors/cpu_test.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/cpu_test.go)
-- **Type Definition**: [`pkg/performance/types.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/types.go) (see `CPUStats`)
+- **Source**: [`pkg/performance/collectors/cpu.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu.go)
+- **Tests**: [`pkg/performance/collectors/cpu_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu_test.go)
+- **Type Definition**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go) (see `CPUStats`)
 
 ## Configuration
 

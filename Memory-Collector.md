@@ -79,8 +79,8 @@ HugePages fields require special conversion:
 ## Data Structure
 
 The collector returns a `performance.MemoryStats` struct. See the implementation at:
-- [pkg/performance/collectors/memory.go](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/memory.go)
-- [pkg/performance/types.go](https://github.com/antimetal/agent/blob/main/pkg/performance/types.go#L103) (MemoryStats definition)
+- [pkg/performance/collectors/memory.go](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/memory.go)
+- [pkg/performance/types.go](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L103) (MemoryStats definition)
 
 ## Configuration
 

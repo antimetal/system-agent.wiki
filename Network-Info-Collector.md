@@ -83,8 +83,8 @@ The collector uses a hierarchical approach to determine interface types:
 ## Data Structure
 
 The collector returns an array of `NetworkInfo` structs. See the implementation at:
-- Source: [`pkg/performance/collectors/network_info.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/network_info.go)
-- Type Definition: [`pkg/performance/types.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/types.go#L493)
+- Source: [`pkg/performance/collectors/network_info.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/network_info.go)
+- Type Definition: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L493)
 
 ## Configuration
 

@@ -63,7 +63,7 @@ CollectorCapabilities{
 
 The collector returns `[]*performance.KernelMessage` in one-shot mode or individual `*performance.KernelMessage` objects in continuous mode.
 
-**Source Code**: [`pkg/performance/collectors/kernel.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/kernel.go)
+**Source Code**: [`pkg/performance/collectors/kernel.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/kernel.go)
 
 ## Configuration
 

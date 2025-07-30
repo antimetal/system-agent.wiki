@@ -76,9 +76,9 @@ These fields are intended for rate calculation by continuous collectors or downs
 
 ## Data Structure
 
-The implementation is located at: [`pkg/performance/collectors/disk.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/collectors/disk.go)
+The implementation is located at: [`pkg/performance/collectors/disk.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/disk.go)
 
-The data structure is defined in: [`pkg/performance/types.go`](https://github.com/antimetal/agent/blob/main/pkg/performance/types.go#L199)
+The data structure is defined in: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L199)
 
 ## Configuration
 

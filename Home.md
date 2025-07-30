@@ -49,7 +49,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Getting Started](Getting-Started) - Quick start guide
 - [Configuration Guide](Configuration-Guide) - All configuration options
 - [Custom Collectors](Custom-Collectors) - Build your own collectors
-- [Cloud Provider Integration](Cloud-Provider-Integration) - Add new providers
+- [Cloud Providers](Cloud-Providers) - Multi-cloud support and provider abstractions
 
 ### API Reference
 - [gRPC API](gRPC-API) - Intake service protocol
