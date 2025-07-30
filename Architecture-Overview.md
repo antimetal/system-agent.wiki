@@ -26,8 +26,8 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 │  │  │   K8s       │  │   Intake     │  │  Performance  │   │    │
 │  │  │ Controller  │  │   Worker     │  │   Manager     │   │    │
 │  │  └──────┬──────┘  └──────▲───────┘  └───────┬───────┘   │    │
-│  │         │                │                   │          │    │
-│  │         ▼                │                   ▼          │    │
+│  │         │                │                  │           │    │
+│  │         ▼                │                  ▼           │    │
 │  │  ┌──────────────────────────────────────────────────┐   │    │
 │  │  │              Resource Store (BadgerDB)           │   │    │
 │  │  │                                                  │   │    │
