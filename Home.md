@@ -11,7 +11,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 ### Architecture
 - [Architecture Overview](Architecture-Overview) - High-level system design
-- [Component Diagram](Component-Diagram) - Visual architecture representation
+- [Component-Diagram](Component-Diagram) - Visual architecture representation
 - [Data Flow](Data-Flow) - How data moves through the system
 
 ### Core Components
