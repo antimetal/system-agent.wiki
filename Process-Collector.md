@@ -260,47 +260,6 @@ The Process Collector is optimized for minimal overhead:
 ]
 ```
 
-### Grafana Queries
-
-#### Top 10 Processes by CPU
-```promql
-topk(10, 
-  process_cpu_percent{
-    cluster="$cluster",
-    node="$node"
-  }
-) by (command)
-```
-
-#### Memory Usage by Process
-```promql
-topk(10,
-  process_memory_rss_bytes{
-    cluster="$cluster", 
-    node="$node"
-  }
-) by (command)
-```
-
-#### Process Count by State
-```promql
-count by (state) (
-  process_info{
-    cluster="$cluster",
-    node="$node"
-  }
-)
-```
-
-#### File Descriptor Usage
-```promql
-topk(10,
-  process_num_fds{
-    cluster="$cluster",
-    node="$node"
-  }
-) by (command)
-```
 
 ## Performance Impact
 

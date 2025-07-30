@@ -215,21 +215,6 @@ cat /sys/devices/system/node/node*/cpulist
 }
 ```
 
-### Grafana Queries
-
-```promql
-# Total system memory by node
-antimetal_memory_info_total_bytes{job="antimetal-agent"}
-
-# NUMA nodes per system
-count(antimetal_memory_info_numa_nodes{job="antimetal-agent"})
-
-# Memory per NUMA node
-antimetal_memory_info_numa_node_bytes{job="antimetal-agent", node_id="0"}
-
-# CPUs per NUMA node
-count(antimetal_memory_info_numa_node_cpus{job="antimetal-agent", node_id="0"})
-```
 
 ### Using the Data
 

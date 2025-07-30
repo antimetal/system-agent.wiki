@@ -191,24 +191,6 @@ The collector automatically filters out:
 ]
 ```
 
-### Grafana Queries
-
-Since this is hardware information that doesn't change, typical queries would be:
-
-```promql
-# Count of disks by type
-count by (rotational) (disk_info{rotational="true"})  # HDDs
-count by (rotational) (disk_info{rotational="false"}) # SSDs
-
-# Total storage capacity
-sum(disk_size_bytes)
-
-# Disk models in use
-count by (model) (disk_info)
-
-# Average queue depth by disk type
-avg by (rotational) (disk_queue_depth)
-```
 
 ### Identifying Disk Types
 

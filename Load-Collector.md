@@ -220,38 +220,6 @@ High load scenario:
 }
 ```
 
-### Grafana Queries
-
-Assuming data is stored in Prometheus:
-
-**Load Average Panel**:
-```promql
-# All three load averages
-antimetal_load_1min{cluster="$cluster", node="$node"}
-antimetal_load_5min{cluster="$cluster", node="$node"}
-antimetal_load_15min{cluster="$cluster", node="$node"}
-```
-
-**Load vs CPU Cores** (requires CPU collector data):
-```promql
-# Load per CPU core
-antimetal_load_1min / antimetal_cpu_cores
-```
-
-**Process Activity**:
-```promql
-# Running processes
-antimetal_running_procs{cluster="$cluster", node="$node"}
-
-# Process creation rate (PIDs per minute)
-rate(antimetal_last_pid[1m]) * 60
-```
-
-**System Uptime**:
-```promql
-# Uptime in days
-antimetal_uptime_seconds / 86400
-```
 
 ### Alerting Rules
 

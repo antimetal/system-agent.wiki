@@ -243,27 +243,6 @@ On systems without NUMA or with only one node:
 }
 ```
 
-### Grafana Queries
-
-#### NUMA Hit Rate
-```promql
-rate(numa_hit[5m]) / (rate(numa_hit[5m]) + rate(numa_miss[5m])) * 100
-```
-
-#### Memory Locality Score
-```promql
-numa_local_node / (numa_local_node + numa_other_node) * 100
-```
-
-#### Per-Node Memory Utilization
-```promql
-(numa_mem_used / numa_mem_total) * 100
-```
-
-#### Cross-Node Memory Pressure
-```promql
-rate(numa_foreign[5m])
-```
 
 ## Performance Impact
 

@@ -599,35 +599,6 @@ spec:
     scheme: http
 ```
 
-### Grafana Dashboard
-
-Import dashboard ID: `14731` or use:
-
-```json
-{
-  "dashboard": {
-    "title": "Antimetal Agent",
-    "panels": [
-      {
-        "title": "Resources Monitored",
-        "targets": [
-          {
-            "expr": "sum(antimetal_resources_total) by (kind)"
-          }
-        ]
-      },
-      {
-        "title": "Intake Stream Health",
-        "targets": [
-          {
-            "expr": "antimetal_intake_stream_health"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
 
 ## Verification
 

@@ -263,41 +263,6 @@ The collector handles various format variations:
 }
 ```
 
-### Grafana Queries
-
-#### Connection Health Dashboard
-```promql
-# Active connections by state
-tcp_connections_by_state{state="ESTABLISHED"}
-
-# Connection failure rate
-rate(tcp_attempt_fails[5m])
-
-# Listen queue health
-rate(tcp_listen_overflows[5m])
-rate(tcp_listen_drops[5m])
-```
-
-#### Performance Monitoring
-```promql
-# Retransmission rate
-rate(tcp_retrans_segs[5m]) / rate(tcp_out_segs[5m]) * 100
-
-# Timeout rate
-rate(tcp_timeouts[5m])
-
-# Packet error rate
-rate(tcp_in_errs[5m]) / rate(tcp_in_segs[5m]) * 100
-```
-
-#### SYN Flood Detection
-```promql
-# SYN cookie usage
-rate(tcp_syncookies_sent[1m])
-
-# SYN cookie failure rate  
-rate(tcp_syncookies_failed[1m]) / rate(tcp_syncookies_recv[1m]) * 100
-```
 
 ## Performance Impact
 

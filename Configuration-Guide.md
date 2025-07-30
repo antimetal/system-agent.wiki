@@ -491,17 +491,6 @@ scrape_configs:
     regex: metrics
 ```
 
-### Grafana Dashboard Variables
-
-```yaml
-variables:
-  - name: cluster
-    query: label_values(antimetal_resources_total, cluster)
-  - name: namespace
-    query: label_values(antimetal_resources_total{cluster="$cluster"}, namespace)
-  - name: resource_type
-    query: label_values(antimetal_resources_total, kind)
-```
 
 ## Troubleshooting Configuration
 

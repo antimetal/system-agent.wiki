@@ -166,24 +166,6 @@ Kernel ring buffer overrun, some messages lost
 }
 ```
 
-### Grafana Query Examples
-
-#### Count Messages by Severity
-```promql
-sum by (severity) (
-  rate(kernel_messages_total[5m])
-)
-```
-
-#### Alert on Critical Messages
-```promql
-kernel_messages{severity<=2} > 0
-```
-
-#### USB Device Events
-```promql
-kernel_messages{subsystem="usb"} 
-```
 
 ### Filtering Examples
 

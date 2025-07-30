@@ -238,29 +238,6 @@ The collector gracefully handles missing metadata files without failing.
 ]
 ```
 
-### Grafana Queries
-
-**Network Throughput (bytes/sec)**:
-```promql
-rate(network_rx_bytes[5m])
-rate(network_tx_bytes[5m])
-```
-
-**Packet Rate**:
-```promql
-rate(network_rx_packets[5m])
-rate(network_tx_packets[5m])
-```
-
-**Error Rate**:
-```promql
-rate(network_rx_errors[5m]) + rate(network_tx_errors[5m])
-```
-
-**Network Utilization Percentage** (requires link speed):
-```promql
-(rate(network_rx_bytes[5m]) * 8 / (network_speed * 1000000)) * 100
-```
 
 ### Monitoring Best Practices
 

@@ -200,21 +200,6 @@ readlink /sys/class/net/eth0/device/driver
 ]
 ```
 
-### Grafana Queries
-
-```promql
-# Count interfaces by type
-count by (type) (network_info)
-
-# Find interfaces with specific MTU
-network_info{mtu!="1500"}
-
-# List all wireless interfaces
-network_info{type="wireless"}
-
-# Find interfaces with gigabit speed
-network_info{speed="1000"}
-```
 
 ### Programmatic Usage
 

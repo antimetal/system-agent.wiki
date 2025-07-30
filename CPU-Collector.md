@@ -193,22 +193,6 @@ Collected `CPUStats` array:
 ]
 ```
 
-### Grafana Query Examples
-
-Calculate CPU utilization percentage:
-```promql
-# Overall CPU usage (excluding idle)
-100 - (rate(cpu_idle[5m]) / rate(cpu_total[5m]) * 100)
-
-# Per-core utilization
-100 - (rate(cpu_idle{cpu="0"}[5m]) / rate(cpu_total{cpu="0"}[5m]) * 100)
-
-# I/O wait percentage
-rate(cpu_iowait[5m]) / rate(cpu_total[5m]) * 100
-
-# Steal time in virtualized environments
-rate(cpu_steal[5m]) / rate(cpu_total[5m]) * 100
-```
 
 ### Usage Patterns
 

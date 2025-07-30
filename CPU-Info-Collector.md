@@ -185,20 +185,6 @@ The collector gracefully handles architecture-specific variations in `/proc/cpui
 }
 ```
 
-### Grafana Queries
-```promql
-# Physical to logical core ratio (hyperthreading detection)
-cpu_info_logical_cores / cpu_info_physical_cores
-
-# CPU frequency scaling range
-(cpu_info_max_mhz - cpu_info_min_mhz) / cpu_info_max_mhz * 100
-
-# NUMA nodes per system
-cpu_info_numa_nodes
-
-# Systems by CPU vendor
-count by (vendor_id) (cpu_info_vendor_id)
-```
 
 ### Detecting CPU Features
 ```go

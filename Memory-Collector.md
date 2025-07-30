@@ -228,44 +228,12 @@ cat /sys/fs/cgroup/memory/memory.limit_in_bytes
 }
 ```
 
-### Grafana Queries
-
-```promql
-# Memory utilization percentage
-((mem_total - mem_available) / mem_total) * 100
-
-# Swap usage percentage
-((swap_total - swap_free) / swap_total) * 100
-
-# Cache memory percentage
-(cached / mem_total) * 100
-
-# Memory pressure indicator
-(mem_free + buffers + cached) < (mem_total * 0.1)
-
-# Dirty memory accumulation
-rate(dirty[5m]) > 0
-
-# Slab memory usage
-slab / mem_total * 100
-
-# Committed memory vs limit
-committed_as / commit_limit * 100
-```
-
 ### Common Use Cases
 
-1. **Memory Leak Detection**:
-   ```promql
-   # Gradual increase in anonymous pages
-   rate(anon_pages[1h]) > 0
-   ```
-
-2. **Cache Efficiency**:
-   ```promql
-   # Cache hit ratio approximation
-   cached / (cached + buffers) * 100
-   ```
+1. **Memory Leak Detection**: Monitor gradual increase in anonymous pages over time
+2. **Cache Efficiency**: Analyze cache hit ratios and buffer utilization
+3. **Swap Monitoring**: Track swap usage patterns and thrashing indicators
+4. **Memory Pressure**: Identify low-memory conditions before OOM events
 
 3. **Swap Thrashing Detection**:
    ```promql

@@ -192,46 +192,6 @@ The collector automatically filters out partitions to report only whole disk dev
 ]
 ```
 
-### Grafana Query Examples
-
-#### Disk Read/Write Operations
-```promql
-# Read operations per second
-rate(disk_reads_completed[5m])
-
-# Write operations per second  
-rate(disk_writes_completed[5m])
-
-# Total IOPS
-rate(disk_reads_completed[5m]) + rate(disk_writes_completed[5m])
-```
-
-#### Disk Throughput
-```promql
-# Read throughput in MB/s
-rate(disk_sectors_read[5m]) * 512 / 1024 / 1024
-
-# Write throughput in MB/s
-rate(disk_sectors_written[5m]) * 512 / 1024 / 1024
-```
-
-#### Disk Utilization
-```promql
-# Disk utilization percentage
-rate(disk_io_time[5m]) / 10
-
-# Average queue size
-rate(disk_weighted_io_time[5m]) / 1000
-```
-
-#### Disk Latency
-```promql
-# Average read latency in ms
-rate(disk_read_time[5m]) / rate(disk_reads_completed[5m])
-
-# Average write latency in ms  
-rate(disk_write_time[5m]) / rate(disk_writes_completed[5m])
-```
 
 ## Performance Impact
 
