@@ -234,14 +234,14 @@ func calculateCPUUsage(prev, curr *performance.CPUStats) float64 {
 ## Related Collectors
 
 ### Direct Relationships
-- **[CPU Info Collector](./CPU-Info-Collector)**: Provides static CPU hardware information (model, frequency, cache)
-- **[Load Collector](./Load-Collector)**: System load averages that correlate with CPU pressure
-- **[Process Collector](./Process-Collector)**: Per-process CPU usage statistics
+- **[CPU Info Collector](CPU-Info-Collector)**: Provides static CPU hardware information (model, frequency, cache)
+- **[Load Collector](Load-Collector)**: System load averages that correlate with CPU pressure
+- **[Process Collector](Process-Collector)**: Per-process CPU usage statistics
 
 ### Complementary Metrics
-- **[Memory Collector](./Memory-Collector)**: Memory pressure can cause CPU wait states
-- **[Disk Collector](./Disk-Collector)**: High I/O wait often indicates disk bottlenecks
-- **[Network Collector](./Network-Collector)**: Network interrupts contribute to CPU overhead
+- **[Memory Collector](Memory-Collector)**: Memory pressure can cause CPU wait states
+- **[Disk Collector](Disk-Collector)**: High I/O wait often indicates disk bottlenecks
+- **[Network Collector](Network-Collector)**: Network interrupts contribute to CPU overhead
 
 ### Analysis Combinations
 - Combine with Load Collector for complete CPU pressure picture
