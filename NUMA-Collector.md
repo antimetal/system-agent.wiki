@@ -277,10 +277,12 @@ Since this collector runs continuously (unlike other hardware info collectors), 
 
 ## Related Collectors
 
-- [CPU Info Collector](./CPU-Info-Collector.md) - Provides CPU topology including NUMA node assignments
-- [Memory Info Collector](./Memory-Info-Collector.md) - System-wide memory statistics
-- [Process Collector](./Process-Collector.md) - Can show per-process NUMA node affinity
-- [Hardware Info Collector](./Hardware-Info-Collector.md) - Physical hardware topology
+- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU topology including NUMA node assignments
+- **[Memory Info Collector](Memory-Info-Collector.md)** - Static memory hardware configuration
+- **[Memory Collector](Memory-Collector.md)** - Runtime memory usage statistics
+- **[Process Collector](Process-Collector.md)** - Per-process NUMA node affinity
+- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
+- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
 
 ## References
 

@@ -241,11 +241,11 @@ The Disk Info Collector has minimal performance impact as it runs only once at s
 
 ## Related Collectors
 
-- **[Disk Collector](./Disk-Collector.md)**: Monitors runtime disk I/O statistics
-- **[CPU Info Collector](./CPU-Info-Collector.md)**: Collects CPU hardware information
-- **[Memory Info Collector](./Memory-Info-Collector.md)**: Gathers memory hardware details
-- **[Network Info Collector](./Network-Info-Collector.md)**: Network interface hardware information
-- **[PCI Collector](./PCI-Collector.md)**: PCI device enumeration including storage controllers
+- **[Disk Collector](Disk-Collector.md)** - Runtime disk I/O statistics (continuous)
+- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU hardware information
+- **[Memory Info Collector](Memory-Info-Collector.md)** - Memory hardware configuration
+- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
+- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA topology and performance
 
 ## References
 

@@ -249,11 +249,12 @@ The Network Info Collector has minimal performance impact as it runs only once a
 
 ## Related Collectors
 
-- **[Network Collector](Network-Collector.md)**: Dynamic network statistics (packets, bytes, errors)
-- **[CPU Info Collector](CPU-Info-Collector.md)**: CPU hardware information
-- **[Memory Info Collector](Memory-Info-Collector.md)**: Memory hardware configuration
-- **[Disk Info Collector](Disk-Info-Collector.md)**: Storage device information
-- **[System Info Collector](System-Info-Collector.md)**: General system information
+- **[Network Collector](Network-Collector.md)** - Runtime network statistics (continuous)
+- **[TCP Collector](TCP-Collector.md)** - TCP connection states and statistics
+- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU hardware information
+- **[Memory Info Collector](Memory-Info-Collector.md)** - Memory hardware configuration
+- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
+- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA topology and performance
 
 ## References
 

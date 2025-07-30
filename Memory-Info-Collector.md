@@ -267,29 +267,12 @@ The Memory Info Collector has minimal performance impact as it runs only once at
 
 ## Related Collectors
 
-### Memory Collector
-- **Purpose**: Runtime memory usage monitoring
-- **Frequency**: Continuous collection
-- **Metrics**: Free, available, cached, buffers, swap
-- **Use Case**: Performance monitoring and alerting
-- **Link**: [Memory-Collector.md](Memory-Collector.md)
-
-### CPU Info Collector  
-- **Purpose**: CPU hardware inventory
-- **Similarity**: Also collects NUMA CPU topology
-- **Metrics**: CPU models, frequencies, cache sizes
-- **Link**: [CPU-Info-Collector.md](CPU-Info-Collector.md)
-
-### Hardware Info Collector
-- **Purpose**: General hardware inventory
-- **Relation**: Aggregates memory, CPU, disk info
-- **Link**: [Hardware-Info-Collector.md](Hardware-Info-Collector.md)
-
-### NUMA Performance Collector
-- **Purpose**: Runtime NUMA statistics
-- **Metrics**: NUMA page migrations, local/remote access
-- **Use Case**: NUMA performance optimization
-- **Link**: [NUMA-Performance-Collector.md](NUMA-Performance-Collector.md)
+- **[Memory Collector](Memory-Collector.md)** - Runtime memory usage monitoring (continuous)
+- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU hardware inventory including NUMA topology
+- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA runtime statistics and performance
+- **[Process Collector](Process-Collector.md)** - Per-process memory usage
+- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
+- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
 
 ## References
 

@@ -227,19 +227,10 @@ The CPU Info Collector has minimal performance impact as it runs only once at st
 
 ## Related Collectors
 
-### Performance Monitoring
-- **[CPU Collector](./CPU-Collector.md)**: Dynamic CPU usage statistics
-- **[Load Collector](./Load-Collector.md)**: System load averages
-- **[Process Collector](./Process-Collector.md)**: Per-process CPU usage
-
-### Hardware Information
-- **[Memory Info Collector](./Memory-Info-Collector.md)**: Memory hardware specifications
-- **[Disk Info Collector](./Disk-Info-Collector.md)**: Storage device information
-- **[Network Info Collector](./Network-Info-Collector.md)**: Network interface details
-- **[NUMA Collector](./NUMA-Collector.md)**: NUMA performance statistics
-
-### Use Cases
-1. **Capacity Planning**: Combine with CPU collector for utilization vs capacity
-2. **Performance Tuning**: Use feature flags to enable optimized code paths
-3. **Hardware Inventory**: Track CPU specifications across fleet
-4. **Workload Placement**: Use NUMA info for memory-intensive applications
+- **[CPU Collector](CPU-Collector.md)** - Runtime CPU usage and performance metrics
+- **[Load Collector](Load-Collector.md)** - System load averages
+- **[Process Collector](Process-Collector.md)** - Per-process CPU usage
+- **[Memory Info Collector](Memory-Info-Collector.md)** - Memory hardware configuration
+- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA topology and performance statistics
+- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
+- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
