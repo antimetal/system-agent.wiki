@@ -1,1 +1,92 @@
-Welcome to the system-agent wiki!
+# Antimetal System Agent Wiki
+
+Welcome to the Antimetal System Agent documentation! This wiki provides comprehensive information for integrators and developers working with the system agent.
+
+## 🚀 Quick Links
+
+- [Getting Started](Getting-Started) - Quick setup guide
+- [Architecture Overview](Architecture-Overview) - System design and components
+- [Integration Guide](Integration-Guide) - How to integrate with your systems
+- [API Reference](API-Reference) - Complete API documentation
+
+## 📚 Documentation Structure
+
+### Architecture
+- [Architecture Overview](Architecture-Overview) - High-level system design
+- [Component Diagram](Component-Diagram) - Visual architecture representation
+- [Data Flow](Data-Flow) - How data moves through the system
+
+### Core Components
+- [Kubernetes Controller](Kubernetes-Controller) - K8s resource monitoring
+- [Performance Monitoring](Performance-Monitoring) - System metrics collection
+- [Resource Store](Resource-Store) - BadgerDB storage layer
+- [Intake Service](Intake-Service) - gRPC data streaming
+- [Cloud Providers](Cloud-Providers) - AWS, GKE, AKS abstractions
+
+### Integration
+- [Getting Started](Getting-Started) - Quick start guide
+- [Configuration Guide](Configuration-Guide) - All configuration options
+- [Custom Collectors](Custom-Collectors) - Build your own collectors
+- [Cloud Provider Integration](Cloud-Provider-Integration) - Add new providers
+
+### API Reference
+- [gRPC API](gRPC-API) - Intake service protocol
+- [Resource Types](Resource-Types) - Data models and schemas
+- [Performance Metrics](Performance-Metrics) - Available metrics
+
+### Deployment & Operations
+- [Kubernetes Deployment](Kubernetes-Deployment) - Deploy to K8s
+- [Configuration Options](Configuration-Options) - Runtime configuration
+- [Security Considerations](Security-Considerations) - Security best practices
+
+### Support
+- [Troubleshooting](Troubleshooting) - Common issues and solutions
+- [FAQ](FAQ) - Frequently asked questions
+- [Contributing](Contributing) - How to contribute
+
+## 🎯 What is the Antimetal System Agent?
+
+The Antimetal System Agent is a sophisticated Kubernetes controller that bridges your infrastructure with the Antimetal platform. It provides:
+
+- **Real-time Kubernetes resource monitoring** - Tracks pods, nodes, deployments, and more
+- **Comprehensive performance monitoring** - CPU, memory, network, disk metrics
+- **Multi-cloud support** - Works with EKS, GKE, AKS, and local clusters
+- **Efficient data streaming** - Batched gRPC uploads with automatic recovery
+- **Extensible architecture** - Add custom collectors and providers
+
+## 🛠️ Key Features
+
+### For Operators
+- Zero-downtime deployment with leader election
+- Minimal resource footprint
+- Automatic recovery from failures
+- Comprehensive observability
+
+### For Developers
+- Clean interfaces for extensions
+- Well-documented APIs
+- Example implementations
+- Active development community
+
+### For Integrators
+- Standard gRPC protocols
+- Protobuf message definitions
+- Event-driven architecture
+- Cloud-agnostic design
+
+## 📊 System Requirements
+
+- **Kubernetes**: 1.19+
+- **Architecture**: linux/amd64 or linux/arm64
+- **Memory**: 256MB minimum
+- **Permissions**: Read access to Kubernetes resources
+
+## 🚦 Getting Help
+
+- **Issues**: [GitHub Issues](https://github.com/antimetal/system-agent/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/antimetal/system-agent/discussions)
+- **Security**: security@antimetal.com
+
+---
+
+*Last updated: July 2025*
