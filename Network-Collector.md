@@ -264,9 +264,9 @@ The Network Collector has minimal performance impact:
 
 ## Related Collectors
 
-- **[Network Info Collector](Network-Info-Collector.md)**: Collects static hardware information about network interfaces (MAC addresses, MTU, etc.)
-- **[TCP Collector](TCP-Collector.md)**: Monitors TCP connection statistics and states
-- **[Process Collector](Process-Collector.md)**: Can correlate network usage with specific processes
+- **[Network Info Collector](Network-Info-Collector)**: Collects static hardware information about network interfaces (MAC addresses, MTU, etc.)
+- **[TCP Collector](TCP-Collector)**: Monitors TCP connection statistics and states
+- **[Process Collector](Process-Collector)**: Can correlate network usage with specific processes
 
 ## References
 

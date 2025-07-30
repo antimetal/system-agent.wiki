@@ -261,22 +261,22 @@ The Memory Collector has minimal performance impact:
 
 ### Memory Info Collector
 - **Purpose**: Hardware inventory and NUMA topology
-- **Link**: [Memory-Info-Collector](Memory-Info-Collector.md)
+- **Link**: [Memory-Info-Collector](Memory-Info-Collector)
 - **Relationship**: Provides static memory configuration vs runtime statistics
 
 ### Process Memory Collector
 - **Purpose**: Per-process memory usage
-- **Link**: [Process-Collector](Process-Collector.md)
+- **Link**: [Process-Collector](Process-Collector)
 - **Relationship**: Process-level detail vs system-wide view
 
 ### cgroup Memory Collector
 - **Purpose**: Container/cgroup memory statistics
-- **Link**: [Cgroup-Collector](Cgroup-Collector.md)
+- **Link**: [Cgroup-Collector](Cgroup-Collector)
 - **Relationship**: Container-specific vs host-wide memory
 
 ### VMStat Collector
 - **Purpose**: Virtual memory statistics and paging activity
-- **Link**: [VMStat-Collector](VMStat-Collector.md)
+- **Link**: [VMStat-Collector](VMStat-Collector)
 - **Relationship**: Complementary VM subsystem metrics
 
 ## References

@@ -223,11 +223,11 @@ The Disk Info Collector has minimal performance impact as it runs only once at s
 
 ## Related Collectors
 
-- **[Disk Collector](Disk-Collector.md)** - Runtime disk I/O statistics (continuous)
-- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU hardware information
-- **[Memory Info Collector](Memory-Info-Collector.md)** - Memory hardware configuration
-- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
-- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA topology and performance
+- **[Disk Collector](Disk-Collector)** - Runtime disk I/O statistics (continuous)
+- **[CPU Info Collector](CPU-Info-Collector)** - CPU hardware information
+- **[Memory Info Collector](Memory-Info-Collector)** - Memory hardware configuration
+- **[Network Info Collector](Network-Info-Collector)** - Network interface hardware
+- **[NUMA Memory Collector](NUMA-Collector)** - NUMA topology and performance
 
 ## References
 

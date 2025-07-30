@@ -301,9 +301,9 @@ The Execsnoop collector has minimal performance impact due to eBPF's efficient d
 ## Related Collectors
 
 ### System Monitoring
-- [Process Collector](Process-Collector.md) - Process statistics and metrics
-- [CPU Collector](CPU-Collector.md) - CPU usage and performance
-- [Memory Collector](Memory-Collector.md) - Memory statistics
+- [Process Collector](Process-Collector) - Process statistics and metrics
+- [CPU Collector](CPU-Collector) - CPU usage and performance
+- [Memory Collector](Memory-Collector) - Memory statistics
 
 ### Security Monitoring
 - **File Access Collector** (Future) - Monitor file operations

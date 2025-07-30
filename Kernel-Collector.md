@@ -203,11 +203,11 @@ networkMessages := filterBySubsystem(messages, "network")
 
 ## Related Collectors
 
-- [Load Collector](Load-Collector.md) - System load averages
-- [CPU Collector](CPU-Collector.md) - CPU usage statistics  
-- [Memory Collector](Memory-Collector.md) - Memory usage and pressure
-- [Disk Collector](Disk-Collector.md) - Disk I/O and errors
-- [Network Collector](Network-Collector.md) - Network interface statistics
+- [Load Collector](Load-Collector) - System load averages
+- [CPU Collector](CPU-Collector) - CPU usage statistics  
+- [Memory Collector](Memory-Collector) - Memory usage and pressure
+- [Disk Collector](Disk-Collector) - Disk I/O and errors
+- [Network Collector](Network-Collector) - Network interface statistics
 
 ## References
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Network Info Collector is a hardware information collector in the Antimetal System Agent that gathers static network interface configuration and hardware properties from Linux systems. Unlike the [Network Collector](Network-Collector.md) which monitors dynamic network statistics (packets, bytes, errors), this collector captures the physical and logical characteristics of network interfaces.
+The Network Info Collector is a hardware information collector in the Antimetal System Agent that gathers static network interface configuration and hardware properties from Linux systems. Unlike the [Network Collector](Network-Collector) which monitors dynamic network statistics (packets, bytes, errors), this collector captures the physical and logical characteristics of network interfaces.
 
 ### Why It's Important
 
@@ -234,12 +234,12 @@ The Network Info Collector has minimal performance impact as it runs only once a
 
 ## Related Collectors
 
-- **[Network Collector](Network-Collector.md)** - Runtime network statistics (continuous)
-- **[TCP Collector](TCP-Collector.md)** - TCP connection states and statistics
-- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU hardware information
-- **[Memory Info Collector](Memory-Info-Collector.md)** - Memory hardware configuration
-- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
-- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA topology and performance
+- **[Network Collector](Network-Collector)** - Runtime network statistics (continuous)
+- **[TCP Collector](TCP-Collector)** - TCP connection states and statistics
+- **[CPU Info Collector](CPU-Info-Collector)** - CPU hardware information
+- **[Memory Info Collector](Memory-Info-Collector)** - Memory hardware configuration
+- **[Disk Info Collector](Disk-Info-Collector)** - Storage device information
+- **[NUMA Memory Collector](NUMA-Collector)** - NUMA topology and performance
 
 ## References
 

@@ -213,10 +213,10 @@ The CPU Info Collector has minimal performance impact as it runs only once at st
 
 ## Related Collectors
 
-- **[CPU Collector](CPU-Collector.md)** - Runtime CPU usage and performance metrics
-- **[Load Collector](Load-Collector.md)** - System load averages
-- **[Process Collector](Process-Collector.md)** - Per-process CPU usage
-- **[Memory Info Collector](Memory-Info-Collector.md)** - Memory hardware configuration
-- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA topology and performance statistics
-- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
-- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
+- **[CPU Collector](CPU-Collector)** - Runtime CPU usage and performance metrics
+- **[Load Collector](Load-Collector)** - System load averages
+- **[Process Collector](Process-Collector)** - Per-process CPU usage
+- **[Memory Info Collector](Memory-Info-Collector)** - Memory hardware configuration
+- **[NUMA Memory Collector](NUMA-Collector)** - NUMA topology and performance statistics
+- **[Disk Info Collector](Disk-Info-Collector)** - Storage device information
+- **[Network Info Collector](Network-Info-Collector)** - Network interface hardware

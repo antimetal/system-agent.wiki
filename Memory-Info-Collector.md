@@ -252,12 +252,12 @@ The Memory Info Collector has minimal performance impact as it runs only once at
 
 ## Related Collectors
 
-- **[Memory Collector](Memory-Collector.md)** - Runtime memory usage monitoring (continuous)
-- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU hardware inventory including NUMA topology
-- **[NUMA Memory Collector](NUMA-Collector.md)** - NUMA runtime statistics and performance
-- **[Process Collector](Process-Collector.md)** - Per-process memory usage
-- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
-- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
+- **[Memory Collector](Memory-Collector)** - Runtime memory usage monitoring (continuous)
+- **[CPU Info Collector](CPU-Info-Collector)** - CPU hardware inventory including NUMA topology
+- **[NUMA Memory Collector](NUMA-Collector)** - NUMA runtime statistics and performance
+- **[Process Collector](Process-Collector)** - Per-process memory usage
+- **[Disk Info Collector](Disk-Info-Collector)** - Storage device information
+- **[Network Info Collector](Network-Info-Collector)** - Network interface hardware
 
 ## References
 

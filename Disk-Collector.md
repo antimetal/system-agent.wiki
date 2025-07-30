@@ -209,10 +209,10 @@ The Disk Collector has minimal performance impact:
 
 ## Related Collectors
 
-- **[Disk Info Collector](./Disk-Info-Collector.md)**: Collects static disk hardware information (model, size, queue configuration)
-- **[File System Collector](./File-System-Collector.md)**: Monitors mounted filesystem usage and capacity
-- **[IO Stat Collector](./IO-Stat-Collector.md)**: Advanced I/O statistics if available
-- **[Process Collector](./Process-Collector.md)**: Per-process disk I/O statistics
+- **[Disk Info Collector](./Disk-Info-Collector)**: Collects static disk hardware information (model, size, queue configuration)
+- **[File System Collector](./File-System-Collector)**: Monitors mounted filesystem usage and capacity
+- **[IO Stat Collector](./IO-Stat-Collector)**: Advanced I/O statistics if available
+- **[Process Collector](./Process-Collector)**: Per-process disk I/O statistics
 
 ### Collector Relationships
 - **Disk Collector**: Runtime I/O statistics (dynamic)

@@ -256,12 +256,12 @@ Since this collector runs continuously (unlike other hardware info collectors), 
 
 ## Related Collectors
 
-- **[CPU Info Collector](CPU-Info-Collector.md)** - CPU topology including NUMA node assignments
-- **[Memory Info Collector](Memory-Info-Collector.md)** - Static memory hardware configuration
-- **[Memory Collector](Memory-Collector.md)** - Runtime memory usage statistics
-- **[Process Collector](Process-Collector.md)** - Per-process NUMA node affinity
-- **[Disk Info Collector](Disk-Info-Collector.md)** - Storage device information
-- **[Network Info Collector](Network-Info-Collector.md)** - Network interface hardware
+- **[CPU Info Collector](CPU-Info-Collector)** - CPU topology including NUMA node assignments
+- **[Memory Info Collector](Memory-Info-Collector)** - Static memory hardware configuration
+- **[Memory Collector](Memory-Collector)** - Runtime memory usage statistics
+- **[Process Collector](Process-Collector)** - Per-process NUMA node affinity
+- **[Disk Info Collector](Disk-Info-Collector)** - Storage device information
+- **[Network Info Collector](Network-Info-Collector)** - Network interface hardware
 
 ## References
 

@@ -280,9 +280,9 @@ The TCP Collector has minimal performance impact:
 
 ## Related Collectors
 
-- **[Network Collector](Network-Collector.md)**: Provides interface-level statistics (bytes, packets, errors)
-- **[Load Collector](Load-Collector.md)**: System load can correlate with network activity
-- **[CPU Collector](CPU-Collector.md)**: High CPU usage may indicate network processing overhead
+- **[Network Collector](Network-Collector)**: Provides interface-level statistics (bytes, packets, errors)
+- **[Load Collector](Load-Collector)**: System load can correlate with network activity
+- **[CPU Collector](CPU-Collector)**: High CPU usage may indicate network processing overhead
 - **eBPF Network Collector** (planned): Will provide per-connection bandwidth and latency metrics
 
 ## References

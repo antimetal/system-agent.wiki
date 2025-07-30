@@ -267,10 +267,10 @@ Typical collection times on various systems:
 
 The Load Collector works in conjunction with other collectors to provide comprehensive system monitoring:
 
-- **[CPU Collector](CPU-Collector.md)**: Provides CPU core count for load ratio calculations and detailed CPU usage statistics
-- **[Memory Collector](Memory-Collector.md)**: Memory pressure can cause swapping, increasing load
-- **[Process Collector](Process-Collector.md)**: Detailed per-process information to identify high-load culprits
-- **[Network Collector](Network-Collector.md)**: Network I/O can contribute to system load
+- **[CPU Collector](CPU-Collector)**: Provides CPU core count for load ratio calculations and detailed CPU usage statistics
+- **[Memory Collector](Memory-Collector)**: Memory pressure can cause swapping, increasing load
+- **[Process Collector](Process-Collector)**: Detailed per-process information to identify high-load culprits
+- **[Network Collector](Network-Collector)**: Network I/O can contribute to system load
 
 ### Load Analysis Best Practices
 
