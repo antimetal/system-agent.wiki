@@ -1,0 +1,37 @@
+# Custom terminology for Antimetal System Agent documentation
+extends: substitution
+message: "Use '%s' instead of '%s'"
+level: error
+ignorecase: true
+
+# Technical terms and brand names
+swap:
+  # Kubernetes terms
+  k8s: Kubernetes
+  kube: Kubernetes
+  K8S: Kubernetes
+  
+  # System Agent specific terms
+  system-agent: "System Agent"
+  systemagent: "System Agent"
+  
+  # Technology terms
+  grpc: gRPC
+  GRPC: gRPC
+  protobuf: Protocol Buffers
+  ebpf: eBPF
+  EBPF: eBPF
+  numa: NUMA
+  
+  # Cloud providers
+  amazon eks: "Amazon EKS"
+  google gke: "Google GKE"
+  microsoft aks: "Microsoft AKS"
+  
+  # Monitoring terms
+  cpu: CPU
+  io: I/O
+  
+  # Company name
+  anti-metal: Antimetal
+  AntiMetal: Antimetal

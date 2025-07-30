@@ -1,0 +1,28 @@
+{
+  "name": "antimetal-system-agent-wiki",
+  "version": "1.0.0",
+  "description": "Documentation maintenance tools for Antimetal System Agent wiki",
+  "scripts": {
+    "lint:markdown": "markdownlint '**/*.md' --config .markdownlint.json",
+    "lint:markdown:fix": "markdownlint '**/*.md' --config .markdownlint.json --fix",
+    "check:links": "find . -name '*.md' -not -path './.github/*' -exec markdown-link-check {} \\;",
+    "check:links:single": "markdown-link-check",
+    "check:style": "vale --config .vale.ini *.md",
+    "check:all": "npm run lint:markdown && npm run check:links && npm run check:style",
+    "analyze:structure": "node scripts/analyze-wiki.js",
+    "fix:all": "npm run lint:markdown:fix"
+  },
+  "devDependencies": {
+    "markdownlint-cli": "^0.37.0",
+    "markdown-link-check": "^3.11.2"
+  },
+  "keywords": [
+    "documentation",
+    "wiki",
+    "markdown",
+    "antimetal",
+    "system-agent"
+  ],
+  "author": "Antimetal",
+  "license": "MIT"
+}
