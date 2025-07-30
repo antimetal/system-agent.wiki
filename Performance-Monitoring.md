@@ -25,32 +25,30 @@ type ContinuousCollector interface {
 
 | Collector | Type | Source | Description |
 |-----------|------|--------|-------------|
-| CPU | Continuous | `/proc/stat` | CPU usage, time distribution |
-| Memory | Continuous | `/proc/meminfo` | Memory usage, buffers, cache |
-| Load | Continuous | `/proc/loadavg` | System load averages |
-| Network | Continuous | `/proc/net/dev` | Interface statistics |
-| Disk | Continuous | `/proc/diskstats` | Disk I/O statistics |
-| TCP | Continuous | `/proc/net/tcp*` | TCP connection states |
-| Filesystem | Continuous | `/proc/mounts` | Filesystem usage |
+| [CPU](CPU-Collector) | Continuous | `/proc/stat` | CPU usage, time distribution |
+| [Memory](Memory-Collector) | Continuous | `/proc/meminfo` | Memory usage, buffers, cache |
+| [Load](Load-Collector) | Continuous | `/proc/loadavg` | System load averages |
+| [Network](Network-Collector) | Continuous | `/proc/net/dev` | Interface statistics |
+| [Disk](Disk-Collector) | Continuous | `/proc/diskstats` | Disk I/O statistics |
+| [TCP](TCP-Collector) | Continuous | `/proc/net/tcp*` | TCP connection states |
+| [Process](Process-Collector) | Continuous | `/proc/[pid]/` | Per-process metrics |
+| [Kernel](Kernel-Collector) | Continuous | `/dev/kmsg` | Kernel messages |
 
 ### Hardware Information
 
 | Collector | Type | Source | Description |
 |-----------|------|--------|-------------|
-| CPUInfo | Once | `/proc/cpuinfo` | CPU details, cores, features |
-| MemoryInfo | Once | `/proc/meminfo` | Total memory, types |
-| DiskInfo | Once | `/sys/block/*/` | Disk hardware details |
-| NetworkInfo | Once | `/sys/class/net/*/` | Network interface details |
-| NUMA | Once | `/sys/devices/system/node/` | NUMA topology |
+| [CPU Info](CPU-Info-Collector) | Once | `/proc/cpuinfo` | CPU details, cores, features |
+| [Memory Info](Memory-Info-Collector) | Once | `/proc/meminfo` | Total memory, types |
+| [Disk Info](Disk-Info-Collector) | Once | `/sys/block/*/` | Disk hardware details |
+| [Network Info](Network-Info-Collector) | Once | `/sys/class/net/*/` | Network interface details |
+| [NUMA](NUMA-Collector) | Once | `/sys/devices/system/node/` | NUMA topology |
 
 ### Advanced Collectors
 
 | Collector | Type | Source | Description |
 |-----------|------|--------|-------------|
-| Process | Continuous | `/proc/[pid]/` | Per-process metrics |
-| Kernel | Continuous | `/proc/sys/kernel/` | Kernel parameters |
-| VMstat | Continuous | `/proc/vmstat` | Virtual memory stats |
-| Execsnoop | Continuous | eBPF | Process execution tracking |
+| [Execsnoop](Execsnoop-Collector) | Continuous | eBPF | Process execution tracking |
 
 ## Collector Implementation
 

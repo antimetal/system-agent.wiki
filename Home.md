@@ -23,6 +23,28 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Intake Service](Intake-Service) - gRPC data streaming
 - [Cloud Providers](Cloud-Providers) - AWS, GKE, AKS abstractions
 
+### Performance Collectors
+
+#### System Metrics
+- [CPU Collector](CPU-Collector) - CPU usage and time distribution
+- [Memory Collector](Memory-Collector) - Memory usage, buffers, cache
+- [Load Collector](Load-Collector) - System load averages
+- [Network Collector](Network-Collector) - Interface statistics
+- [Disk Collector](Disk-Collector) - Disk I/O statistics
+- [TCP Collector](TCP-Collector) - TCP connection states
+- [Process Collector](Process-Collector) - Per-process metrics
+- [Kernel Collector](Kernel-Collector) - Kernel messages and events
+
+#### Hardware Information
+- [CPU Info Collector](CPU-Info-Collector) - CPU hardware details
+- [Memory Info Collector](Memory-Info-Collector) - Memory hardware configuration
+- [Disk Info Collector](Disk-Info-Collector) - Disk hardware details
+- [Network Info Collector](Network-Info-Collector) - Network interface hardware
+- [NUMA Collector](NUMA-Collector) - NUMA topology and statistics
+
+#### eBPF Collectors
+- [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
+
 ### Integration
 - [Getting Started](Getting-Started) - Quick start guide
 - [Configuration Guide](Configuration-Guide) - All configuration options
