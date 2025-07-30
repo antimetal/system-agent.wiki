@@ -6,8 +6,6 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 - [Getting Started](Getting-Started) - Quick setup guide
 - [Architecture Overview](Architecture-Overview) - System design and components
-- [Integration Guide](Integration-Guide) - How to integrate with your systems
-- [API Reference](API-Reference) - Complete API documentation
 
 ## 📚 Documentation Structure
 
@@ -20,7 +18,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Kubernetes Controller](Kubernetes-Controller) - K8s resource monitoring
 - [Performance Monitoring](Performance-Monitoring) - System metrics collection
 - [Resource Store](Resource-Store) - BadgerDB storage layer
-- [Intake Service](Intake-Service) - gRPC data streaming
+- [Antimetal APIs](https://github.com/antimetal/apis) - gRPC protocols and message definitions
 - [Cloud Providers](Cloud-Providers) - AWS, GKE, AKS abstractions
 
 ### Performance Collectors

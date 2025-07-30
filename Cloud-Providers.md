@@ -656,8 +656,8 @@ func (p *AKSProvider) ClusterName(ctx context.Context) (string, error) {
 ## Next Steps
 
 - [Architecture Overview](Architecture-Overview) - System design
-- [Configuration Guide](Configuration-Guide) - Provider configuration
-- [Adding Custom Providers](Custom-Providers) - Detailed integration guide
+- [Configuration Guide](Configuration-Guide) - All configuration options
+- [Custom Collectors](Custom-Collectors) - Building extensible components
 
 ---
 
