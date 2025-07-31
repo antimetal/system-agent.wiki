@@ -125,13 +125,21 @@ class ReliableAsciiValidator {
       
       // Check for wrong corner usage (same box)
       // Only flag if corners are directly connected (part of same box)
+      // Exception: tree branches like └──┐ are valid
       if (line.match(/└─*┐|┌─*┘/)) {
-        issues.push({
-          line: startLine + i + 1,
-          type: 'structure',
-          severity: 'error',
-          message: 'Wrong corner characters - invalid box structure'
-        });
+        // Check if this is a tree branch pattern
+        const isTreeBranch = line.match(/└─+┐/) && 
+                           (i === 0 || !lines[i-1].includes('─')) &&
+                           (i === lines.length - 1 || lines[i+1].match(/^\s+/));
+        
+        if (!isTreeBranch) {
+          issues.push({
+            line: startLine + i + 1,
+            type: 'structure', 
+            severity: 'error',
+            message: 'Wrong corner characters - invalid box structure'
+          });
+        }
       }
     }
     
@@ -249,44 +257,92 @@ class ReliableAsciiValidator {
   checkCriticalAlignment(lines, startLine) {
     const issues = [];
     
-    // Build a 2D grid for easier analysis
-    const grid = lines.map(line => line.split(''));
-    const maxWidth = Math.max(...lines.map(l => l.length));
+    // Check if this looks like a complete box structure
+    const firstLine = lines[0] || '';
+    const lastLine = lines[lines.length - 1] || '';
     
-    // Pad lines to same width
-    grid.forEach(row => {
-      while (row.length < maxWidth) row.push(' ');
-    });
-    
-    // Check vertical line continuity
-    for (let col = 0; col < maxWidth; col++) {
-      let inVerticalLine = false;
-      let lineStartRow = -1;
+    // Only check alignment for complete box structures where all lines should align
+    // This means: outer box with consistent side walls
+    if (firstLine.match(/^┌─+┐$/) && lastLine.match(/^└─+┘$/)) {
+      // Check if this is a simple aligned box (not a complex diagram)
+      let looksLikeAlignedBox = true;
       
-      for (let row = 0; row < grid.length; row++) {
-        const char = grid[row][col];
-        const isVertical = char === '│' || char === '├' || char === '┤';
-        
-        if (isVertical && !inVerticalLine) {
-          inVerticalLine = true;
-          lineStartRow = row;
-        } else if (inVerticalLine && !isVertical && char !== ' ') {
-          // Check if this is a valid termination
-          const validTermination = ['─', '┬', '┴', '┼', '└', '┘', '▲', '▼'].includes(char);
-          
-          if (!validTermination && row - lineStartRow > 1) {
-            issues.push({
-              line: startLine + row + 1,
-              column: col + 1,
-              type: 'alignment',
-              severity: 'warning',
-              message: 'Broken vertical line'
-            });
-          }
-          
-          inVerticalLine = false;
+      // Check for signs this is NOT a simple aligned box:
+      // - Has centered connectors (┬ or ┴) suggesting connections
+      // - Has arrows or flow indicators
+      // - Has significant indentation variations
+      for (let i = 1; i < lines.length - 1; i++) {
+        const line = lines[i];
+        if (line.includes('┬') || line.includes('┴') || 
+            line.includes('▼') || line.includes('▲') ||
+            line.includes('►') || line.includes('◄') ||
+            (line.trim() && !line.startsWith('│'))) {
+          looksLikeAlignedBox = false;
+          break;
         }
       }
+      
+      if (!looksLikeAlignedBox) {
+        return issues; // Skip alignment checks for complex diagrams
+      }
+      // This is a complete outer box - check consistency
+      const expectedLength = firstLine.length;
+      
+      // Find all lines that should have the same length as the outer box
+      lines.forEach((line, i) => {
+        if (line.trim()) {
+          // Check if this line has annotations after the box
+          const hasAnnotation = line.includes('◄') || line.includes('←') || 
+                               line.includes('►') || line.includes('→');
+          
+          // Lines that are part of the outer box structure should match length
+          const isOuterBoxLine = 
+            i === 0 || // Top line
+            i === lines.length - 1 || // Bottom line
+            (line[0] === '│' && !hasAnnotation); // Side lines without annotations
+          
+          if (isOuterBoxLine && line.length !== expectedLength && 
+              line.substring(0, expectedLength)[expectedLength - 1] !== '│') {
+            issues.push({
+              line: startLine + i + 1,
+              type: 'alignment',
+              severity: 'error',
+              message: `Line length ${line.length} doesn't match box width ${expectedLength}. This causes jagged edges.`
+            });
+          }
+        }
+      });
+      
+      // Additional check for vertical bar alignment
+      const rightEdgeCol = expectedLength - 1;
+      lines.forEach((line, i) => {
+        if (i > 0 && i < lines.length - 1) {
+          // For lines shorter than expected, check if they should have a bar
+          if (line.length <= rightEdgeCol && line.trim() && line[0] === '│') {
+            issues.push({
+              line: startLine + i + 1,
+              column: rightEdgeCol + 1,
+              type: 'alignment', 
+              severity: 'error',
+              message: `Line too short - missing right edge vertical bar at column ${rightEdgeCol + 1}`
+            });
+          }
+          // For lines long enough, check if bar is missing (unless it's an annotation)
+          else if (line.length > rightEdgeCol && line[rightEdgeCol] !== '│' && line.trim()) {
+            // Skip if this line has annotations
+            const hasAnnotation = line.substring(rightEdgeCol).match(/[◄←►→]/);
+            if (!hasAnnotation) {
+              issues.push({
+                line: startLine + i + 1,
+                column: rightEdgeCol + 1,
+                type: 'alignment', 
+                severity: 'error',
+                message: `Missing or misaligned right edge vertical bar at column ${rightEdgeCol + 1}`
+              });
+            }
+          }
+        }
+      });
     }
     
     return issues;

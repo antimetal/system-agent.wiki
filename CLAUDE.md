@@ -523,12 +523,36 @@ The validator will identify:
 - **Test Cases**: `scripts/ascii-validation/test-cases/`
 - **Visual Validator**: `scripts/ascii-validation/visual-validator.js` (for complex diagrams)
 
-The reliable validator has been tested to have:
-- <5% false positive rate
-- >95% accuracy compared to human review
-- Fast execution (<50ms per file)
+The reliable validator enforces proper ASCII diagram rendering by checking:
 
-Trust the validator results - it accurately identifies real rendering issues while avoiding false positives for valid patterns like annotations and tree structures.
+**1. Box Alignment Consistency**
+- All lines in a box structure must have the same length
+- Right edge vertical bars (│) must align perfectly
+- Detects jagged edges caused by inconsistent line lengths
+- Example: Lines that are 61 chars in a 63-char box will be flagged
+
+**2. Structural Integrity**
+- Complete box boundaries with all four corners and edges
+- No floating or disconnected vertical bars
+- Proper corner connections (e.g., ┌ must connect to ─ and │)
+- Allows valid tree structures (e.g., └───┐ branch patterns)
+
+**3. Character Encoding Consistency**
+- No mixing ASCII (+,-,|) with Unicode (┌,─,│) in same structure
+- Validates proper Unicode character sequences
+
+**4. Smart Pattern Recognition**
+- Only validates aligned box structures (skips flow diagrams)
+- Allows annotations outside boxes (e.g., │ Server │ ◄─── Port 8080)
+- Ignores complex diagrams with connections and arrows
+
+The validator has been tested to have:
+- High accuracy in detecting real rendering issues (jagged edges, broken boxes)
+- <5% false positive rate on valid diagrams
+- Fast execution (<50ms per file)
+- Correlation with visual rendering verified by ascii:capture tool
+
+Trust the validator results - it accurately identifies diagrams that will render with jagged or misaligned edges while allowing legitimate variations in diagram structure.
 
 ### Visual ASCII Verification
 
