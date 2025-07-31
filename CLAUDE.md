@@ -530,6 +530,61 @@ The reliable validator has been tested to have:
 
 Trust the validator results - it accurately identifies real rendering issues while avoiding false positives for valid patterns like annotations and tree structures.
 
+### Visual ASCII Verification
+
+When you need to visually verify how an ASCII diagram will render (especially for complex alignment issues), use the visual capture tool:
+
+#### Visual ASCII Capture Tool
+
+Location: `/scripts/visual-ascii-capture.js`
+
+This tool provides visual verification of ASCII diagrams by:
+- Extracting ASCII diagrams from markdown files
+- Rendering them as PNG images using Playwright
+- Providing debug versions with alignment guides
+- Analyzing character counts and pixel widths
+- Generating screenshots small enough to avoid MCP token limits
+
+**Usage:**
+```bash
+node scripts/visual-ascii-capture.js <markdown-file> [output-dir]
+```
+
+**Example:**
+```bash
+node scripts/visual-ascii-capture.js Cloud-Providers.md
+# Creates:
+# - ascii-screenshots/Cloud-Providers-diagram-0.png (visual render)
+# - ascii-screenshots/Cloud-Providers-diagram-0-debug.png (with red alignment guide)
+```
+
+**Features:**
+1. **Automatic Extraction**: Finds all ASCII diagrams in markdown files
+2. **Visual Rendering**: Shows exactly how the diagram will appear
+3. **Debug Mode**: Red line on right edge shows alignment issues
+4. **Analysis Output**: Reports character lengths and pixel widths
+5. **MCP-Friendly**: Generates small PNG files that won't exceed token limits
+
+**When to Use:**
+- When ASCII validator reports issues but you need visual confirmation
+- When fixing complex alignment problems
+- When you need to see exactly how a diagram renders
+- When terminal rendering isn't showing the full picture
+
+**Output Analysis:**
+```
+Diagram Analysis:
+  Character lengths: 61-64 (variance: 3)
+  Visual widths: 513px-538px (variance: 25px)
+  Alignment issues: YES
+
+  Line-by-line analysis:
+    Line 12: 61 chars (3 short)
+    Line 13: 61 chars (3 short)
+```
+
+This tool helps avoid the MCP browser token limit issues when trying to verify ASCII diagrams on actual web pages.
+
 ### Link Validation Workflow
 
 When working with links:

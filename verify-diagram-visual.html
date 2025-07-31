@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Visual Diagram Verification</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            padding: 20px;
+            background: #0d1117;
+            color: #c9d1d9;
+        }
+        .markdown-body {
+            background: #0d1117;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        pre {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 16px;
+            overflow: auto;
+            font-size: 85%;
+            line-height: 1.45;
+            color: #c9d1d9;
+        }
+        code {
+            font-family: ui-monospace, SFMono-Regular, SF Mono, Consolas, Liberation Mono, Menlo, monospace;
+        }
+        h2 {
+            border-bottom: 1px solid #21262d;
+            padding-bottom: 0.3em;
+            font-size: 1.5em;
+            margin-top: 24px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+        #status {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            background: #1f2428;
+            border: 1px solid #30363d;
+        }
+        .error { color: #f85149; }
+        .success { color: #3fb950; }
+        #diagram-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="markdown-body">
+        <h1>Visual Diagram Verification</h1>
+        <div id="status">Loading diagram...</div>
+        <div id="diagram-section"></div>
+    </div>
+
+    <script>
+        // Paste the exact diagram from the wiki
+        const diagramText = `┌─────────────────────────────────────────────────────────────┐
+│                      Provider Factory                       │
+│                                                             │
+│  ┌────────────┐  ┌────────────┐  ┌────────────┐            │
+│  │   Auto     │  │  Provider  │  │  Provider  │            │
+│  │  Detect    │─▶│  Registry  │─▶│  Instance  │            │
+│  └────────────┘  └────────────┘  └────────────┘            │
+│                                                             │
+│  ┌───────────────────────────────────────────────────────┐  │
+│  │                   Available Providers                  │
+│  │                                                        │  │
+│  │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐  │  │
+│  │  │   EKS   │  │   GKE   │  │   AKS   │  │  KIND   │  │  │
+│  │  │  (AWS)  │  │ (Google)│  │ (Azure) │  │ (Local) │  │  │
+│  │  └─────────┘  └─────────┘  └─────────┘  └─────────┘  │  │
+│  └───────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘`;
+
+        // Display the diagram
+        document.getElementById('diagram-section').innerHTML = `
+            <h2>Architecture</h2>
+            <pre><code>${diagramText}</code></pre>
+        `;
+
+        // Check for alignment issues
+        const lines = diagramText.split('\n');
+        let hasIssues = false;
+        let issues = [];
+
+        // Check that all lines have the same length (except possibly the last)
+        const expectedLength = lines[0].length;
+        lines.forEach((line, index) => {
+            if (line.length !== expectedLength && index !== lines.length - 1) {
+                hasIssues = true;
+                issues.push(`Line ${index + 1}: Length ${line.length} (expected ${expectedLength})`);
+            }
+        });
+
+        // Check for proper box alignment
+        // All lines except the first and last should start with │ and end with │
+        for (let i = 1; i < lines.length - 1; i++) {
+            if (!lines[i].startsWith('│') || !lines[i].endsWith('│')) {
+                hasIssues = true;
+                issues.push(`Line ${i + 1}: Box alignment issue`);
+            }
+        }
+
+        // Display results
+        const statusEl = document.getElementById('status');
+        if (hasIssues) {
+            statusEl.className = 'error';
+            statusEl.innerHTML = '❌ Alignment issues found:<br>' + issues.join('<br>');
+        } else {
+            statusEl.className = 'success';
+            statusEl.textContent = '✅ Diagram appears to be properly aligned!';
+        }
+
+        // Add visual guide
+        const guide = document.createElement('div');
+        guide.style.marginTop = '20px';
+        guide.innerHTML = `
+            <h3>Visual Inspection Guide:</h3>
+            <ul>
+                <li>Check that all vertical bars (│) on the right side are aligned</li>
+                <li>Check that the inner box for "Available Providers" is properly nested</li>
+                <li>Check that text labels are centered within their boxes</li>
+                <li>Look for any jagged or misaligned edges</li>
+            </ul>
+        `;
+        document.getElementById('diagram-section').appendChild(guide);
+    </script>
+</body>
+</html>
