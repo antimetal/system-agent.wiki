@@ -86,6 +86,8 @@ Use proper language tags for syntax highlighting:
 - Link to specific sections: `[Custom Collectors](Custom-Collectors)`
 - Reference line numbers when applicable: `architecture.go:125`
 - Use descriptive link text, avoid "click here"
+- For GitHub source code references, use full URLs: `https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu.go`
+- When referencing specific line numbers in source code, use GitHub's line number format: `https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L408-L447`
 
 ## System Agent Architecture (Documentation Context)
 
@@ -232,6 +234,10 @@ npm run lint:markdown:fix  # Auto-fix formatting
 - **Rule**: Internal wiki links must not include `.md` extension
 - **Format**: Use actual page names, like `[CPU Collector](CPU-Collector)` without .md extension
 - **Rationale**: GitHub Wiki requires this format for proper navigation
+- **Common Mistakes**:
+  - Wrong: `[Link](./CPU-Collector.md)` - Don't use file paths
+  - Wrong: `[Link](CPU-Collector.md)` - Don't include .md extension
+  - Right: `[Link](CPU-Collector)` - Just the page name
 
 #### 8. **Handle Tool Conflicts Gracefully**
 
@@ -332,3 +338,82 @@ write-good.TooWordy = NO
 5. Test thoroughly before deploying
 
 This systematic approach ensures documentation quality while maintaining development velocity.
+
+## Additional Documentation Best Practices
+
+### Creating New Documentation Pages
+
+When creating new documentation pages, especially those referenced by existing pages:
+
+1. **Immediate Placeholder Creation**: If a page is referenced but doesn't exist yet, create it immediately with a "Work in Progress" warning
+2. **Standard WIP Header**: Use this format for pages under development:
+   ```markdown
+   > **⚠️ Work in Progress**: This documentation is currently being developed and may be incomplete or subject to change.
+   ```
+3. **Minimal Structure**: Even WIP pages should have basic structure (Overview, sections planned)
+4. **Track in Linear/GitHub**: Create issues for documentation work to ensure completion
+
+### Common Documentation Patterns for System Agent
+
+Based on the existing documentation structure, follow these patterns:
+
+#### For Collector Documentation
+
+```markdown
+# [Collector Name] Collector
+
+## Overview
+Brief description of what the collector does and why it's important
+
+## Technical Details
+- MetricType value
+- Data sources (/proc, /sys files)
+- Collection mode (one-shot vs continuous)
+
+## Collected Metrics
+Table of fields with types and descriptions
+
+## Configuration
+How to configure the collector
+
+## Platform Considerations
+Linux kernel requirements, container considerations
+
+## Common Issues
+Troubleshooting guide
+
+## Examples
+Sample output and usage patterns
+
+## Related Collectors
+Links to similar or complementary collectors
+```
+
+#### For Architecture Documentation
+
+- Use ASCII diagrams for system architecture
+- Include both high-level and detailed component views
+- Show data flow with clear directional indicators
+- Reference actual code paths and interfaces
+
+### Link Validation Workflow
+
+When working with links:
+
+1. **Check Before Adding**: Verify target pages exist before creating links
+2. **Batch Creation**: If adding multiple cross-references, create all target pages first
+3. **Use Relative Links**: For wiki internal links, always use relative format without .md
+4. **External Links**: For source code, use full GitHub URLs with specific commits/tags when possible
+
+### Documentation Review Checklist
+
+Before committing documentation changes:
+
+- [ ] All internal links are wiki-format (no .md extension)
+- [ ] All referenced pages exist (even if just placeholders)
+- [ ] Code examples have proper syntax highlighting
+- [ ] Formatting passes markdownlint checks
+- [ ] No broken external links
+- [ ] Consistent terminology throughout
+- [ ] Navigation updated in Home.md if needed
+- [ ] Related pages have bidirectional links
