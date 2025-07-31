@@ -1,0 +1,105 @@
+# Lima configuration for testing Antimetal System Agent
+# Ubuntu 22.04 with Docker and K3s pre-installed
+
+# VM configuration
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64.img"
+    arch: "x86_64"
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+
+cpus: 4
+memory: 8GiB
+disk: 20GiB
+
+mounts:
+  - location: "~"
+    writable: false
+
+ssh:
+  localPort: 0  # Let Lima choose an available port
+  loadDotSSHPubKeys: true
+
+# Provision script to install Docker, K3s, kubectl, and Helm
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eux -o pipefail
+      
+      # Update system
+      apt-get update
+      apt-get upgrade -y
+      
+      # Install dependencies
+      apt-get install -y \
+        curl \
+        wget \
+        git \
+        jq \
+        ca-certificates \
+        gnupg \
+        lsb-release
+      
+      # Get the default user
+      DEFAULT_USER=$(ls /home | head -1)
+      
+      # Install Docker
+      curl -fsSL https://get.docker.com | sh
+      usermod -aG docker $DEFAULT_USER
+      systemctl enable docker
+      systemctl start docker
+      
+      # Install K3s (lightweight Kubernetes)
+      curl -sfL https://get.k3s.io | sh -s - --docker
+      
+      # Wait for K3s to be ready
+      sleep 30
+      kubectl wait --for=condition=Ready nodes --all --timeout=300s
+      
+      # Copy kubeconfig for user
+      mkdir -p /home/$DEFAULT_USER/.kube
+      cp /etc/rancher/k3s/k3s.yaml /home/$DEFAULT_USER/.kube/config
+      chown -R $DEFAULT_USER:$DEFAULT_USER /home/$DEFAULT_USER/.kube
+      chmod 600 /home/$DEFAULT_USER/.kube/config
+      
+      # Also make kubectl accessible without sudo
+      chmod 644 /etc/rancher/k3s/k3s.yaml
+      
+      # Install kubectl for the user (detect architecture)
+      ARCH=$(dpkg --print-architecture)
+      if [ "$ARCH" = "arm64" ]; then
+        KUBECTL_ARCH="arm64"
+      else
+        KUBECTL_ARCH="amd64"
+      fi
+      curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/$KUBECTL_ARCH/kubectl"
+      install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+      
+      # Install Helm
+      curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      
+      # Add kubectl completion
+      echo 'source <(kubectl completion bash)' >> /home/$DEFAULT_USER/.bashrc
+      echo 'alias k=kubectl' >> /home/$DEFAULT_USER/.bashrc
+      echo 'complete -o default -F __start_kubectl k' >> /home/$DEFAULT_USER/.bashrc
+      
+      # Create a marker file to indicate provisioning is complete
+      touch /tmp/provisioning-complete
+
+# Environment variables
+env:
+  KUBECONFIG: /home/{{.User}}/.kube/config
+
+# Message to display after VM is ready
+message: |
+  Ubuntu 22.04 VM with K3s is ready!
+  
+  To enter the VM:
+    limactl shell test-ubuntu-k8s
+  
+  Or SSH directly:
+    limactl shell antimetal-test
+  
+  Kubernetes is accessible via kubectl inside the VM.
+  The kubeconfig is at ~/.kube/config

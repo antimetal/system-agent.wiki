@@ -34,7 +34,7 @@ This page provides visual representations of the Antimetal System Agent architec
 │  │  └─────────┘  └─────────┘  └─────────┘  └──────────┘    │    │
 │  └─────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────┘
-                             │                   │
+                                                                    
                              ▼                   ▼
                     ┌─────────────────┐ ┌─────────────────┐
                     │   Kubernetes    │ │  Linux Kernel   │
@@ -206,7 +206,7 @@ This page provides visual representations of the Antimetal System Agent architec
        │    │ (14 types)  │  
        │    └─────────────┘
        │
-       └─── ┌─────────────┐ ◄─── Fan-out event distribution
+       └─── ┌─────────────┐ ◄─── Fan─out event distribution
             │ Event       │
             │ Router      │
             └─────────────┘
@@ -247,19 +247,19 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 │                     Kubernetes Cluster                      │
 │                                                             │
 │  ┌─────────────────────────────────────────────────────┐    │
-│  │              antimetal-system namespace             │    │
+│  │              antimetal─system namespace             │    │
 │  │                                                     │    │
 │  │  ┌─────────────────────────────────────────────┐    │    │
-│  │  │              system-agent pod               │    │    │
+│  │  │              system─agent pod               │    │    │
 │  │  │                                             │    │    │
 │  │  │  ┌─────────────────────────────────────┐    │    │    │
 │  │  │  │         Container                   │    │    │    │
-│  │  │  │  - Distroless base image           │    │    │    │
-│  │  │  │  - Non-root user (65532)           │    │    │    │
-│  │  │  │  - TLS for external connections    │    │    │    │
-│  │  │  │  - Volume mounts:                  │    │    │    │
-│  │  │  │    /host/proc -> /proc             │    │    │    │
-│  │  │  │    /host/sys  -> /sys              │    │    │    │
+│  │  │  │  • Distroless base image           │    │    │    │
+│  │  │  │  • Non─root user (65532)           │    │    │    │
+│  │  │  │  • TLS for external connections    │    │    │    │
+│  │  │  │  • Volume mounts:                  │    │    │    │
+│  │  │  │    /host/proc → /proc              │    │    │    │
+│  │  │  │    /host/sys  → /sys               │    │    │    │
 │  │  │  └─────────────────────────────────────┘    │    │    │
 │  │  └─────────────────────────────────────────────┘    │    │
 │  └─────────────────────────────────────────────────────┘    │
@@ -271,9 +271,9 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ ClusterRole │───▶│ ServiceAcc  │───▶│ System      │
-│ - get pods  │    │ antimetal-  │    │ Agent       │
-│ - list nodes│    │ agent       │    │ Process     │
-│ - watch svc │    │             │    │             │
+│ • get pods  │    │ antimetal─  │    │ Agent       │
+│ • list nodes│    │ agent       │    │ Process     │
+│ • watch svc │    │             │    │             │
 └─────────────┘    └─────────────┘    └─────────────┘
 ```
 

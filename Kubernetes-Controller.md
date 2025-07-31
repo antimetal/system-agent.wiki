@@ -18,7 +18,7 @@ The Kubernetes Controller is the core component responsible for discovering, wat
 │                    │  + 7 more    │                           │
 │                    └──────────────┘                           │
 └──────────────────────────────────────────────────────────────┘
-                              │
+                              
                               ▼
                     ┌─────────────────┐
                     │  Resource Store │

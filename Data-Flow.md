@@ -20,7 +20,7 @@ Both data types flow through the Resource Store event system before being stream
 │ Kubernetes  │───▶│  Informers  │───▶│ Controller  │───▶│ Resource    │
 │ API Server  │    │ (Watchers)  │    │ Reconcile   │    │ Store       │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-      │                    │                  │                  │
+                                                                          
       ▼                    ▼                  ▼                  ▼
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ REST API    │    │ Add/Update/ │    │ Normalize   │    │ Store       │
@@ -43,7 +43,7 @@ Both data types flow through the Resource Store event system before being stream
 │ Linux       │───▶│ Collectors  │───▶│ Performance │───▶│ Resource    │
 │ Kernel      │    │ (14 types)  │    │ Manager     │    │ Store       │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-      │                    │                  │                  │
+                                                                          
       ▼                    ▼                  ▼                  ▼
 ┌──────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ /proc/stat   │    │ Parse &     │    │ Batch &     │    │ Store as    │
@@ -68,7 +68,7 @@ Both data types flow through the Resource Store event system before being stream
 │ Store       │    │ Generation  │    │ Filtering   │    │ Components  │
 │ Transaction │    │             │    │             │    │             │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-      │                    │                  │                  │
+                                                                          
       ▼                    ▼                  ▼                  ▼
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ Add/Update/ │    │ Event with  │    │ Route to    │    │ Intake      │
@@ -91,7 +91,7 @@ Both data types flow through the Resource Store event system before being stream
 │ Event       │───▶│ Intake      │───▶│ Batch       │───▶│ Antimetal   │
 │ Subscribers │    │ Worker      │    │ Queue       │    │ Platform    │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-      │                    │                  │                  │
+                                                                          
       ▼                    ▼                  ▼                  ▼
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ K8s + Perf  │    │ Convert to  │    │ Size/Time   │    │ gRPC Stream │

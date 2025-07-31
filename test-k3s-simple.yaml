@@ -1,0 +1,60 @@
+# Simple K3s test VM for Antimetal System Agent
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64.img"
+    arch: "x86_64"
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+
+cpus: 4
+memory: 4GiB
+disk: 20GiB
+
+mounts:
+  - location: "~"
+    writable: false
+
+ssh:
+  localPort: 0
+
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eux -o pipefail
+      
+      # Update system
+      apt-get update
+      apt-get install -y curl
+      
+      # Install K3s
+      curl -sfL https://get.k3s.io | sh -
+      
+      # Wait for K3s to be ready
+      sleep 30
+      
+      # Make k3s accessible to non-root users
+      chmod 644 /etc/rancher/k3s/k3s.yaml
+      
+      # Install kubectl symlink
+      ln -sf /usr/local/bin/k3s /usr/local/bin/kubectl
+      
+      # Install Helm
+      curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      
+  - mode: user
+    script: |
+      #!/bin/bash
+      # Configure kubectl for user
+      mkdir -p ~/.kube
+      sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+      sudo chown $(id -u):$(id -g) ~/.kube/config
+      
+      # Add kubectl completion
+      echo 'source <(kubectl completion bash)' >> ~/.bashrc
+      echo 'alias k=kubectl' >> ~/.bashrc
+      echo 'complete -o default -F __start_kubectl k' >> ~/.bashrc
+
+message: |
+  K3s is ready!
+  To enter: limactl shell antimetal-k3s
+  kubectl is configured and ready to use
