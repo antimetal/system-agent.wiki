@@ -1,0 +1,98 @@
+# Complete test VM for Antimetal System Agent with all prerequisites
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64.img"
+    arch: "x86_64"
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+
+cpus: 4
+memory: 8GiB
+disk: 30GiB
+
+mounts:
+  - location: "~"
+    writable: false
+  - location: "~/am/system-agent"
+    writable: true
+
+ssh:
+  localPort: 0
+
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eux -o pipefail
+      
+      # Update system
+      apt-get update
+      apt-get install -y curl wget git make gcc
+      
+      # Install Docker (for building images)
+      curl -fsSL https://get.docker.com | sh
+      systemctl enable docker
+      systemctl start docker
+      
+      # Install Go 1.22
+      ARCH=$(dpkg --print-architecture)
+      if [ "$ARCH" = "arm64" ]; then
+        GO_ARCH="arm64"
+      else
+        GO_ARCH="amd64"
+      fi
+      curl -LO "https://go.dev/dl/go1.22.5.linux-${GO_ARCH}.tar.gz"
+      tar -C /usr/local -xzf go1.22.5.linux-${GO_ARCH}.tar.gz
+      rm go1.22.5.linux-${GO_ARCH}.tar.gz
+      
+      # Install K3s
+      curl -sfL https://get.k3s.io | sh -
+      
+      # Wait for K3s to be ready
+      sleep 30
+      
+      # Make k3s accessible to non-root users
+      chmod 644 /etc/rancher/k3s/k3s.yaml
+      
+      # Install kubectl symlink
+      ln -sf /usr/local/bin/k3s /usr/local/bin/kubectl
+      
+      # Install Helm
+      curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      
+      # Install Kustomize
+      curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+      mv kustomize /usr/local/bin/
+      
+  - mode: user
+    script: |
+      #!/bin/bash
+      # Configure kubectl for user
+      mkdir -p ~/.kube
+      sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+      sudo chown $(id -u):$(id -g) ~/.kube/config
+      
+      # Add Go to PATH
+      echo 'export PATH=/usr/local/go/bin:$PATH' >> ~/.bashrc
+      echo 'export GOPATH=$HOME/go' >> ~/.bashrc
+      echo 'export PATH=$GOPATH/bin:$PATH' >> ~/.bashrc
+      
+      # Add kubectl completion
+      echo 'source <(kubectl completion bash)' >> ~/.bashrc
+      echo 'alias k=kubectl' >> ~/.bashrc
+      echo 'complete -o default -F __start_kubectl k' >> ~/.bashrc
+      
+      # Add Docker group
+      sudo usermod -aG docker $USER
+
+message: |
+  Development environment is ready!
+  To enter: limactl shell antimetal-dev
+  
+  Installed:
+  - Kubernetes (K3s)
+  - Docker
+  - Go 1.22
+  - kubectl
+  - Helm
+  - Kustomize
+  - make & gcc

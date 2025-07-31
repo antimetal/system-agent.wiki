@@ -9,7 +9,7 @@ This page provides visual representations of the Antimetal System Agent architec
 │                        Antimetal Platform                       │
 │                         (Intake Service)                        │
 └────────────────────────────▲────────────────────────────────────┘
-                             │ gRPC Stream
+                             ▲ gRPC Stream
 ┌────────────────────────────┴────────────────────────────────────┐
 │                         System Agent                            │
 │  ┌─────────────────────────────────────────────────────────┐    │
@@ -18,8 +18,8 @@ This page provides visual representations of the Antimetal System Agent architec
 │  │  │   K8s       │  │   Intake     │  │  Performance  │   │    │
 │  │  │ Controller  │  │   Worker     │  │   Manager     │   │    │
 │  │  └──────┬──────┘  └──────▲───────┘  └───────┬───────┘   │    │
-│  │         │                │                  │           │    │
-│  │         ▼                │                  ▼           │    │
+│  │         │                ▲                  │           │    │
+│  │         ▼                                   ▼           │    │
 │  │  ┌──────────────────────────────────────────────────┐   │    │
 │  │  │              Resource Store (BadgerDB)           │   │    │
 │  │  │                                                  │   │    │
@@ -51,8 +51,8 @@ This page provides visual representations of the Antimetal System Agent architec
 │ Kubernetes  │───▶│   Informers  │───▶│ Controller  │───▶│ Resource     │
 │ API Server  │    │  (Watchers)  │    │ Reconcilers │    │ Store        │
 └─────────────┘    └──────────────┘    └─────────────┘    └──────────────┘
-                          │                    │                   │
-                          ▼                    ▼                   ▼
+                   ▼                    ▼                   ▼
+                                                                  
                    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
                    │ Pods, Nodes │    │ Deployments │    │   Events    │
                    │ Services    │    │ StatefulSets│    │ Published   │
@@ -67,8 +67,8 @@ This page provides visual representations of the Antimetal System Agent architec
 │ Linux       │───▶│ Collectors  │───▶│ Performance │───▶│ Metrics     │
 │ Kernel      │    │ (14 types)  │    │ Manager     │    │ Store       │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-      │                    │                  │                  │
-      ▼                    ▼                  ▼                  ▼
+     ▼                    ▼                  ▼                  ▼
+                                                                
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ /proc/stat  │    │ CPU, Memory │    │ Continuous  │    │ Batched     │
 │ /proc/meminfo│    │ Network,    │    │ & Point     │    │ Upload to   │
@@ -85,8 +85,8 @@ This page provides visual representations of the Antimetal System Agent architec
 │ Store       │    │ Router      │    │ Worker      │    │ Platform    │
 │ Events      │    │             │    │             │    │             │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-      │                    │                  │                  │
-      ▼                    ▼                  ▼                  ▼
+     ▼                    ▼                  ▼                  ▼
+                                                                
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ Add/Update/ │    │ Type        │    │ Batch Queue │    │ gRPC Stream │
 │ Delete      │    │ Filtering   │    │ (time/size) │    │ with        │
@@ -190,11 +190,11 @@ This page provides visual representations of the Antimetal System Agent architec
 ┌─────────────┐
 │    Main     │ ◄─── Orchestration & lifecycle
 └─────────────┘
-       │
-       ├─── ┌─────────────┐ ◄─── Parallel K8s reconciliation  
-       │    │ Controller  │
-       │    │ Workers     │
-       │    └─────────────┘
+      
+       └─── ┌─────────────┐ ◄─── Parallel K8s reconciliation  
+            │ Controller  │
+            │ Workers     │
+            └─────────────┘
        │
        ├─── ┌─────────────┐ ◄─── Dedicated gRPC streaming
        │    │ Intake      │

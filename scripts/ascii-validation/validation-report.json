@@ -1,0 +1,603 @@
+{
+  "timestamp": "2025-07-31T21:39:08.878Z",
+  "summary": {
+    "totalFiles": 3,
+    "totalDiagrams": 32,
+    "validDiagrams": 32,
+    "invalidDiagrams": 0,
+    "warnings": 0
+  },
+  "files": [
+    {
+      "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+      "diagrams": [
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 7,
+          "endLine": 15,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 20,
+          "endLine": 23,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 28,
+          "endLine": 39,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 44,
+          "endLine": 60,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 65,
+          "endLine": 73,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 78,
+          "endLine": 86,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 91,
+          "endLine": 101,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 106,
+          "endLine": 121,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 126,
+          "endLine": 140,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/valid-diagrams.md",
+          "startLine": 145,
+          "endLine": 156,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+      "diagrams": [
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 7,
+          "endLine": 15,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 20,
+          "endLine": 24,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 29,
+          "endLine": 32,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 37,
+          "endLine": 40,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 45,
+          "endLine": 48,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 53,
+          "endLine": 57,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 62,
+          "endLine": 65,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 70,
+          "endLine": 75,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 80,
+          "endLine": 86,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 91,
+          "endLine": 99,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 104,
+          "endLine": 107,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/invalid-diagrams.md",
+          "startLine": 112,
+          "endLine": 121,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+      "diagrams": [
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 9,
+          "endLine": 14,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 21,
+          "endLine": 24,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 31,
+          "endLine": 38,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 45,
+          "endLine": 53,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 58,
+          "endLine": 64,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 69,
+          "endLine": 79,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 84,
+          "endLine": 91,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 96,
+          "endLine": 99,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 104,
+          "endLine": 112,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        },
+        {
+          "file": "scripts/ascii-validation/test-cases/edge-cases.md",
+          "startLine": 117,
+          "endLine": 127,
+          "static": {
+            "valid": true,
+            "issues": []
+          },
+          "visual": {
+            "valid": true,
+            "issues": [],
+            "confidence": 0.95
+          },
+          "overall": {
+            "valid": true,
+            "confidence": 1
+          }
+        }
+      ]
+    }
+  ]
+}
