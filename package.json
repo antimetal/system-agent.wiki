@@ -9,7 +9,7 @@
     "check:links:single": "markdown-link-check",
     "check:style": "vale --config .vale.ini *.md",
     "check:all": "npm run lint:markdown && npm run check:links && npm run check:style && npm run check:ascii",
-    "check:ascii": "node scripts/ascii-validation/reliable-validator.js",
+    "check:ascii": "node scripts/ascii-validation/corrected-validator.js",
     "check:ascii:original": "node scripts/check-ascii-diagrams.js",
     "check:ascii:visual": "node scripts/ascii-validation/visual-validator.js",
     "ascii:capture": "node scripts/visual-ascii-capture.js",
