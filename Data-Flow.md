@@ -45,12 +45,12 @@ Both data types flow through the Resource Store event system before being stream
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
       │                    │                  │                  │
       ▼                    ▼                  ▼                  ▼
-┌────────────-─┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
+┌──────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ /proc/stat   │    │ Parse &     │    │ Batch &     │    │ Store as    │
 │ /proc/meminfo│    │ Structure   │    │ Aggregate   │    │ Events      │
 │ /sys/block   │    │ Data        │    │ Metrics,    │    │             │
 │ eBPF progs   │    │             │    │ Transforms  │    │             │
-└─────────────-┘    └─────────────┘    └─────────────┘    └─────────────┘
+└──────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
 ```
 
 **Detailed Steps:**

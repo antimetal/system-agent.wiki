@@ -8,15 +8,15 @@ The Kubernetes Controller is the core component responsible for discovering, wat
 ┌─────────────────────────────────────────────────────────────┐
 │                  Kubernetes Controller                       │
 │                                                              │
-│  ┌─────────────┐  ┌──────────────┐  ┌───────────────────┐ │
-│  │  Manager    │  │  Reconcilers │  │    Informers      │ │
-│  │            │  │              │  │                   │ │
-│  │  Runtime   │  │  Pod         │  │  Shared Cache     │ │
-│  │  Leader    │  │  Node        │  │  Event Handlers   │ │
-│  │  Metrics   │  │  Service     │  │  Indexers         │ │
-│  └─────────────┘  │  Deployment  │  └───────────────────┘ │
-│                   │  + 7 more    │                         │
-│                   └──────────────┘                         │
+│  ┌─────────────┐  ┌──────────────┐  ┌───────────────────┐  │
+│  │  Manager    │  │  Reconcilers │  │    Informers      │  │
+│  │             │  │              │  │                   │  │
+│  │  Runtime    │  │  Pod         │  │  Shared Cache     │  │
+│  │  Leader     │  │  Node        │  │  Event Handlers   │  │
+│  │  Metrics    │  │  Service     │  │  Indexers         │  │
+│  └─────────────┘  │  Deployment  │  └───────────────────┘  │
+│                   │  + 7 more    │                          │
+│                   └──────────────┘                          │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼

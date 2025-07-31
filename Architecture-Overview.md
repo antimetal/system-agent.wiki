@@ -44,10 +44,10 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 └─────────────────────────────────────────────────────────────────┘
                              │                   │
                              ▼                   ▼
-                    ┌─────────────────┐ ┌─────────────────-┐
+                    ┌─────────────────┐ ┌──────────────────┐
                     │   Kubernetes    │ │  Linux Kernel    │
                     │   API Server    │ │ /proc, /sys, eBPF│
-                    └─────────────────┘ └─────────────────-┘
+                    └─────────────────┘ └──────────────────┘
 ```
 
 ## Component Overview
