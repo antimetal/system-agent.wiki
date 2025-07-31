@@ -1,16 +1,23 @@
 # Getting Started
 
+> **⚠️ Note**: This guide is being updated. The Helm deployment method is not yet available. Please see [Building from Source](#building-from-source) for current deployment options.
+
 This guide will help you quickly deploy and integrate with the Antimetal System Agent.
 
 ## Prerequisites
 
 - **Kubernetes cluster** (1.19+)
 - **kubectl** configured to access your cluster
+- **Go 1.21+** (for building from source)
+- **Docker or containerd** (for building container images)
+- **make** and **kustomize** (for deployment)
 - **Antimetal API credentials** (contact support@antimetal.com)
 
-## Quick Start
+## Quick Start (Helm - Coming Soon)
 
-### 1. Deploy the Agent
+> **Note**: Helm charts are under development. See [Building from Source](#building-from-source) below for current deployment method.
+
+### 1. Deploy the Agent (Future)
 
 ```bash
 # Add the Antimetal Helm repository
@@ -25,7 +32,33 @@ helm install antimetal-agent antimetal/system-agent \
   --set intake.endpoint="intake.antimetal.com:443"
 ```
 
-### 2. Verify Installation
+## Building from Source
+
+### 1. Clone and Build
+
+```bash
+# Clone the repository
+git clone https://github.com/antimetal/system-agent.git
+cd system-agent
+
+# Build the container image
+make docker-build IMG=your-registry/antimetal-agent:latest
+
+# Push to your registry (if using remote cluster)
+docker push your-registry/antimetal-agent:latest
+```
+
+### 2. Configure and Deploy
+
+```bash
+# Set your API key
+export ANTIMETAL_API_KEY="YOUR_API_KEY"
+
+# Deploy using Kustomize
+make deploy IMG=your-registry/antimetal-agent:latest
+```
+
+### 3. Verify Installation
 
 ```bash
 # Check the agent is running
@@ -265,6 +298,13 @@ intake:
 - [Configuration Guide](Configuration-Guide) - Detailed configuration options
 - [Custom Collectors](Custom-Collectors) - Build your own metrics collectors
 - [API Reference](API-Reference) - Complete API documentation
+
+## Getting Access
+
+To obtain Antimetal API credentials:
+1. Contact support@antimetal.com
+2. Provide your organization details and use case
+3. You'll receive your API key and endpoint configuration
 
 ## Getting Help
 
