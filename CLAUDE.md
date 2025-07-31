@@ -153,6 +153,7 @@ The following tools are configured and ready to use:
 2. **markdownlint** - Enforces consistent formatting
 3. **Vale** - Style guide and terminology checking
 4. **Custom Wiki Analyzer** - Structure validation and broken link detection
+5. **ASCII Diagram Checker** - Validates ASCII box-drawing diagrams for alignment and character issues
 
 ### Best Practices for Tool Usage
 
@@ -174,6 +175,9 @@ npm run lint:markdown:fix
 
 # Check links after adding new ones
 npm run check:links
+
+# Check ASCII diagrams after editing them
+npm run check:ascii
 ```
 
 #### Before Committing
