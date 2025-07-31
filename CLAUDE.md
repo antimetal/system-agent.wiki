@@ -24,7 +24,7 @@ Since this is a documentation repository, development consists of:
 
 ### Wiki Conventions
 - Wiki structure follows GitHub Wiki conventions with .md files
-- Internal wiki links should NOT include .md extension (use `[Link](Page-Name)` not `[Link](Page-Name.md)`)
+- Internal wiki links should NOT include .md extension (use `[Architecture Overview](Architecture-Overview)` format)
 - Wiki is published at: https://github.com/antimetal/system-agent/wiki
 
 ## Common Tasks
@@ -208,7 +208,7 @@ npm run lint:markdown:fix  # Auto-fix formatting
 
 #### 7. **Link Format Standards**
 - **Rule**: Internal wiki links must not include `.md` extension
-- **Format**: `[Display Text](Target-Page)` not `[Display Text](Target-Page.md)`
+- **Format**: Use actual page names, like `[CPU Collector](CPU-Collector)` without .md extension
 - **Rationale**: GitHub Wiki requires this format for proper navigation
 
 #### 8. **Handle Tool Conflicts Gracefully**

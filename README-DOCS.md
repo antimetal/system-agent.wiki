@@ -210,4 +210,4 @@ Most editors have plugins for markdownlint and Vale. Check your editor's extensi
 
 ---
 
-*For more information about the System Agent documentation structure, see [Home.md](Home.md).*
+*For more information about the System Agent documentation structure, see [Home](Home).*

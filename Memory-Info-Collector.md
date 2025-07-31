@@ -69,7 +69,7 @@ The collector parses various CPU list formats:
 
 ## Data Structure
 
-The collector returns a `MemoryInfo` struct defined in [pkg/performance/types.go](/Users/john/am/system-agent/pkg/performance/types.go):
+The collector returns a `MemoryInfo` struct defined in the performance types:
 
 ```go
 type MemoryInfo struct {
@@ -84,7 +84,7 @@ type NUMANode struct {
 }
 ```
 
-Source code: [pkg/performance/collectors/memory_info.go](/Users/john/am/system-agent/pkg/performance/collectors/memory_info.go)
+Source code: `pkg/performance/collectors/memory_info.go`
 
 ## Configuration
 

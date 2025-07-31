@@ -290,9 +290,9 @@ The Process Collector is optimized for minimal overhead:
 
 ### Complementary Metrics
 
-- **[CPU Collector](./CPU-Collector)** - System-wide CPU statistics
-- **[Memory Collector](./Memory-Collector)** - System-wide memory usage
-- **[Load Collector](./Load-Collector)** - System load and running process count
+- **[CPU Collector](CPU-Collector)** - System-wide CPU statistics
+- **[Memory Collector](Memory-Collector)** - System-wide memory usage
+- **[Load Collector](Load-Collector)** - System load and running process count
 
 ### Process Monitoring Stack
 
