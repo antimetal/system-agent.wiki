@@ -21,24 +21,26 @@ type Provider interface {
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Provider Factory                         │
-│                                                             │
-│  ┌────────────┐  ┌────────────┐  ┌────────────┐            │
-│  │   Auto     │  │  Provider  │  │  Provider  │            │
-│  │  Detect    │─▶│  Registry  │─▶│  Instance  │            │
-│  └────────────┘  └────────────┘  └────────────┘            │
-│                                                             │
-│  ┌───────────────────────────────────────────────────────┐  │
-│  │                 Available Providers                    │  │
-│  │                                                        │  │
-│  │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐  │  │
-│  │  │   EKS   │  │   GKE   │  │   AKS   │  │  KIND   │  │  │
-│  │  │  (AWS)  │  │ (Google)│  │ (Azure) │  │ (Local) │  │  │
-│  │  └─────────┘  └─────────┘  └─────────┘  └─────────┘  │  │
-│  └───────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+C4Component
+    title Cloud Provider Architecture - Component View
+    
+    Container_Boundary(factory, "Provider Factory") {
+        Component(autodetect, "Auto Detect", "Component", "Detects cloud environment")
+        Component(registry, "Provider Registry", "Component", "Manages provider instances")
+        Component(instance, "Provider Instance", "Component", "Active provider implementation")
+        
+        Container_Boundary(providers, "Available Providers") {
+            Component(eks, "EKS", "Provider", "AWS Kubernetes Service")
+            Component(gke, "GKE", "Provider", "Google Kubernetes Engine")
+            Component(aks, "AKS", "Provider", "Azure Kubernetes Service")
+            Component(kind, "KIND", "Provider", "Kubernetes in Docker")
+        }
+    }
+    
+    Rel(autodetect, registry, "Detects & registers")
+    Rel(registry, instance, "Creates")
+    Rel(registry, providers, "Selects from")
 ```
 
 ## Implemented Providers
