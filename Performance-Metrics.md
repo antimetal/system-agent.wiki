@@ -17,6 +17,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 ### CPU Resources
 
 #### Utilization Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `cpu.user` | /proc/stat | Utilization | Application workload intensity |
@@ -26,6 +27,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `cpu.per_core.*` | /proc/stat | Utilization | Individual core utilization patterns |
 
 #### Saturation Metrics  
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `load.avg_1min` | /proc/loadavg | Saturation | Short-term CPU pressure |
@@ -35,12 +37,14 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `load.total_procs` | /proc/loadavg | Saturation | Total processes in system |
 
 #### Error Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `kernel.errors` | /dev/kmsg | Errors | CPU-related kernel errors |
 | `cpu.thermal_throttling` | /sys/devices | Errors | CPU frequency reduction due to heat |
 
 **CPU Diagnostic Patterns:**
+
 - **High Utilization + Low Saturation** = CPU-bound workload, consider scaling
 - **Low Utilization + High Saturation** = I/O or lock contention  
 - **High IOWait** = Storage bottleneck affecting CPU efficiency
@@ -49,6 +53,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 ### Memory Resources
 
 #### Utilization Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `memory.used_percent` | /proc/meminfo | Utilization | Overall memory pressure |
@@ -59,6 +64,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `memory.shmem` | /proc/meminfo | Utilization | Shared memory usage |
 
 #### Saturation Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `memory.swap_used` | /proc/meminfo | Saturation | Memory pressure forcing swap |
@@ -68,12 +74,14 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `memory.writeback_pages` | /proc/meminfo | Saturation | Pages currently being written |
 
 #### Error Metrics  
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `memory.oom_kills` | /proc/vmstat | Errors | Out-of-memory killer invocations |
 | `memory.allocation_failures` | /proc/vmstat | Errors | Failed memory allocations |
 
 **Memory Diagnostic Patterns:**
+
 - **High Utilization + No Swapping** = Efficient memory usage
 - **Active Swapping** = Memory pressure, consider adding RAM
 - **High Dirty Pages** = Write I/O bottleneck
@@ -82,6 +90,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 ### Storage Resources
 
 #### Utilization Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `disk.util_percent` | /proc/diskstats | Utilization | Device busy percentage |
@@ -91,6 +100,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `disk.write_ops_rate` | /proc/diskstats | Utilization | Write IOPS |
 
 #### Saturation Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `disk.avg_queue_size` | /proc/diskstats | Saturation | Average I/O queue depth |
@@ -99,6 +109,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `disk.write_await_ms` | /proc/diskstats | Saturation | Write operation latency |
 
 #### Error Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `disk.read_errors` | /proc/diskstats | Errors | Failed read operations |
@@ -106,6 +117,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `disk.io_errors` | /proc/diskstats | Errors | General I/O errors |
 
 **Storage Diagnostic Patterns:**
+
 - **High Utilization + Low Queue Depth** = Sequential I/O pattern
 - **High Queue Depth + High Latency** = Storage device saturation
 - **High IOPS + Small Transfer Size** = Random I/O pattern
@@ -114,6 +126,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 ### Network Resources
 
 #### Utilization Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `network.rx_bytes_rate` | /proc/net/dev | Utilization | Receive bandwidth usage |
@@ -122,6 +135,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `network.tx_packets_rate` | /proc/net/dev | Utilization | Transmit packet rate |
 
 #### Saturation Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `network.rx_dropped` | /proc/net/dev | Saturation | Receive buffer overflows |
@@ -130,6 +144,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `tcp.listen_drops` | /proc/net/netstat | Saturation | Dropped connection attempts |
 
 #### Error Metrics
+
 | Metric | Source | USE Category | Diagnostic Value |
 |--------|---------|--------------|------------------|
 | `network.rx_errors` | /proc/net/dev | Errors | Receive errors (CRC, frame) |
@@ -138,6 +153,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `tcp.failed_conns` | /proc/net/netstat | Errors | Failed TCP connections |
 
 **Network Diagnostic Patterns:**
+
 - **High Bandwidth + No Drops** = Efficient network usage
 - **Packet Drops** = Buffer exhaustion or network congestion  
 - **High Retransmissions** = Network quality issues
@@ -146,6 +162,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 ## Advanced Performance Metrics
 
 ### NUMA Topology Metrics
+
 | Metric | Source | Diagnostic Value |
 |--------|---------|------------------|
 | `numa.node_memory_usage` | /sys/devices/system/node | Memory locality efficiency |
@@ -153,6 +170,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `numa.memory_migrations` | /proc/vmstat | Cross-node memory access cost |
 
 ### Process-Level Metrics
+
 | Metric | Source | Diagnostic Value |
 |--------|---------|------------------|
 | `process.cpu_percent` | /proc/[pid]/stat | Per-process CPU usage |
@@ -161,6 +179,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 | `process.voluntary_switches` | /proc/[pid]/status | Process cooperation level |
 
 ### eBPF-Enhanced Metrics
+
 | Metric | Source | Diagnostic Value |
 |--------|---------|------------------|
 | `execsnoop.exec_rate` | eBPF program | Process creation overhead |
@@ -171,6 +190,7 @@ This methodology helps identify bottlenecks quickly and avoid common performance
 ### Latency Issues
 
 **1. High Application Latency**
+
 ```
 Check: cpu.iowait, disk.await_time_ms, memory.swap_in_rate
 Cause: I/O or memory pressure affecting response time
@@ -178,6 +198,7 @@ Action: Optimize I/O patterns or add memory/storage capacity
 ```
 
 **2. Network Latency**  
+
 ```
 Check: tcp.retrans_rate, network.rx_dropped, network.tx_dropped
 Cause: Network congestion or quality issues  
@@ -185,6 +206,7 @@ Action: Investigate network path, adjust buffer sizes
 ```
 
 **3. Lock Contention**
+
 ```
 Check: load.avg vs cpu.utilization, process.voluntary_switches
 Cause: High load but low CPU usage indicates blocking
@@ -194,6 +216,7 @@ Action: Profile application for lock contention
 ### Throughput Issues
 
 **1. CPU-Bound Throughput**
+
 ```
 Check: cpu.user + cpu.system approaching 100%, load.avg > core_count  
 Cause: Insufficient CPU capacity
@@ -201,6 +224,7 @@ Action: Scale horizontally or optimize CPU-intensive code
 ```
 
 **2. I/O-Bound Throughput**
+
 ```
 Check: disk.util_percent > 80%, disk.avg_queue_size > 2
 Cause: Storage device saturation
@@ -208,6 +232,7 @@ Action: Add storage devices, optimize I/O patterns, use caching
 ```
 
 **3. Memory-Bound Throughput**
+
 ```
 Check: memory.swap_out_rate > 0, memory.dirty_pages high
 Cause: Memory pressure forcing swapping or delayed writes
@@ -217,11 +242,13 @@ Action: Add memory, optimize memory usage patterns
 ## Metric Collection Architecture
 
 ### Collection Frequency
+
 - **High-frequency (1s)**: CPU, Memory, Load metrics for real-time alerting
 - **Medium-frequency (15s)**: Network, Disk metrics for trend analysis  
 - **Low-frequency (60s)**: Hardware info, NUMA topology for inventory
 
 ### Data Retention Strategy
+
 - **Raw metrics**: 24 hours for detailed troubleshooting
 - **1-minute aggregates**: 7 days for trend analysis
 - **5-minute aggregates**: 30 days for capacity planning
@@ -230,12 +257,14 @@ Action: Add memory, optimize memory usage patterns
 ### Alerting Thresholds
 
 #### Critical Thresholds
+
 - CPU Utilization > 90% for 5 minutes
 - Memory Utilization > 95% for 2 minutes  
 - Disk Utilization > 95% for 5 minutes
 - Load Average > 2x core count for 5 minutes
 
 #### Warning Thresholds  
+
 - CPU Utilization > 80% for 10 minutes
 - Memory Utilization > 85% for 5 minutes
 - Disk Await Time > 50ms for 5 minutes
@@ -244,11 +273,13 @@ Action: Add memory, optimize memory usage patterns
 ## Integration with Antimetal Platform
 
 ### Cost Optimization Insights
+
 - **Right-sizing**: CPU and memory utilization trends inform instance sizing
 - **Storage Optimization**: I/O patterns guide storage type selection
 - **Network Optimization**: Bandwidth usage patterns optimize network configurations
 
 ### Performance Monitoring Integration
+
 - **Baseline Establishment**: Historical metrics establish normal performance ranges
 - **Anomaly Detection**: Statistical analysis identifies performance regressions
 - **Capacity Planning**: Growth trends predict future resource needs

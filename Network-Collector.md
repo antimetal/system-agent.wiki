@@ -5,6 +5,7 @@
 The Network Collector monitors real-time network interface statistics for all network interfaces on the system. It provides critical metrics for understanding network performance, troubleshooting connectivity issues, and capacity planning. The collector tracks packet transmission and reception rates, error counts, and interface metadata such as link speed and operational state.
 
 This collector is essential for:
+
 - **Performance Monitoring**: Track bandwidth utilization and packet rates
 - **Error Detection**: Monitor packet drops, errors, and collisions
 - **Capacity Planning**: Understand network usage patterns and bottlenecks
@@ -115,6 +116,7 @@ volumeMounts:
 ```
 
 Then configure:
+
 ```go
 config := performance.CollectionConfig{
     HostProcPath: "/host/proc",
@@ -132,6 +134,7 @@ config := performance.CollectionConfig{
 ### Virtual Interfaces
 
 Virtual interfaces (lo, docker0, veth*, etc.) may not provide all metadata:
+
 - `speed` file may not exist or return errors
 - `duplex` typically unavailable
 - `carrier` may always report 1
@@ -153,6 +156,7 @@ The collector gracefully handles missing metadata files without failing.
 **Symptoms**: Speed, duplex, or carrier information missing
 
 **Causes**:
+
 - Virtual interfaces don't expose hardware metadata
 - Interface is down
 - Insufficient permissions to read sysfs files
@@ -164,12 +168,14 @@ The collector gracefully handles missing metadata files without failing.
 **Symptoms**: Increasing RxErrors, TxErrors, or dropped packets
 
 **Common Causes**:
+
 - Network congestion
 - Hardware issues (bad cable, failing NIC)
 - Driver problems
 - Buffer size issues
 
 **Debugging Steps**:
+
 1. Check `dmesg` for network driver errors
 2. Verify cable connections
 3. Check network switch/router logs

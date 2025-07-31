@@ -5,6 +5,7 @@ The Resource Store is the central data hub of the System Agent, providing persis
 ## Overview
 
 Built on BadgerDB, the Resource Store provides:
+
 - **High-performance storage** - In-memory key-value store
 - **Event-driven updates** - Publish/subscribe for real-time changes  
 - **Relationship tracking** - RDF-style triplets connect resources

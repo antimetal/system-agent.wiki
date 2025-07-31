@@ -15,9 +15,11 @@ The TCP Collector monitors TCP connection statistics and health metrics in the A
 ## Technical Details
 
 ### MetricType
+
 `performance.MetricTypeTCP`
 
 ### Data Sources
+
 The collector reads from multiple `/proc` filesystem files:
 
 1. **`/proc/net/snmp`**: Basic TCP statistics (RFC 1213 MIB-II)
@@ -26,6 +28,7 @@ The collector reads from multiple `/proc` filesystem files:
 4. **`/proc/net/tcp6`**: IPv6 TCP connection states
 
 ### Capabilities
+
 ```go
 {
     SupportsOneShot:    true,
@@ -37,6 +40,7 @@ The collector reads from multiple `/proc` filesystem files:
 ```
 
 ### Source Code
+
 - Implementation: [`pkg/performance/collectors/tcp.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/tcp.go)
 - Tests: [`pkg/performance/collectors/tcp_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/tcp_test.go)
 
@@ -152,6 +156,7 @@ volumeMounts:
 ```
 
 Then configure the collector:
+
 ```yaml
 performance:
   collection_config:
@@ -161,19 +166,23 @@ performance:
 ## Platform Considerations
 
 ### Linux Kernel Requirements
+
 - Minimum kernel version: 2.6.0
 - `/proc/net/snmp` has been available since early Linux versions
 - Extended statistics in `/proc/net/netstat` require kernel 2.6.37+
 - Some metrics may not be available on older kernels (gracefully handled)
 
 ### Container Considerations
+
 - No special privileges required (runs as non-root)
 - Requires read access to `/proc/net/*` files
 - Host `/proc` filesystem must be mounted into container
 - Network namespace affects visible connections (container sees only its own connections unless using host network)
 
 ### File Format Compatibility
+
 The collector handles various format variations:
+
 - Missing extended statistics (older kernels)
 - Different field orderings
 - Additional unknown fields (newer kernels)
@@ -182,39 +191,48 @@ The collector handles various format variations:
 ## Common Issues
 
 ### Issue: No TCP Statistics Found
+
 **Symptom**: Error "TCP statistics not found in /proc/net/snmp"
 
 **Causes**:
+
 - `/proc` filesystem not mounted correctly
 - Running in restricted container without proc access
 - Non-Linux system
 
 **Solution**:
+
 - Verify `/proc/net/snmp` exists and is readable
 - Check container volume mounts
 - Ensure `host_proc_path` configuration is correct
 
 ### Issue: Zero Connection Counts
+
 **Symptom**: All connection state counts show 0
 
 **Causes**:
+
 - Container network namespace isolation
 - Missing `/proc/net/tcp` or `/proc/net/tcp6` files
 - Permission issues
 
 **Solution**:
+
 - Use host network mode if system-wide monitoring needed
 - Verify file permissions
 - Check for SELinux/AppArmor restrictions
 
 ### Issue: Missing Extended Statistics
+
 **Symptom**: SYN cookie and timeout metrics all show 0
 
 **Causes**:
+
 - Older kernel without extended TCP statistics
 - `/proc/net/netstat` not available
 
 **Solution**:
+
 - This is normal on kernels < 2.6.37
 - Collector continues with basic statistics only
 - Upgrade kernel for full metrics
@@ -274,6 +292,7 @@ The TCP Collector has minimal performance impact:
 - **Collection Time**: Typically < 5ms
 
 ### Scalability Considerations
+
 - Connection counting scales linearly with number of connections
 - Large servers with thousands of connections may see slightly longer collection times
 - No performance degradation with high connection churn rates

@@ -5,6 +5,7 @@
 The CPU Collector is a performance monitoring component of the Antimetal System Agent that collects CPU time statistics from the Linux `/proc/stat` file. It provides detailed insights into how CPU time is distributed across different states (user, system, idle, I/O wait, etc.) for both the aggregate system CPU and individual CPU cores.
 
 This collector is essential for:
+
 - **Performance monitoring**: Track CPU utilization patterns and identify bottlenecks
 - **Resource optimization**: Understand CPU time distribution across different states
 - **Capacity planning**: Monitor per-core utilization for workload distribution
@@ -14,16 +15,19 @@ This collector is essential for:
 ## Technical Details
 
 ### MetricType
+
 - **Enum Value**: `MetricTypeCPU`
 - **String Value**: `"cpu"`
 - **Registry**: Automatically registered with `ContinuousPointCollector` wrapper for periodic collection
 
 ### Data Source
+
 - **Primary Source**: `/proc/stat`
 - **Format**: Space-separated values for CPU time in different states
 - **Units**: All values are in "jiffies" (USER_HZ units, typically 100 Hz)
 
 ### Capabilities
+
 | Capability | Value | Description |
 |------------|-------|-------------|
 | SupportsOneShot | true | Can perform single point-in-time collections |
@@ -53,6 +57,7 @@ The collector returns an array of `CPUStats` structures, one for each CPU plus a
 ### Understanding CPU Time Values
 
 All time values are cumulative counters in "jiffies" since system boot. To calculate CPU utilization:
+
 1. Take two samples at different times
 2. Calculate the delta for each field
 3. Sum all deltas to get total time elapsed
@@ -63,6 +68,7 @@ To convert jiffies to seconds: divide by `USER_HZ` (typically 100)
 ## Data Structure
 
 The collector implementation can be found at:
+
 - **Source**: [`pkg/performance/collectors/cpu.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu.go)
 - **Tests**: [`pkg/performance/collectors/cpu_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu_test.go)
 - **Type Definition**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go) (see `CPUStats`)
@@ -81,6 +87,7 @@ config := performance.CollectionConfig{
 ### Container Environments
 
 When running in containers, the `HostProcPath` should be set to the mounted host proc filesystem:
+
 ```yaml
 env:
   - name: HOST_PROC
@@ -94,18 +101,21 @@ volumeMounts:
 ## Platform Considerations
 
 ### Linux Kernel Requirements
+
 - **Minimum Version**: 2.6.0 (effectively all modern Linux systems)
 - **Required Files**: `/proc/stat` must be readable
-- **Optional Fields**: 
+- **Optional Fields**:
   - Steal, Guest, GuestNice fields added in kernel 2.6.24+
   - Older kernels will show 0 for these fields
 
 ### Container Considerations
+
 - Must mount host `/proc` filesystem to access system-wide CPU stats
 - Container's own `/proc/stat` would only show container-specific limits
 - No special privileges required beyond filesystem access
 
 ### Virtualization Environments
+
 - **Steal Time**: Important metric in VMs showing CPU time taken by hypervisor
 - **Guest Time**: Relevant when running nested virtualization
 - Helps identify "noisy neighbor" problems in cloud environments
@@ -123,6 +133,7 @@ volumeMounts:
 | Wrong proc path | File not found errors | Ensure `HostProcPath` is absolute path to actual `/proc` |
 
 ### Debugging Commands
+
 ```bash
 # Check /proc/stat format
 cat /proc/stat | head -20
@@ -142,6 +153,7 @@ watch -n 1 'cat /proc/stat | grep "^cpu"'
 ### Sample Output
 
 Raw `/proc/stat` content:
+
 ```
 cpu  1234 56 789 10000 200 30 40 50 60 70
 cpu0 600 30 400 5000 100 15 20 25 30 35
@@ -149,6 +161,7 @@ cpu1 634 26 389 5000 100 15 20 25 30 35
 ```
 
 Collected `CPUStats` array:
+
 ```json
 [
   {
@@ -220,12 +233,14 @@ func calculateCPUUsage(prev, curr *performance.CPUStats) float64 {
 ## Performance Impact
 
 ### Resource Usage
+
 - **CPU**: Negligible - single file read operation
 - **Memory**: ~2KB for typical 8-core system (scales with CPU count)
 - **I/O**: One read of `/proc/stat` per collection
 - **Frequency**: Default 1 second interval when used as continuous collector
 
 ### Optimization Notes
+
 - File read is buffered, no seek operations required
 - Parsing is done in single pass with minimal allocations
 - Missing CPUs logged but don't fail collection
@@ -234,16 +249,19 @@ func calculateCPUUsage(prev, curr *performance.CPUStats) float64 {
 ## Related Collectors
 
 ### Direct Relationships
+
 - **[CPU Info Collector](CPU-Info-Collector)**: Provides static CPU hardware information (model, frequency, cache)
 - **[Load Collector](Load-Collector)**: System load averages that correlate with CPU pressure
 - **[Process Collector](Process-Collector)**: Per-process CPU usage statistics
 
 ### Complementary Metrics
+
 - **[Memory Collector](Memory-Collector)**: Memory pressure can cause CPU wait states
 - **[Disk Collector](Disk-Collector)**: High I/O wait often indicates disk bottlenecks
 - **[Network Collector](Network-Collector)**: Network interrupts contribute to CPU overhead
 
 ### Analysis Combinations
+
 - Combine with Load Collector for complete CPU pressure picture
 - Cross-reference with Process Collector to identify CPU-intensive processes
 - Use with CPU Info to understand performance relative to hardware capabilities

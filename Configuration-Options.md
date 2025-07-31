@@ -93,6 +93,7 @@ log_level: info
 ### Collector-Specific Options
 
 #### CPU Collector
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `cpu.enabled` | bool | `true` | Enable CPU metrics |
@@ -100,6 +101,7 @@ log_level: info
 | `cpu.per_core` | bool | `true` | Collect per-core stats |
 
 #### Memory Collector
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `memory.enabled` | bool | `true` | Enable memory metrics |
@@ -107,6 +109,7 @@ log_level: info
 | `memory.include_swap` | bool | `true` | Include swap metrics |
 
 #### Disk Collector
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `disk.enabled` | bool | `true` | Enable disk metrics |
@@ -114,6 +117,7 @@ log_level: info
 | `disk.exclude_devices` | []string | - | Devices to exclude |
 
 #### Network Collector
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `network.enabled` | bool | `true` | Enable network metrics |
@@ -121,6 +125,7 @@ log_level: info
 | `network.exclude_interfaces` | []string | `["lo"]` | Interfaces to exclude |
 
 #### Process Collector
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `process.enabled` | bool | `true` | Enable process metrics |
@@ -165,6 +170,7 @@ filters:
 ### Cloud Provider Settings
 
 #### AWS/EKS
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `cloud.provider` | string | Auto-detect | Cloud provider (aws, gcp, azure) |
@@ -172,12 +178,14 @@ filters:
 | `aws.assume_role` | string | - | IAM role to assume |
 
 #### GCP/GKE
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `gcp.project` | string | Auto-detect | GCP project ID |
 | `gcp.zone` | string | Auto-detect | GCP zone |
 
 #### Azure/AKS
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `azure.subscription_id` | string | Auto-detect | Azure subscription |

@@ -71,6 +71,7 @@ The collector gathers 30 memory statistics fields from `/proc/meminfo`. All valu
 ### Special Handling for HugePages
 
 HugePages fields require special conversion:
+
 - `HugePages_Total`, `HugePages_Free`, `HugePages_Rsvd`, `HugePages_Surp` are page counts in `/proc/meminfo`
 - These counts are multiplied by `Hugepagesize` to calculate total bytes
 - `Hugepagesize` itself is converted from kB to bytes
@@ -79,6 +80,7 @@ HugePages fields require special conversion:
 ## Data Structure
 
 The collector returns a `performance.MemoryStats` struct. See the implementation at:
+
 - [pkg/performance/collectors/memory.go](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/memory.go)
 - [pkg/performance/types.go](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L103) (MemoryStats definition)
 
@@ -112,6 +114,7 @@ volumeMounts:
 ```
 
 Then configure the collector with:
+
 ```go
 config.HostProcPath = "/host/proc"
 ```
@@ -143,11 +146,13 @@ config.HostProcPath = "/host/proc"
 **Symptom**: Collector returns all zeros for memory statistics
 
 **Causes**:
+
 - Incorrect `HostProcPath` configuration
 - `/proc/meminfo` file is missing or empty
 - Permissions issue (rare, as file is typically world-readable)
 
 **Resolution**:
+
 ```bash
 # Verify file exists and has content
 cat /proc/meminfo
@@ -163,6 +168,7 @@ cat /proc/meminfo
 **Cause**: Kernel version older than 3.14
 
 **Resolution**: Upgrade kernel or calculate available memory manually:
+
 ```
 MemAvailable ≈ MemFree + Buffers + Cached
 ```
@@ -174,6 +180,7 @@ MemAvailable ≈ MemFree + Buffers + Cached
 **Cause**: Misunderstanding of unit conversion
 
 **Resolution**: Remember that HugePages fields are converted:
+
 - Raw value in `/proc/meminfo`: Page count
 - Collector output: Page count × Hugepagesize (in bytes)
 
@@ -184,6 +191,7 @@ MemAvailable ≈ MemFree + Buffers + Cached
 **Cause**: `/proc/meminfo` always shows host values
 
 **Resolution**: Use cgroup memory statistics for container-specific limits:
+
 ```bash
 cat /sys/fs/cgroup/memory/memory.stat
 cat /sys/fs/cgroup/memory/memory.limit_in_bytes
@@ -236,6 +244,7 @@ cat /sys/fs/cgroup/memory/memory.limit_in_bytes
 4. **Memory Pressure**: Identify low-memory conditions before OOM events
 
 3. **Swap Thrashing Detection**:
+
    ```promql
    # High swap activity
    rate(swap_cached[5m]) > threshold
@@ -260,21 +269,25 @@ The Memory Collector has minimal performance impact:
 ## Related Collectors
 
 ### Memory Info Collector
+
 - **Purpose**: Hardware inventory and NUMA topology
 - **Link**: [Memory-Info-Collector](Memory-Info-Collector)
 - **Relationship**: Provides static memory configuration vs runtime statistics
 
 ### Process Memory Collector
+
 - **Purpose**: Per-process memory usage
 - **Link**: [Process-Collector](Process-Collector)
 - **Relationship**: Process-level detail vs system-wide view
 
 ### cgroup Memory Collector
+
 - **Purpose**: Container/cgroup memory statistics
 - **Link**: [Cgroup-Collector](Cgroup-Collector)
 - **Relationship**: Container-specific vs host-wide memory
 
 ### VMStat Collector
+
 - **Purpose**: Virtual memory statistics and paging activity
 - **Link**: [VMStat-Collector](VMStat-Collector)
 - **Relationship**: Complementary VM subsystem metrics

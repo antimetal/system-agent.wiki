@@ -5,6 +5,7 @@ The System Agent provides comprehensive configuration options through command-li
 ## Configuration Methods
 
 Configuration follows this precedence order (highest to lowest):
+
 1. Command-line flags
 2. Environment variables
 3. Configuration file

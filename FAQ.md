@@ -11,12 +11,14 @@ The Antimetal System Agent is a lightweight, secure Kubernetes controller that c
 ### What data does the agent collect?
 
 The agent collects:
+
 - **Kubernetes resources**: Pods, nodes, services, deployments, etc.
 - **Performance metrics**: CPU, memory, disk, network usage
 - **Hardware information**: System specifications and topology
 - **Cloud metadata**: Instance types, regions, zones
 
 The agent does NOT collect:
+
 - Application logs or data
 - Environment variables or secrets
 - Network traffic content
@@ -51,6 +53,7 @@ See [Getting Started](Getting-Started) for detailed instructions.
 ### What permissions does the agent need?
 
 The agent requires read-only access to Kubernetes resources:
+
 - Nodes, Pods, Services, Endpoints
 - Deployments, StatefulSets, DaemonSets
 - Namespaces
@@ -64,6 +67,7 @@ While primarily designed for Kubernetes, the agent can run standalone for system
 ### How do I configure the agent for my environment?
 
 Configuration can be provided through:
+
 1. Helm values
 2. ConfigMap
 3. Environment variables
@@ -76,6 +80,7 @@ See [Configuration Guide](Configuration-Guide) for details.
 ### Is my data secure?
 
 Yes, security is a top priority:
+
 - All data is encrypted in transit (TLS 1.2+)
 - The agent runs with minimal privileges
 - No sensitive data is collected
@@ -86,6 +91,7 @@ See [Security Considerations](Security-Considerations) for more details.
 ### Can I control what data is collected?
 
 Yes, you can:
+
 - Filter by namespace
 - Exclude specific resources
 - Disable certain collectors
@@ -94,6 +100,7 @@ Yes, you can:
 ### Where is my data stored?
 
 Data is processed and stored in Antimetal's secure cloud infrastructure with:
+
 - Regional data residency options
 - Encryption at rest
 - Regular security audits
@@ -108,6 +115,7 @@ No, the agent does not collect personally identifiable information (PII). It foc
 ### What is the performance impact?
 
 The agent is designed to be lightweight:
+
 - **CPU**: < 0.1 cores typical
 - **Memory**: < 100MB typical
 - **Network**: < 1MB/min typical
@@ -117,6 +125,7 @@ Actual usage depends on cluster size and collection frequency.
 ### How often does the agent collect data?
 
 Default collection intervals:
+
 - Kubernetes resources: Real-time (watch API)
 - Performance metrics: Every 10-30 seconds
 - Hardware info: Once at startup
@@ -126,6 +135,7 @@ Intervals are configurable.
 ### Can the agent handle large clusters?
 
 Yes, the agent is tested with clusters containing:
+
 - 1000+ nodes
 - 50,000+ pods
 - 100,000+ resources
@@ -135,6 +145,7 @@ It uses efficient batching and compression for large environments.
 ### What happens if the agent loses connectivity?
 
 The agent will:
+
 1. Buffer data locally (up to configured limits)
 2. Retry with exponential backoff
 3. Resume sending when connection is restored
@@ -145,6 +156,7 @@ The agent will:
 ### The agent is not sending data
 
 Check these common issues:
+
 1. API key is correct
 2. Network connectivity to Antimetal API
 3. Agent has proper RBAC permissions
@@ -155,6 +167,7 @@ See [Troubleshooting](Troubleshooting) for detailed diagnostics.
 ### High CPU or memory usage
 
 This can be caused by:
+
 - Very large clusters (adjust batch size)
 - Aggressive collection intervals
 - Too many top processes being tracked
@@ -164,6 +177,7 @@ Adjust configuration to reduce load.
 ### Missing metrics for some resources
 
 Verify that:
+
 - Resources are in monitored namespaces
 - No exclusion filters are blocking them
 - Agent has permission to read those resources
@@ -172,6 +186,7 @@ Verify that:
 ### Errors in agent logs
 
 Common errors and solutions:
+
 - `permission denied`: Check RBAC configuration
 - `connection refused`: Verify API endpoint
 - `certificate error`: Check TLS configuration
@@ -186,6 +201,7 @@ Yes, the agent has a pluggable architecture. See [Custom Collectors](Custom-Coll
 ### How do I monitor the agent itself?
 
 The agent exposes Prometheus metrics on `:8080/metrics`:
+
 - Collection success/failure rates
 - Processing performance
 - Queue sizes
@@ -198,6 +214,7 @@ This is not recommended as it would result in duplicate data. Use a single agent
 ### How do I upgrade the agent?
 
 Using Helm:
+
 ```bash
 helm upgrade antimetal-agent antimetal/system-agent
 ```
@@ -209,6 +226,7 @@ The agent supports rolling updates with zero downtime.
 ### Does the agent work with my monitoring stack?
 
 The agent complements existing monitoring:
+
 - Runs alongside Prometheus, Datadog, etc.
 - Different focus (infrastructure optimization vs. application monitoring)
 - No conflicts with other agents
@@ -216,6 +234,7 @@ The agent complements existing monitoring:
 ### Can I forward data to my own systems?
 
 The agent is designed to work with the Antimetal platform. For custom integrations, consider:
+
 - Using the agent's Prometheus metrics
 - Building a custom collector
 - Using Antimetal's API to retrieve data
@@ -223,6 +242,7 @@ The agent is designed to work with the Antimetal platform. For custom integratio
 ### Does it integrate with CI/CD pipelines?
 
 Yes, through:
+
 - Antimetal API for cost estimates
 - GitHub Actions for deployment validation
 - Webhook notifications for cost anomalies
@@ -248,6 +268,7 @@ Yes, through:
 ### How can I contribute?
 
 We welcome contributions! See [Contributing](Contributing) for:
+
 - Development setup
 - Coding standards
 - Pull request process
@@ -256,6 +277,7 @@ We welcome contributions! See [Contributing](Contributing) for:
 ### What's on the roadmap?
 
 Current priorities:
+
 - Windows node support
 - Additional cloud provider integrations
 - Enhanced eBPF collectors

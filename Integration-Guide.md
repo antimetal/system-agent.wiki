@@ -36,11 +36,13 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \
 #### API Endpoints
 
 **Get Cluster Metrics**
+
 ```bash
 GET /v1/clusters/{cluster_name}/metrics
 ```
 
 Response:
+
 ```json
 {
   "cluster_name": "production-eks",
@@ -61,11 +63,13 @@ Response:
 ```
 
 **Get Resource Inventory**
+
 ```bash
 GET /v1/clusters/{cluster_name}/resources
 ```
 
 **Get Cost Analysis**
+
 ```bash
 GET /v1/clusters/{cluster_name}/costs
 ```
@@ -454,6 +458,7 @@ def sync_metrics():
 ### Common Issues
 
 **API Connection Errors**
+
 ```bash
 # Test API connectivity
 curl -H "Authorization: Bearer $API_KEY" \
@@ -461,11 +466,13 @@ curl -H "Authorization: Bearer $API_KEY" \
 ```
 
 **Webhook Delivery Failures**
+
 - Check webhook URL accessibility
 - Verify signature validation
 - Review webhook logs in platform
 
 **Data Lag**
+
 - Check agent health
 - Verify network connectivity
 - Review agent logs

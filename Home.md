@@ -10,11 +10,13 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 ## 📚 Documentation Structure
 
 ### Architecture
+
 - [Architecture Overview](Architecture-Overview) - High-level system design
 - [Component Diagram](Component-Diagram) - Visual architecture representation
 - [Data Flow](Data-Flow) - How data moves through the system
 
 ### Core Components
+
 - [Kubernetes Controller](Kubernetes-Controller) - K8s resource monitoring
 - [Performance Monitoring](Performance-Monitoring) - System metrics collection
 - [Resource Store](Resource-Store) - BadgerDB storage layer
@@ -24,6 +26,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 ### Performance Collectors
 
 #### System Metrics
+
 - [CPU Collector](CPU-Collector) - CPU usage and time distribution
 - [Memory Collector](Memory-Collector) - Memory usage, buffers, cache
 - [Load Collector](Load-Collector) - System load averages
@@ -34,6 +37,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Kernel Collector](Kernel-Collector) - Kernel messages and events
 
 #### Hardware Information
+
 - [CPU Info Collector](CPU-Info-Collector) - CPU hardware details
 - [Memory Info Collector](Memory-Info-Collector) - Memory hardware configuration
 - [Disk Info Collector](Disk-Info-Collector) - Disk hardware details
@@ -41,25 +45,30 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [NUMA Collector](NUMA-Collector) - NUMA topology and statistics
 
 #### eBPF Collectors
+
 - [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
 
 ### Integration
+
 - [Getting Started](Getting-Started) - Quick start guide
 - [Configuration Guide](Configuration-Guide) - All configuration options
 - [Custom Collectors](Custom-Collectors) - Build your own collectors
 - [Cloud Providers](Cloud-Providers) - Multi-cloud support and provider abstractions
 
 ### API Reference
+
 - [gRPC API](gRPC-API) - Intake service protocol
 - [Resource Types](Resource-Types) - Data models and schemas
 - [Performance Metrics](Performance-Metrics) - Available metrics
 
 ### Deployment & Operations
+
 - [Kubernetes Deployment](Kubernetes-Deployment) - Deploy to K8s
 - [Configuration Options](Configuration-Options) - Runtime configuration
 - [Security Considerations](Security-Considerations) - Security best practices
 
 ### Support
+
 - [Troubleshooting](Troubleshooting) - Common issues and solutions
 - [FAQ](FAQ) - Frequently asked questions
 - [Contributing](Contributing) - How to contribute
@@ -77,18 +86,21 @@ The Antimetal System Agent is a sophisticated Kubernetes controller that bridges
 ## 🛠️ Key Features
 
 ### For Operators
+
 - Zero-downtime deployment with leader election
 - Minimal resource footprint
 - Automatic recovery from failures
 - Comprehensive observability
 
 ### For Developers
+
 - Clean interfaces for extensions
 - Well-documented APIs
 - Example implementations
 - Active development community
 
 ### For Integrators
+
 - Standard gRPC protocols
 - Protobuf message definitions
 - Event-driven architecture

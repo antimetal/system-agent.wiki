@@ -13,6 +13,7 @@ The Process Collector provides real-time visibility into process-level resource 
 - **Performance analysis** - Identifies top resource consumers for optimization
 
 This collector is particularly important for:
+
 - Detecting runaway processes consuming excessive CPU or memory
 - Understanding application resource requirements
 - Capacity planning based on actual workload patterns
@@ -87,6 +88,7 @@ This strategy minimizes overhead when monitoring systems with thousands of proce
 ## Data Structure
 
 The Process Collector returns `[]*performance.ProcessStats`. See the implementation at:
+
 - Collector: [`pkg/performance/collectors/process.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/process.go)
 - Data Types: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L164-L196)
 
@@ -142,6 +144,7 @@ config := performance.CollectionConfig{
 When running in containers:
 
 1. **Proc Mount**: Ensure `/proc` from the host is mounted:
+
    ```yaml
    volumes:
    - name: host-proc
@@ -155,6 +158,7 @@ When running in containers:
    ```
 
 2. **Environment Variable**: Set the proc path:
+
    ```yaml
    env:
    - name: HOST_PROC
@@ -162,6 +166,7 @@ When running in containers:
    ```
 
 3. **PID Namespace**: For container-specific monitoring, the agent must run in the host PID namespace:
+
    ```yaml
    hostPID: true
    ```
@@ -169,6 +174,7 @@ When running in containers:
 ### Performance Overhead
 
 The Process Collector is optimized for minimal overhead:
+
 - Two-phase collection reduces unnecessary I/O
 - Only top N processes get full data collection
 - Efficient CPU percentage calculation with state tracking
@@ -181,10 +187,12 @@ The Process Collector is optimized for minimal overhead:
 **Symptom**: All processes show 0% CPU usage
 
 **Causes**:
+
 1. First collection always shows 0% (no previous data for delta)
 2. Collection interval too short for measurable CPU time changes
 
 **Solution**:
+
 - Wait for second collection cycle
 - Increase collection interval if needed (default 1s is usually sufficient)
 
@@ -193,11 +201,13 @@ The Process Collector is optimized for minimal overhead:
 **Symptom**: Expected processes not in top N list
 
 **Causes**:
+
 1. Process has low CPU usage
 2. TopProcessCount set too low
 3. Process disappeared between collection phases
 
 **Solution**:
+
 - Increase `TopProcessCount` configuration
 - Check process CPU usage with `top` or `ps`
 - Enable debug logging to see total process count
@@ -209,6 +219,7 @@ The Process Collector is optimized for minimal overhead:
 **Cause**: Kernel doesn't support `/proc/[pid]/smaps_rollup` (requires kernel 3.14+)
 
 **Solution**:
+
 - Upgrade kernel to 3.14 or later
 - Use RSS as fallback metric
 - PSS/USS are optional enhancements
@@ -218,11 +229,13 @@ The Process Collector is optimized for minimal overhead:
 **Symptom**: Failed to read process information
 
 **Causes**:
+
 1. Attempting to read other users' processes
 2. SELinux/AppArmor restrictions
 3. Container security policies
 
 **Solution**:
+
 - Run agent with appropriate permissions
 - Configure security policies to allow `/proc` access
 - Check audit logs for security denials

@@ -11,6 +11,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
 ### Core Resources
 
 #### Nodes
+
 - **API Version**: v1
 - **Kind**: Node
 - **Collected Fields**:
@@ -21,6 +22,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Taints and unschedulable status
 
 #### Pods
+
 - **API Version**: v1  
 - **Kind**: Pod
 - **Collected Fields**:
@@ -32,6 +34,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Owner references
 
 #### Services
+
 - **API Version**: v1
 - **Kind**: Service
 - **Collected Fields**:
@@ -42,6 +45,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Session affinity
 
 #### Endpoints
+
 - **API Version**: v1
 - **Kind**: Endpoints
 - **Collected Fields**:
@@ -50,6 +54,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Ready and not-ready addresses
 
 #### Namespaces
+
 - **API Version**: v1
 - **Kind**: Namespace
 - **Collected Fields**:
@@ -59,6 +64,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
 ### Workload Resources
 
 #### Deployments
+
 - **API Version**: apps/v1
 - **Kind**: Deployment
 - **Collected Fields**:
@@ -68,6 +74,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Revision history limit
 
 #### StatefulSets
+
 - **API Version**: apps/v1
 - **Kind**: StatefulSet
 - **Collected Fields**:
@@ -77,6 +84,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Update strategy and pod management policy
 
 #### DaemonSets
+
 - **API Version**: apps/v1
 - **Kind**: DaemonSet
 - **Collected Fields**:
@@ -86,6 +94,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Node selector and tolerations
 
 #### ReplicaSets
+
 - **API Version**: apps/v1
 - **Kind**: ReplicaSet
 - **Collected Fields**:
@@ -99,6 +108,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
 ### System Metrics
 
 #### CPU Metrics
+
 - **Type**: `cpu`
 - **Source**: `/proc/stat`
 - **Fields**:
@@ -108,6 +118,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Context switches and interrupts
 
 #### Memory Metrics
+
 - **Type**: `memory`
 - **Source**: `/proc/meminfo`
 - **Fields**:
@@ -117,6 +128,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Memory pressure indicators
 
 #### Disk Metrics
+
 - **Type**: `disk`
 - **Source**: `/proc/diskstats`
 - **Fields**:
@@ -126,6 +138,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Per-device metrics
 
 #### Network Metrics
+
 - **Type**: `network`
 - **Source**: `/proc/net/dev`
 - **Fields**:
@@ -137,6 +150,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
 ### Process Metrics
 
 #### Process Stats
+
 - **Type**: `process`
 - **Source**: `/proc/[pid]/stat`
 - **Fields**:
@@ -149,6 +163,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
 ### Hardware Information
 
 #### CPU Info
+
 - **Type**: `cpu_info`
 - **Source**: `/proc/cpuinfo`, `/sys/devices/system/cpu`
 - **Fields**:
@@ -158,6 +173,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - CPU features and flags
 
 #### Memory Info
+
 - **Type**: `memory_info`
 - **Source**: `/proc/meminfo`, `/sys/devices/system/node`
 - **Fields**:
@@ -166,6 +182,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Memory banks and channels
 
 #### Disk Info
+
 - **Type**: `disk_info`
 - **Source**: `/sys/block`
 - **Fields**:
@@ -252,6 +269,7 @@ Resources can be filtered by:
 - **Resource names**: Include/exclude by name patterns
 
 Example configuration:
+
 ```yaml
 filters:
   namespaces:
@@ -277,6 +295,7 @@ filters:
 ### Cross-References
 
 Resources maintain references through:
+
 - Owner references
 - Label selectors
 - Service endpoints
@@ -307,6 +326,7 @@ message Metric {
 ### Batch Operations
 
 Resources are sent in batches for efficiency:
+
 - Maximum batch size: 1000 resources
 - Compression: gzip
 - Chunking for large resources

@@ -14,14 +14,17 @@ The collector reports statistics for whole disk devices only, filtering out part
 ## Technical Details
 
 ### MetricType
+
 `MetricTypeDisk`
 
 ### Data Source
+
 - **Primary**: `/proc/diskstats` - Linux kernel disk statistics interface
 - **Format**: Space-separated values with 14 fields per device
 - **Documentation**: [Linux kernel iostats documentation](https://www.kernel.org/doc/Documentation/iostats.txt)
 
 ### Capabilities
+
 ```go
 CollectorCapabilities{
     SupportsOneShot:    true,
@@ -33,7 +36,9 @@ CollectorCapabilities{
 ```
 
 ### Registration
+
 The collector is registered as a continuous collector that wraps the point collector:
+
 ```go
 performance.Register(
     performance.MetricTypeDisk, 
@@ -63,7 +68,9 @@ The collector returns an array of `[]*performance.DiskStats` with the following 
 | **WeightedIOTime** | uint64 | Weighted time spent doing I/Os | milliseconds |
 
 ### Calculated Fields (Not Populated by Point Collector)
+
 The following fields exist in the DiskStats structure but are set to zero by this collector:
+
 - `IOPS` - I/O operations per second
 - `ReadBytesPerSec` - Read throughput
 - `WriteBytesPerSec` - Write throughput  
@@ -93,7 +100,9 @@ collector, err := collectors.NewDiskCollector(logger, config)
 ```
 
 ### Container Environments
+
 When running in containers, ensure the host's `/proc` filesystem is mounted:
+
 ```yaml
 volumes:
   - name: host-proc
@@ -107,6 +116,7 @@ volumeMounts:
 ```
 
 Then configure with:
+
 ```go
 config.HostProcPath = "/host/proc"
 ```
@@ -114,18 +124,22 @@ config.HostProcPath = "/host/proc"
 ## Platform Considerations
 
 ### Linux Kernel Requirements
+
 - **Minimum Version**: 2.6.0 (when `/proc/diskstats` was introduced)
 - **Required Files**: `/proc/diskstats` must be available and readable
 - **Permissions**: No root privileges required
 
 ### Device Filtering
+
 The collector automatically filters out partitions to report only whole disk devices:
+
 - **Standard disks**: Filters devices ending with digits (sda1, sdb2)
 - **NVMe devices**: Filters devices with 'pN' suffix (nvme0n1p1)
 - **MMC devices**: Filters devices with 'pN' suffix (mmcblk0p1)
 - **Special devices**: Includes loop and device-mapper devices (loop0, dm-0)
 
 ### Container Considerations
+
 - Must mount host `/proc` filesystem
 - Use `HostProcPath` configuration to specify mount point
 - Read-only mount is sufficient
@@ -133,28 +147,37 @@ The collector automatically filters out partitions to report only whole disk dev
 ## Common Issues
 
 ### 1. Missing /proc/diskstats
+
 **Error**: `failed to open /proc/diskstats: no such file or directory`
+
 - **Cause**: Running on non-Linux system or /proc not mounted
 - **Solution**: Ensure running on Linux with /proc filesystem available
 
 ### 2. Empty Results
+
 **Symptom**: Collector returns empty array
+
 - **Cause**: All devices filtered as partitions or no block devices present
 - **Solution**: Check system has block devices with `lsblk`
 
 ### 3. Parse Errors
+
 **Symptom**: Some devices have zero values for all metrics
+
 - **Cause**: Malformed lines in /proc/diskstats or kernel format changes
 - **Solution**: Check kernel version compatibility and file format
 
 ### 4. Container Path Issues
+
 **Error**: `HostProcPath must be an absolute path`
+
 - **Cause**: Relative path provided in configuration
 - **Solution**: Use absolute paths like `/host/proc` not `./proc`
 
 ## Examples
 
 ### Sample Output
+
 ```json
 [
   {
@@ -203,6 +226,7 @@ The Disk Collector has minimal performance impact:
 - **Collection Time**: Typically < 1ms for systems with < 100 disks
 
 ### Optimization Notes
+
 - Partitions are filtered early to reduce memory allocation
 - No system calls beyond file reading
 - Efficient line-by-line parsing without loading entire file
@@ -215,6 +239,7 @@ The Disk Collector has minimal performance impact:
 - **[Process Collector](Process-Collector)**: Per-process disk I/O statistics
 
 ### Collector Relationships
+
 - **Disk Collector**: Runtime I/O statistics (dynamic)
 - **Disk Info Collector**: Hardware configuration (static)
 - Together they provide complete disk monitoring coverage
@@ -222,11 +247,13 @@ The Disk Collector has minimal performance impact:
 ## Troubleshooting Tips
 
 1. **Verify Data Source**:
+
    ```bash
    cat /proc/diskstats
    ```
 
 2. **Check Device Filtering**:
+
    ```bash
    # List all block devices
    lsblk
@@ -236,12 +263,14 @@ The Disk Collector has minimal performance impact:
    ```
 
 3. **Monitor Collection**:
+
    ```bash
    # Watch diskstats changes
    watch -n 1 'cat /proc/diskstats | grep -E "sda |nvme0n1 "'
    ```
 
 4. **Calculate Rates Manually**:
+
    ```bash
    # Simple IOPS calculation
    awk '/sda / {print $4+$8}' /proc/diskstats; sleep 1; awk '/sda / {print $4+$8}' /proc/diskstats

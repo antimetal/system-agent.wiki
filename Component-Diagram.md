@@ -99,20 +99,23 @@ This page provides visual representations of the Antimetal System Agent architec
 ### Core Components
 
 #### Main Controller
+
 - **Role**: Orchestrator and lifecycle manager  
-- **Responsibilities**: 
+- **Responsibilities**:
   - Parse configuration and CLI flags
   - Initialize all subsystems
   - Handle graceful shutdown
   - Coordinate between components
 
 #### Kubernetes Controller
+
 - **Role**: K8s resource monitoring
 - **Pattern**: Controller Runtime framework
 - **Features**: Leader election, concurrent reconciliation
 - **Watches**: Nodes, Pods, Services, Deployments, StatefulSets, DaemonSets, ReplicaSets, PVs, PVCs, Jobs
 
 #### Resource Store
+
 - **Role**: Central data hub
 - **Technology**: BadgerDB (in-memory key-value)
 - **Components**:
@@ -121,16 +124,19 @@ This page provides visual representations of the Antimetal System Agent architec
   - **Event Router**: Pub/sub for component communication
 
 #### Intake Worker  
+
 - **Role**: Data streaming to platform
 - **Protocol**: gRPC with protobuf
 - **Features**: Batching, exponential backoff, health monitoring
 
 #### Performance Manager
+
 - **Role**: System metrics collection
 - **Architecture**: Pluggable collector system
 - **Patterns**: PointCollector (one-shot) and ContinuousCollector (streaming)
 
 #### Cloud Provider Abstraction
+
 - **Role**: Multi-cloud metadata discovery
 - **Interface**: Name(), ClusterName(), Region()
 - **Implementations**: EKS (full), KIND (local), GKE/AKS (planned)
@@ -138,6 +144,7 @@ This page provides visual representations of the Antimetal System Agent architec
 ### Performance Collectors
 
 #### System Metrics Collectors
+
 ```
 ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
 │ CPU         │  │ Memory      │  │ Network     │  │ Disk        │
@@ -151,6 +158,7 @@ This page provides visual representations of the Antimetal System Agent architec
 ```
 
 #### Hardware Info Collectors  
+
 ```
 ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
 │ CPU Info    │  │ Memory Info │  │ Disk Info   │  │ Network Info│
@@ -165,6 +173,7 @@ This page provides visual representations of the Antimetal System Agent architec
 ```
 
 #### Advanced Collectors
+
 ```
 ┌─────────────┐  ┌─────────────┐
 │ Execsnoop   │  │ Kernel      │
@@ -176,6 +185,7 @@ This page provides visual representations of the Antimetal System Agent architec
 ## Concurrency Model
 
 ### Goroutine Organization
+
 ```
 ┌─────────────┐
 │    Main     │ ◄─── Orchestration & lifecycle
@@ -203,6 +213,7 @@ This page provides visual representations of the Antimetal System Agent architec
 ```
 
 ### Communication Patterns
+
 - **Channels**: Primary inter-component communication
 - **Mutexes**: Minimal shared state protection
 - **Context**: Cancellation and deadline propagation  
@@ -211,6 +222,7 @@ This page provides visual representations of the Antimetal System Agent architec
 ## Extension Points
 
 ### Adding New Collectors
+
 ```go
 func init() {
     performance.Register(MetricTypeCustom, NewCustomCollector)
@@ -218,6 +230,7 @@ func init() {
 ```
 
 ### Adding Cloud Providers
+
 ```go
 type CustomProvider struct{}
 func (p *CustomProvider) Name() string { return "custom" }
@@ -228,6 +241,7 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 ## Deployment Architecture
 
 ### Container Structure
+
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                     Kubernetes Cluster                      │
@@ -253,6 +267,7 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 ```
 
 ### RBAC Permissions
+
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ ClusterRole │───▶│ ServiceAcc  │───▶│ System      │

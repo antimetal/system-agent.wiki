@@ -30,6 +30,7 @@ Both data types flow through the Resource Store event system before being stream
 ```
 
 **Detailed Steps:**
+
 1. **Kubernetes API** - System agent watches K8s resources using informers
 2. **Informers** - Cache and detect changes, emit Add/Update/Delete events  
 3. **Controller Reconcile** - Process events, normalize data, add metadata
@@ -53,6 +54,7 @@ Both data types flow through the Resource Store event system before being stream
 ```
 
 **Detailed Steps:**
+
 1. **Linux Kernel** - Data sources: /proc, /sys filesystems, eBPF programs
 2. **Collectors** - 14 different collectors parse and structure the raw data
 3. **Performance Manager** - Coordinates collection, batches metrics
@@ -76,6 +78,7 @@ Both data types flow through the Resource Store event system before being stream
 ```
 
 **Detailed Steps:**
+
 1. **Resource Store Transaction** - Any change to stored data triggers event
 2. **Event Generation** - Creates event with operation type and resource data  
 3. **Type Filtering** - Routes events to subscribers based on resource type
@@ -98,6 +101,7 @@ Both data types flow through the Resource Store event system before being stream
 ```
 
 **Detailed Steps:**
+
 1. **Event Subscribers** - Receive both K8s resource and performance events
 2. **Intake Worker** - Converts events to protobuf messages for transmission
 3. **Batch Queue** - Accumulates messages based on size/time thresholds
@@ -108,6 +112,7 @@ Both data types flow through the Resource Store event system before being stream
 ### Kubernetes Resource Data
 
 **Input Format (from K8s API):**
+
 ```json
 {
   "apiVersion": "v1",
@@ -124,6 +129,7 @@ Both data types flow through the Resource Store event system before being stream
 ```
 
 **Normalized Format (in Resource Store):**
+
 ```go
 type Resource struct {
     ID          string
@@ -143,12 +149,14 @@ type Resource struct {
 ### Performance Metrics Data
 
 **Input Format (from /proc/stat):**
+
 ```
 cpu  1234 56 789 10000 200 30 40 50 60 70
 cpu0 600 30 400 5000 100 15 20 25 30 35
 ```
 
 **Structured Format (from CPU Collector):**
+
 ```go
 type CPUStats struct {
     CPUIndex    int32
@@ -168,11 +176,13 @@ type CPUStats struct {
 ## Error Handling and Retry Logic
 
 ### Collection Failures
+
 - **Informer Disconnection**: Automatic reconnection with exponential backoff  
 - **Missing Proc Files**: Graceful degradation, log warnings, continue collection
 - **Collector Errors**: Individual collector failures don't affect others
 
 ### Transmission Failures  
+
 - **Network Issues**: Exponential backoff with jitter
 - **gRPC Stream Errors**: Automatic stream recreation
 - **Batch Failures**: Retry individual messages, dead letter queue for persistent failures
@@ -180,16 +190,19 @@ type CPUStats struct {
 ## Performance Considerations
 
 ### Batching Strategy
+
 - **Size Threshold**: 1MB default batch size
 - **Time Threshold**: 30 second maximum batch age
 - **Adaptive**: Adjusts based on event rate and network conditions
 
 ### Memory Management
+
 - **Event Queues**: Bounded queues with back-pressure  
 - **Batch Buffers**: Pre-allocated pools to reduce GC pressure
 - **Resource Store**: LRU eviction for old data
 
 ### Throughput Optimization
+
 - **Concurrent Processing**: Parallel collector execution
 - **Pipeline Parallelism**: Overlapping collection, processing, and transmission
 - **Compression**: gRPC message compression reduces bandwidth
@@ -197,12 +210,14 @@ type CPUStats struct {
 ## Monitoring Data Flow
 
 ### Key Metrics
+
 - `events_generated_total{type, operation}` - Events created by type
 - `batch_queue_size` - Current items waiting for transmission  
 - `upload_duration_seconds` - Time to transmit batches
 - `collector_errors_total{collector}` - Collection failure rates
 
 ### Troubleshooting
+
 - **Slow Collection**: Check collector-specific metrics and /proc filesystem access
 - **Event Backlog**: Monitor batch queue size and upstream connectivity
 - **Missing Data**: Verify informer health and RBAC permissions

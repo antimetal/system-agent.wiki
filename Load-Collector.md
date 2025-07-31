@@ -15,14 +15,17 @@ The Load Collector is a critical component of the Antimetal System Agent that mo
 ## Technical Details
 
 ### MetricType
+
 - **Type**: `MetricTypeLoad`
 - **Value**: `"load"`
 
 ### Data Sources
+
 - **Primary**: `/proc/loadavg` - System load averages and process information
 - **Secondary**: `/proc/uptime` - System uptime information (optional, gracefully degrades if unavailable)
 
 ### Collector Capabilities
+
 - **SupportsOneShot**: `true`
 - **SupportsContinuous**: `false` (wrapped by `ContinuousPointCollector` for continuous operation)
 - **RequiresRoot**: `false`
@@ -30,6 +33,7 @@ The Load Collector is a critical component of the Antimetal System Agent that mo
 - **MinKernelVersion**: `2.6.0` (though `/proc/loadavg` has been available since much earlier)
 
 ### Collection Mode
+
 The Load Collector implements the `PointCollector` interface and is automatically wrapped as a continuous collector using `PartialNewContinuousPointCollector`. This means it performs point-in-time collections at regular intervals (default: 1 second).
 
 ## Collected Metrics
@@ -47,11 +51,13 @@ The Load Collector implements the `PointCollector` interface and is automaticall
 ### Understanding Load Averages
 
 Load averages represent the average number of processes that are either:
+
 - Running on a CPU
 - Waiting for CPU time (runnable)
 - In uninterruptible sleep (typically waiting for I/O)
 
 A load average of 1.0 means:
+
 - On a single-core system: CPU is fully utilized
 - On a 4-core system: System is 25% utilized
 - Values above the number of CPU cores indicate queuing/waiting
@@ -83,14 +89,17 @@ Source code: [`pkg/performance/collectors/load.go`](https://github.com/antimetal
 The Load Collector is enabled by default in the performance monitoring system. Configuration is managed through the `CollectionConfig`:
 
 ### Environment Variables
+
 - `HOST_PROC`: Path to the proc filesystem (default: `/proc`)
   - In containerized environments, typically mounted from host at `/host/proc`
 
 ### Collection Interval
+
 - Default: 1 second
 - Configurable via performance manager settings
 
 ### Enable/Disable
+
 ```go
 config := performance.CollectionConfig{
     EnabledCollectors: map[performance.MetricType]bool{
@@ -102,6 +111,7 @@ config := performance.CollectionConfig{
 ## Platform Considerations
 
 ### Linux Kernel Requirements
+
 - **Minimum Version**: 2.6.0 (though `/proc/loadavg` predates this significantly)
 - **Required Files**:
   - `/proc/loadavg` (critical - collector fails without this)
@@ -112,6 +122,7 @@ config := performance.CollectionConfig{
 When running in containers (Docker, Kubernetes):
 
 1. **Proc Filesystem Access**: The container must mount the host's `/proc` filesystem:
+
    ```yaml
    volumeMounts:
    - name: proc
@@ -121,7 +132,7 @@ When running in containers (Docker, Kubernetes):
 
 2. **Environment Variables**: Set `HOST_PROC=/host/proc` to point to the mounted location
 
-3. **Uptime Behavior**: 
+3. **Uptime Behavior**:
    - Container uptime may differ from host uptime
    - Some container runtimes may not provide `/proc/uptime`
    - The collector gracefully handles missing uptime data
@@ -129,23 +140,29 @@ When running in containers (Docker, Kubernetes):
 ### File Format References
 
 **`/proc/loadavg` format**:
+
 ```
 0.50 1.25 2.75 2/1234 12345
 ```
+
 - Fields: `load1 load5 load15 running/total last_pid`
 
 **`/proc/uptime` format**:
+
 ```
 1234.56 5678.90
 ```
+
 - Fields: `uptime_seconds idle_seconds`
 
 ## Common Issues
 
 ### 1. Missing /proc/loadavg
+
 **Error**: `failed to read /proc/loadavg: no such file or directory`
 
 **Causes**:
+
 - Running on non-Linux system
 - Incorrect `HOST_PROC` path
 - Container missing proc mount
@@ -153,15 +170,18 @@ When running in containers (Docker, Kubernetes):
 **Solution**: Ensure proper proc filesystem mounting and `HOST_PROC` configuration
 
 ### 2. High Load Values
+
 **Symptom**: Load averages consistently above CPU core count
 
 **Common Causes**:
+
 - CPU-bound processes
 - I/O wait (check with `iostat`)
 - Too many processes competing for resources
 - Memory pressure causing swapping
 
 **Investigation**:
+
 ```bash
 # Check CPU usage and wait states
 top -b -n 1
@@ -174,14 +194,17 @@ ps aux | sort -nrk 3,3 | head -10
 ```
 
 ### 3. Process Count Anomalies
+
 **Symptom**: Very high `TotalProcs` values
 
 **Causes**:
+
 - Thread leaks in applications
 - Zombie processes not being reaped
 - Fork bombs or runaway process creation
 
 **Investigation**:
+
 ```bash
 # Check for zombies
 ps aux | grep -E "Z|<defunct>"
@@ -195,6 +218,7 @@ ps -eLf | awk '{print $2}' | sort | uniq -c | sort -nr | head
 ### Sample Output
 
 Normal system load:
+
 ```json
 {
   "Load1Min": 0.75,
@@ -208,6 +232,7 @@ Normal system load:
 ```
 
 High load scenario:
+
 ```json
 {
   "Load1Min": 15.82,
@@ -258,6 +283,7 @@ The Load Collector has minimal performance overhead:
 ### Benchmarks
 
 Typical collection times on various systems:
+
 - Modern server (NVMe): ~0.1ms
 - Cloud VM (SSD): ~0.2ms
 - Container with mounted proc: ~0.3ms

@@ -44,10 +44,12 @@ echo -e "\n=== End Diagnostics ==="
 ### 1. Agent Not Starting
 
 #### Symptoms
+
 - Pod in `CrashLoopBackOff` or `Error` state
 - Container exits immediately
 
 #### Diagnosis
+
 ```bash
 # Check pod status
 kubectl describe pod -n antimetal-system -l app=antimetal-agent
@@ -62,10 +64,13 @@ kubectl get events -n antimetal-system --field-selector reason=Failed
 #### Common Causes and Solutions
 
 **Invalid API Key**
+
 ```
 Error: intake authentication failed: invalid API key
 ```
+
 Solution:
+
 ```bash
 # Update secret with correct API key
 kubectl create secret generic antimetal-credentials \
@@ -78,10 +83,13 @@ kubectl rollout restart deployment/antimetal-agent -n antimetal-system
 ```
 
 **Network Connectivity Issues**
+
 ```
 Error: failed to connect to intake service: dial tcp: i/o timeout
 ```
+
 Solution:
+
 ```bash
 # Test connectivity from pod
 kubectl run -n antimetal-system test-connection --image=busybox --rm -it -- \
@@ -94,10 +102,13 @@ kubectl get networkpolicies -n antimetal-system
 ```
 
 **Insufficient Permissions**
+
 ```
 Error: pods is forbidden: User "system:serviceaccount:antimetal-system:antimetal-agent" cannot list resource "pods"
 ```
+
 Solution:
+
 ```bash
 # Apply RBAC manifests
 kubectl apply -f https://raw.githubusercontent.com/antimetal/system-agent/main/config/rbac/role.yaml
@@ -109,10 +120,12 @@ kubectl auth can-i list pods --as system:serviceaccount:antimetal-system:antimet
 ### 2. High Memory Usage
 
 #### Symptoms
+
 - Pod using more memory than expected
 - OOMKilled errors
 
 #### Diagnosis
+
 ```bash
 # Check memory usage
 kubectl top pod -n antimetal-system
@@ -128,6 +141,7 @@ kubectl exec -n antimetal-system deployment/antimetal-agent -- \
 #### Solutions
 
 **Increase Memory Limits**
+
 ```yaml
 resources:
   requests:
@@ -137,6 +151,7 @@ resources:
 ```
 
 **Reduce Cache Size**
+
 ```yaml
 storage:
   resource:
@@ -144,6 +159,7 @@ storage:
 ```
 
 **Filter Resources**
+
 ```yaml
 kubernetes:
   namespaces:
@@ -160,10 +176,12 @@ kubernetes:
 ### 3. No Data in Platform
 
 #### Symptoms
+
 - Agent running but no data visible in Antimetal platform
 - Metrics show no data sent
 
 #### Diagnosis
+
 ```bash
 # Check intake worker logs
 kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i intake
@@ -180,6 +198,7 @@ kubectl exec -n antimetal-system deployment/antimetal-agent -- \
 #### Solutions
 
 **Check Batch Configuration**
+
 ```yaml
 intake:
   batchSize: 50        # Reduce for faster sends
@@ -187,6 +206,7 @@ intake:
 ```
 
 **Verify API Endpoint**
+
 ```bash
 # Test direct connection
 kubectl exec -n antimetal-system deployment/antimetal-agent -- \
@@ -194,6 +214,7 @@ kubectl exec -n antimetal-system deployment/antimetal-agent -- \
 ```
 
 **Enable Debug Logging**
+
 ```yaml
 operational:
   logging:
@@ -205,10 +226,12 @@ operational:
 ### 4. Leader Election Issues
 
 #### Symptoms
+
 - Multiple pods but none active
 - Logs show leader election failures
 
 #### Diagnosis
+
 ```bash
 # Check lease object
 kubectl get lease -n antimetal-system antimetal-agent-leader -o yaml
@@ -224,6 +247,7 @@ kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i "leader"
 #### Solutions
 
 **Force New Leader**
+
 ```bash
 # Delete lease to force re-election
 kubectl delete lease -n antimetal-system antimetal-agent-leader
@@ -236,10 +260,12 @@ helm upgrade antimetal-agent antimetal/system-agent \
 ### 5. Performance Collector Failures
 
 #### Symptoms
+
 - Missing performance metrics
 - Collector errors in logs
 
 #### Diagnosis
+
 ```bash
 # Check collector status
 kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i collector
@@ -255,6 +281,7 @@ kubectl exec -n antimetal-system deployment/antimetal-agent -- \
 #### Solutions
 
 **Fix Host Mounts**
+
 ```yaml
 volumes:
 - name: proc
@@ -276,6 +303,7 @@ volumeMounts:
 ```
 
 **Disable Failing Collectors**
+
 ```yaml
 performance:
   collectors:
@@ -287,10 +315,12 @@ performance:
 ### 6. Cloud Provider Detection Failures
 
 #### Symptoms
+
 - Wrong or "unknown" cluster name
 - Missing region information
 
 #### Diagnosis
+
 ```bash
 # Check detected provider
 kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i "provider"
@@ -307,6 +337,7 @@ kubectl exec -n antimetal-system deployment/antimetal-agent -- \
 #### Solutions
 
 **Override Provider**
+
 ```yaml
 kubernetes:
   cloudProvider: eks  # or gke, aks, kind
@@ -314,6 +345,7 @@ kubernetes:
 ```
 
 **Fix IAM/Metadata Access**
+
 ```yaml
 # For EKS with IRSA
 serviceAccount:
@@ -350,6 +382,7 @@ intake:
 ```
 
 Deploy with debug mode:
+
 ```bash
 helm upgrade antimetal-agent antimetal/system-agent \
   -n antimetal-system \
@@ -404,6 +437,7 @@ go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30
 ### Log Levels
 
 Understanding log levels:
+
 - `ERROR`: Critical issues requiring attention
 - `WARN`: Issues that may need investigation
 - `INFO`: Normal operational messages
@@ -525,6 +559,7 @@ groups:
 ### Before Contacting Support
 
 Gather this information:
+
 ```bash
 # Save diagnostic bundle
 kubectl cluster-info dump --namespaces antimetal-system --output-directory ./antimetal-diagnostics
@@ -546,6 +581,7 @@ kubectl get configmap -n antimetal-system -o yaml > antimetal-config.yaml
 - **Slack**: [antimetal-community.slack.com](https://antimetal-community.slack.com)
 
 Include:
+
 - Diagnostic bundle
 - Agent version
 - Kubernetes version

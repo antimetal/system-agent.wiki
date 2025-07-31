@@ -21,6 +21,7 @@ This guide covers testing practices for the Antimetal System Agent, including un
 Unit tests verify individual components in isolation.
 
 #### Structure
+
 ```go
 // collector_test.go
 package collectors
@@ -70,6 +71,7 @@ func TestCPUCollector_Collect(t *testing.T) {
 ```
 
 #### Best Practices
+
 - Use table-driven tests
 - Mock external dependencies
 - Test error conditions
@@ -81,6 +83,7 @@ func TestCPUCollector_Collect(t *testing.T) {
 Integration tests verify components working together.
 
 #### Structure
+
 ```go
 // integration_test.go
 //go:build integration
@@ -121,6 +124,7 @@ func TestControllerIntegration(t *testing.T) {
 ```
 
 #### Test Categories
+
 - Controller integration
 - Collector integration
 - API client integration
@@ -131,6 +135,7 @@ func TestControllerIntegration(t *testing.T) {
 E2E tests verify the complete system in real environments.
 
 #### KIND Setup
+
 ```bash
 # scripts/e2e-setup.sh
 #!/bin/bash
@@ -150,6 +155,7 @@ go test -tags=e2e ./test/e2e/...
 ```
 
 #### Test Structure
+
 ```go
 // e2e_test.go
 //go:build e2e
@@ -368,6 +374,7 @@ go test -v -run TestName
 ### Debugging in IDE
 
 Most IDEs support Go test debugging:
+
 - Set breakpoints in test code
 - Run test in debug mode
 - Step through execution
@@ -409,6 +416,7 @@ func BenchmarkCPUCollector(b *testing.B) {
 ```
 
 Run benchmarks:
+
 ```bash
 # Run all benchmarks
 go test -bench=. ./...

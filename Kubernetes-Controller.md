@@ -630,6 +630,7 @@ func TestControllerIntegration(t *testing.T) {
 ### Common Issues
 
 1. **High Memory Usage**
+
    ```bash
    # Check cache size
    kubectl top pod -n antimetal-system
@@ -639,6 +640,7 @@ func TestControllerIntegration(t *testing.T) {
    ```
 
 2. **Slow Reconciliation**
+
    ```go
    // Increase concurrency
    MaxConcurrentReconciles: 20
@@ -648,6 +650,7 @@ func TestControllerIntegration(t *testing.T) {
    ```
 
 3. **API Rate Limiting**
+
    ```go
    // Configure client-side rate limiting
    config.QPS = 50
@@ -655,6 +658,7 @@ func TestControllerIntegration(t *testing.T) {
    ```
 
 4. **Leader Election Failures**
+
    ```bash
    # Check lease object
    kubectl get lease -n antimetal-system antimetal-agent-leader -o yaml

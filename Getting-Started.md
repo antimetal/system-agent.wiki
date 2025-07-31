@@ -41,6 +41,7 @@ kubectl get pods -n antimetal-system -o jsonpath='{.items[0].status.conditions}'
 ### 3. Monitor Data Flow
 
 The agent immediately begins collecting and streaming data:
+
 - Kubernetes resources (pods, nodes, deployments, etc.)
 - Performance metrics (CPU, memory, network, disk)
 - Cloud provider metadata (region, instance types)
@@ -48,9 +49,11 @@ The agent immediately begins collecting and streaming data:
 ## Integration Scenarios
 
 ### Scenario 1: Basic Monitoring
+
 Just deploy the agent - it automatically discovers and monitors all Kubernetes resources.
 
 ### Scenario 2: Custom Metrics Collection
+
 Add custom performance collectors:
 
 ```go
@@ -71,6 +74,7 @@ func init() {
 ```
 
 ### Scenario 3: Cloud Provider Integration
+
 Add support for a new cloud provider:
 
 ```go
@@ -95,6 +99,7 @@ func (p *MyCloudProvider) Region(ctx context.Context) (string, error) {
 ```
 
 ### Scenario 4: Data Processing Integration
+
 Subscribe to resource events:
 
 ```go
@@ -201,6 +206,7 @@ curl http://localhost:8080/metrics
 ```
 
 Key metrics:
+
 - `antimetal_resources_total` - Total resources by type
 - `antimetal_intake_batches_sent` - Batches sent to intake
 - `antimetal_intake_stream_health` - Stream connection health
@@ -219,6 +225,7 @@ curl http://localhost:8080/readyz
 ## Troubleshooting Quick Tips
 
 ### Agent Not Starting
+
 ```bash
 # Check events
 kubectl describe pod -n antimetal-system -l app=antimetal-agent
@@ -230,6 +237,7 @@ kubectl describe pod -n antimetal-system -l app=antimetal-agent
 ```
 
 ### No Data Flowing
+
 ```bash
 # Check intake worker logs
 kubectl logs -n antimetal-system -l app=antimetal-agent | grep intake
@@ -240,6 +248,7 @@ kubectl exec -n antimetal-system -it deployment/antimetal-agent -- \
 ```
 
 ### High Memory Usage
+
 ```bash
 # Check resource usage
 kubectl top pod -n antimetal-system

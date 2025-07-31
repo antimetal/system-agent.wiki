@@ -21,12 +21,14 @@ The CPU Info Collector is a hardware information collector in the Antimetal Syst
 | **Data Sources** | `/proc/cpuinfo`, `/sys/devices/system/cpu/` |
 
 ### Data Sources
+
 - **Primary**: `/proc/cpuinfo` - CPU specifications and topology
-- **Secondary**: 
+- **Secondary**:
   - `/sys/devices/system/cpu/cpu0/cpufreq/` - Frequency scaling information
   - `/sys/devices/system/node/` - NUMA node detection
 
 ### Capabilities
+
 ```
 SupportsOneShot:    true
 SupportsContinuous: false  (runs once at startup)
@@ -58,6 +60,7 @@ MinKernelVersion:   2.6.0
 | `Cores` | []CPUCore | Per-core topology details | See CPUCore structure below |
 
 ### CPUCore Structure
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `Processor` | int32 | Logical processor number |
@@ -69,6 +72,7 @@ MinKernelVersion:   2.6.0
 ## Data Structure
 
 The collector implementation is located at:
+
 - **Source**: [`pkg/performance/collectors/cpu_info.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu_info.go)
 - **Tests**: [`pkg/performance/collectors/cpu_info_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu_info_test.go)
 - **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L408-L447)
@@ -85,7 +89,9 @@ config := performance.CollectionConfig{
 ```
 
 ### Container Configuration
+
 When running in containers, mount the host filesystems:
+
 ```yaml
 volumes:
   - /proc:/host/proc:ro
@@ -98,32 +104,38 @@ env:
 ## Platform Considerations
 
 ### Architecture Support
+
 The collector gracefully handles architecture-specific variations in `/proc/cpuinfo`:
 
 #### x86/x86_64
+
 - Standard fields: `vendor_id`, `model name`, `flags`
 - Physical topology via `physical id` and `core id`
 - Comprehensive feature flags
 
 #### ARM/ARM64
+
 - Uses `Features` (capital F) instead of `flags`
 - Uses `BogoMIPS` (different capitalization)
 - May lack `vendor_id` and `model name`
 - Different CPU identification scheme
 
 #### PowerPC
+
 - Uses `cpu` instead of `model name`
 - Includes `clock` field
 - No feature flags in cpuinfo
 - Different field naming conventions
 
 ### Virtualization Considerations
+
 - **VMs may lack physical topology**: Falls back to logical core count
 - **Hypervisor flags**: Detects virtualization via `hypervisor` flag
 - **Microcode**: May show placeholder values (e.g., `0xffffffff`)
 - **Physical IDs**: May all be 0 in virtualized environments
 
 ### Linux Kernel Requirements
+
 - **Minimum**: Linux 2.6.0
 - **Frequency scaling**: Requires cpufreq driver (typically 2.6.11+)
 - **NUMA detection**: Requires sysfs NUMA support
@@ -155,6 +167,7 @@ The collector gracefully handles architecture-specific variations in `/proc/cpui
 ## Examples
 
 ### Sample Output
+
 ```json
 {
   "PhysicalCores": 6,
@@ -187,6 +200,7 @@ The collector gracefully handles architecture-specific variations in `/proc/cpui
 
 
 ### Detecting CPU Features
+
 ```go
 // Check for AVX-512 support
 hasAVX512 := false

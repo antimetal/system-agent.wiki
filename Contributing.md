@@ -18,22 +18,26 @@ Thank you for your interest in contributing to the Antimetal System Agent! This 
 ### Development Setup
 
 1. **Fork and clone the repository**
+
    ```bash
    git clone https://github.com/YOUR-USERNAME/system-agent.git
    cd system-agent
    ```
 
 2. **Install dependencies**
+
    ```bash
    go mod download
    ```
 
 3. **Run tests**
+
    ```bash
    make test
    ```
 
 4. **Build the agent**
+
    ```bash
    make build
    ```
@@ -91,6 +95,7 @@ git commit -m "docs: update configuration guide"
 ```
 
 Commit types:
+
 - `feat`: New feature
 - `fix`: Bug fix
 - `docs`: Documentation only
@@ -101,6 +106,7 @@ Commit types:
 ### 6. Submit Pull Request
 
 1. Push your branch
+
    ```bash
    git push origin feature/your-feature-name
    ```
@@ -142,6 +148,7 @@ func (c *CPUCollector) Collect(ctx context.Context) (any, error) {
 ### Best Practices
 
 1. **Error Handling**
+
    ```go
    if err != nil {
        return nil, fmt.Errorf("failed to read /proc/stat: %w", err)
@@ -149,6 +156,7 @@ func (c *CPUCollector) Collect(ctx context.Context) (any, error) {
    ```
 
 2. **Context Usage**
+
    ```go
    select {
    case <-ctx.Done():
@@ -159,6 +167,7 @@ func (c *CPUCollector) Collect(ctx context.Context) (any, error) {
    ```
 
 3. **Resource Cleanup**
+
    ```go
    file, err := os.Open(path)
    if err != nil {
@@ -168,6 +177,7 @@ func (c *CPUCollector) Collect(ctx context.Context) (any, error) {
    ```
 
 4. **Logging**
+
    ```go
    logger.Info("Starting collection", "collector", c.Name())
    logger.Error("Collection failed", "error", err)
@@ -178,11 +188,13 @@ func (c *CPUCollector) Collect(ctx context.Context) (any, error) {
 To add a new performance collector:
 
 1. **Define the metric type** in `pkg/performance/types.go`:
+
    ```go
    const MetricTypeMyNewMetric MetricType = "my_new_metric"
    ```
 
 2. **Create collector** in `pkg/performance/collectors/my_new_collector.go`:
+
    ```go
    type MyNewCollector struct {
        logger Logger
@@ -199,6 +211,7 @@ To add a new performance collector:
    ```
 
 3. **Register collector** in `pkg/performance/registry.go`:
+
    ```go
    performance.Register(
        performance.MetricTypeMyNewMetric,
@@ -303,6 +316,7 @@ When adding features, update the wiki:
 ## Recognition
 
 Contributors are recognized in:
+
 - Release notes
 - CONTRIBUTORS.md file
 - Project documentation

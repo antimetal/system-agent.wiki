@@ -23,6 +23,7 @@ Since this is a documentation repository, development consists of:
 4. **Consistency**: Following established documentation patterns
 
 ### Wiki Conventions
+
 - Wiki structure follows GitHub Wiki conventions with .md files
 - Internal wiki links should NOT include .md extension (use `[Architecture Overview](Architecture-Overview)` format)
 - Wiki is published at: https://github.com/antimetal/system-agent/wiki
@@ -30,17 +31,20 @@ Since this is a documentation repository, development consists of:
 ## Common Tasks
 
 ### Editing Documentation
+
 - All files are in Markdown format using GitHub flavor
 - Use consistent heading hierarchy (H1 for titles, H2 for major sections)
 - Include code examples with proper syntax highlighting
 - Cross-reference related documentation using relative links
 
 ### Adding New Documentation
+
 - Follow naming convention: `Component-Name.md` or `Feature-Name.md`
 - Add entry to `Home.md` navigation structure
 - Include standard sections: Overview, Technical Details, Examples, Next Steps
 
 ### Internal Navigation
+
 - Use relative links: `[Architecture Overview](Architecture-Overview)`
 - Maintain bidirectional links between related documents
 - Update `Home.md` when adding new major documentation
@@ -48,6 +52,7 @@ Since this is a documentation repository, development consists of:
 ## Documentation Patterns
 
 ### Standard Structure
+
 ```markdown
 # Title
 
@@ -68,13 +73,16 @@ Links to related documentation
 ```
 
 ### Code Examples
+
 Use proper language tags for syntax highlighting:
+
 - `go` for Go code
 - `yaml` for YAML configuration
 - `bash` for shell commands
 - `protobuf` for Protocol Buffer definitions
 
 ### Cross-References
+
 - Link to specific sections: `[Custom Collectors](Custom-Collectors)`
 - Reference line numbers when applicable: `architecture.go:125`
 - Use descriptive link text, avoid "click here"
@@ -84,12 +92,14 @@ Use proper language tags for syntax highlighting:
 The documented system follows these key patterns:
 
 ### Component Architecture
+
 - **Event-Driven**: Components communicate through channels and events
 - **Interface-Based**: Clean abstractions (Provider, Collector interfaces)
 - **Pluggable**: Extensible collector and provider systems
 - **Cloud-Agnostic**: Supports EKS, GKE, AKS, KIND
 
 ### Key Interfaces
+
 ```go
 // Cloud Provider Interface
 type Provider interface {
@@ -106,12 +116,14 @@ type Collector interface {
 ```
 
 ### Performance Collectors
+
 - **PointCollector**: One-shot data collection from `/proc`, `/sys`
 - **ContinuousCollector**: Streaming collection with lifecycle management
 - **Data Sources**: Linux kernel interfaces, eBPF programs
 - **Metrics**: CPU, Memory, Network, Disk, NUMA, Process stats
 
 ### Data Flow
+
 ```
 Kubernetes API → Controller → Resource Store → Intake Worker → gRPC → Platform
 Linux Kernel → Collectors → Performance Manager → Metrics Store
@@ -143,6 +155,7 @@ The following tools are configured and ready to use:
 ### Best Practices for Tool Usage
 
 #### Before Making Changes
+
 ```bash
 # Run comprehensive analysis to understand current state
 npm run analyze:structure
@@ -152,6 +165,7 @@ npm run check:all
 ```
 
 #### During Development
+
 ```bash
 # Fix formatting issues automatically as you work
 npm run lint:markdown:fix
@@ -161,6 +175,7 @@ npm run check:links
 ```
 
 #### Before Committing
+
 ```bash
 # Final validation - all checks must pass
 npm run check:all
@@ -173,31 +188,37 @@ npm run lint:markdown:fix  # Auto-fix formatting
 ### Rules for Tool Integration
 
 #### 1. **Always Use Tools Before Committing**
+
 - **Rule**: Run `npm run check:all` before every commit
 - **Rationale**: Prevents broken links and formatting issues from entering the repository
 - **Exception**: Emergency fixes can be committed with issues, but must be fixed in follow-up commit
 
 #### 2. **Fix Formatting Issues Automatically**
+
 - **Rule**: Use `npm run lint:markdown:fix` to auto-resolve formatting
 - **Rationale**: Maintains consistency without manual effort
 - **Exception**: Review auto-fixes to ensure they don't break intentional formatting
 
 #### 3. **Validate New Links Immediately**
+
 - **Rule**: After adding any internal link, run `npm run check:links:single filename.md`
 - **Rationale**: Catches typos and missing files before they propagate
 - **Exception**: External links may be temporarily unreachable
 
 #### 4. **Address Broken Links Systematically**
+
 - **Rule**: When adding new pages referenced elsewhere, create placeholder content immediately
 - **Rationale**: Prevents accumulation of broken links
 - **Template**: Use minimal structure with "TODO" sections rather than empty files
 
 #### 5. **Use Structure Analysis for Major Changes**
+
 - **Rule**: Run `npm run analyze:structure` before reorganizing navigation or adding multiple pages
 - **Rationale**: Provides comprehensive view of wiki health and relationships
 - **Action**: Review orphaned files and missing references before proceeding
 
 #### 6. **Terminology Consistency**
+
 - **Rule**: Follow Vale suggestions for technical terminology
 - **Standard Terms**:
   - "Kubernetes" not "k8s" or "K8S"
@@ -207,11 +228,13 @@ npm run lint:markdown:fix  # Auto-fix formatting
 - **Override**: Technical accuracy takes precedence over style rules
 
 #### 7. **Link Format Standards**
+
 - **Rule**: Internal wiki links must not include `.md` extension
 - **Format**: Use actual page names, like `[CPU Collector](CPU-Collector)` without .md extension
 - **Rationale**: GitHub Wiki requires this format for proper navigation
 
 #### 8. **Handle Tool Conflicts Gracefully**
+
 - **Rule**: If tools conflict (e.g., line length vs readability), document exceptions
 - **Process**: Add exceptions to configuration files rather than ignoring tools
 - **Documentation**: Comment exceptions in config files with rationale
@@ -219,6 +242,7 @@ npm run lint:markdown:fix  # Auto-fix formatting
 ### Workflow Integration
 
 #### Local Development Workflow
+
 ```bash
 # 1. Before starting work
 npm run check:all                    # Understand current state
@@ -237,11 +261,13 @@ npm run lint:markdown:fix            # Auto-fix what you can
 ```
 
 #### GitHub Actions Integration
+
 - **Automatic**: All tools run on every push/PR via `.github/workflows/docs.yml`
 - **Enforcement**: PRs should not be merged with failing documentation checks
 - **Reports**: Check Actions tab for detailed results and artifacts
 
 #### Tool Configuration Management
+
 - **Customization**: Modify `.markdownlint.json`, `.vale.ini`, etc. as wiki evolves
 - **Version Control**: All tool configurations are version controlled
 - **Documentation**: Changes to tool behavior should be documented in this file
@@ -249,6 +275,7 @@ npm run lint:markdown:fix            # Auto-fix what you can
 ### Troubleshooting Common Issues
 
 #### False Positive Links
+
 ```bash
 # Add patterns to .markdown-link-check.json
 {
@@ -259,12 +286,14 @@ npm run lint:markdown:fix            # Auto-fix what you can
 ```
 
 #### Style Guide Conflicts
+
 ```bash
 # Disable specific Vale rules in .vale.ini
 write-good.TooWordy = NO
 ```
 
 #### Formatting Conflicts
+
 ```bash
 # Adjust markdownlint rules in .markdownlint.json
 {
@@ -275,11 +304,13 @@ write-good.TooWordy = NO
 ### When to Override Tools
 
 #### Acceptable Overrides
+
 1. **Technical Accuracy**: Code examples that violate formatting for clarity
 2. **External Dependencies**: Links to third-party services that may be temporarily down
 3. **Legacy Content**: Existing documentation that would require major restructuring
 
 #### Unacceptable Overrides
+
 1. **Convenience**: Skipping checks because they take time
 2. **Disagreement**: Ignoring style rules due to personal preference
 3. **Accumulation**: Allowing multiple violations to build up over time
@@ -287,11 +318,13 @@ write-good.TooWordy = NO
 ### Tool Maintenance
 
 #### Regular Tasks
+
 - **Monthly**: Review and update Vale style guides
 - **Quarterly**: Update tool versions in package.json
 - **As Needed**: Adjust configurations based on false positives
 
 #### When Adding New Tools
+
 1. Add configuration files to repository
 2. Update GitHub Actions workflow
 3. Add npm scripts to package.json

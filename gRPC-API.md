@@ -348,24 +348,28 @@ func (b *Batcher) Run(ctx context.Context) {
 ## Best Practices
 
 ### 1. Connection Management
+
 - Use exponential backoff for reconnections
 - Implement heartbeat/keepalive
 - Handle stream termination gracefully
 - Monitor connection health metrics
 
 ### 2. Batching
+
 - Balance between latency and throughput
 - Consider message size limits (4MB default)
 - Group related changes in same batch
 - Maintain order for dependent resources
 
 ### 3. Error Handling
+
 - Implement circuit breakers
 - Queue messages during outages
 - Log failed batches for debugging
 - Monitor acknowledgment rates
 
 ### 4. Performance
+
 - Use connection pooling for multiple streams
 - Compress large payloads
 - Implement client-side rate limiting
@@ -490,6 +494,7 @@ func (c *IntakeClient) IsHealthy() bool {
 ## Protobuf Files
 
 The complete protobuf definitions are available in:
+
 - [`api/intake/v1/intake.proto`](https://github.com/antimetal/system-agent/blob/main/api/intake/v1/intake.proto)
 - [`api/common/v1/resource.proto`](https://github.com/antimetal/system-agent/blob/main/api/common/v1/resource.proto)
 

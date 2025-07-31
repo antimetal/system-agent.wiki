@@ -154,6 +154,7 @@ spec:
 ```
 
 Deploy with:
+
 ```bash
 kubectl apply -k .
 ```
@@ -385,6 +386,7 @@ spec:
 ```
 
 Deploy with:
+
 ```bash
 kubectl apply -f namespace.yaml
 kubectl apply -f .
@@ -638,6 +640,7 @@ curl http://localhost:8080/metrics
 ### Common Issues
 
 1. **CrashLoopBackOff**
+
    ```bash
    # Check logs
    kubectl logs -n antimetal-system -l app=antimetal-agent --previous
@@ -649,6 +652,7 @@ curl http://localhost:8080/metrics
    ```
 
 2. **ImagePullBackOff**
+
    ```bash
    # Check events
    kubectl describe pod -n antimetal-system -l app=antimetal-agent
@@ -659,6 +663,7 @@ curl http://localhost:8080/metrics
    ```
 
 3. **Pending State**
+
    ```bash
    # Check events
    kubectl describe pod -n antimetal-system -l app=antimetal-agent

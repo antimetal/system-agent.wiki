@@ -142,12 +142,14 @@ data:
 ### Q: What data does the agent collect?
 
 The agent collects:
+
 - System performance metrics (CPU, memory, disk, network)
 - Kubernetes resource metadata (names, labels, annotations)
 - Container resource usage
 - Hardware configuration information
 
 The agent does NOT collect:
+
 - Application data or logs
 - Environment variables (may contain secrets)
 - File contents

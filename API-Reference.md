@@ -103,6 +103,7 @@ GET /clusters
 ```
 
 Response:
+
 ```json
 {
   "clusters": [
@@ -124,6 +125,7 @@ GET /clusters/{cluster_name}
 ```
 
 Response:
+
 ```json
 {
   "name": "production-eks",
@@ -143,12 +145,14 @@ GET /clusters/{cluster_name}/metrics
 ```
 
 Query Parameters:
+
 - `start_time` - ISO 8601 timestamp
 - `end_time` - ISO 8601 timestamp
 - `resolution` - Data resolution (1m, 5m, 1h, 1d)
 - `metrics` - Comma-separated metric types
 
 Response:
+
 ```json
 {
   "cluster_name": "production-eks",
@@ -180,11 +184,13 @@ GET /clusters/{cluster_name}/resources
 ```
 
 Query Parameters:
+
 - `type` - Resource type (pods, nodes, deployments)
 - `namespace` - Kubernetes namespace
 - `labels` - Label selector (key=value)
 
 Response:
+
 ```json
 {
   "resources": [
@@ -211,10 +217,12 @@ GET /clusters/{cluster_name}/costs
 ```
 
 Query Parameters:
+
 - `period` - Time period (hour, day, week, month)
 - `group_by` - Grouping (namespace, label, resource_type)
 
 Response:
+
 ```json
 {
   "total_cost": 1234.56,
@@ -247,6 +255,7 @@ GET /clusters/{cluster_name}/recommendations
 ```
 
 Response:
+
 ```json
 {
   "recommendations": [
@@ -289,6 +298,7 @@ All errors follow a consistent format:
 ```
 
 Error Codes:
+
 - `UNAUTHORIZED` - Invalid or missing API key
 - `FORBIDDEN` - Insufficient permissions
 - `RESOURCE_NOT_FOUND` - Resource doesn't exist
@@ -301,11 +311,13 @@ Error Codes:
 ### Go Client
 
 Installation:
+
 ```bash
 go get github.com/antimetal/go-client
 ```
 
 Usage:
+
 ```go
 import (
     "github.com/antimetal/go-client"
@@ -329,11 +341,13 @@ recommendations, err := client.GetRecommendations(ctx, "production-eks")
 ### Python Client
 
 Installation:
+
 ```bash
 pip install antimetal
 ```
 
 Usage:
+
 ```python
 from antimetal import Client
 from datetime import datetime, timedelta
@@ -357,11 +371,13 @@ for rec in recommendations:
 ### Node.js Client
 
 Installation:
+
 ```bash
 npm install @antimetal/client
 ```
 
 Usage:
+
 ```javascript
 const { AntimetalClient } = require('@antimetal/client');
 
@@ -387,6 +403,7 @@ API requests are rate limited:
 - **Per-cluster metrics**: 10 requests/minute
 
 Rate limit information is included in response headers:
+
 ```
 X-RateLimit-Limit: 1000
 X-RateLimit-Remaining: 950
@@ -402,6 +419,7 @@ GET /clusters/{cluster_name}/resources?page=2&per_page=100
 ```
 
 Response includes pagination metadata:
+
 ```json
 {
   "resources": [...],
@@ -423,6 +441,7 @@ POST /webhooks
 ```
 
 Request:
+
 ```json
 {
   "url": "https://your-domain.com/webhook",
@@ -432,6 +451,7 @@ Request:
 ```
 
 Webhook payload:
+
 ```json
 {
   "event": "cost.anomaly",
@@ -448,10 +468,12 @@ Webhook payload:
 ## API Versioning
 
 The API uses URL versioning:
+
 - Current version: `v1`
 - Version in URL: `https://api.antimetal.com/v1/...`
 
 Deprecated features include:
+
 - `Sunset` header with deprecation date
 - `Deprecation` header with deprecation notice
 

@@ -21,6 +21,7 @@ The Network Info Collector is a hardware information collector in the Antimetal 
 | **Data Sources** | `/sys/class/net/` |
 
 ### Capabilities
+
 ```
 SupportsOneShot:    true
 SupportsContinuous: false  (runs once at startup)
@@ -34,6 +35,7 @@ MinKernelVersion:   2.6.0
 The collector reads network interface information from the Linux sysfs virtual filesystem:
 
 **Kernel-Standardized Data** (consistent across all drivers):
+
 - `/sys/class/net/[interface]/address` - MAC address
 - `/sys/class/net/[interface]/mtu` - Maximum Transmission Unit
 - `/sys/class/net/[interface]/operstate` - Operational state
@@ -41,6 +43,7 @@ The collector reads network interface information from the Linux sysfs virtual f
 - `/sys/class/net/[interface]/type` - Interface type number (ARPHRD constants)
 
 **Driver-Dependent Data** (may vary or be unavailable):
+
 - `/sys/class/net/[interface]/speed` - Link speed in Mbps
 - `/sys/class/net/[interface]/duplex` - Link duplex mode
 - `/sys/class/net/[interface]/device/driver` - Driver name
@@ -83,6 +86,7 @@ The collector uses a hierarchical approach to determine interface types:
 ## Data Structure
 
 The collector returns an array of `NetworkInfo` structs. See the implementation at:
+
 - Source: [`pkg/performance/collectors/network_info.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/network_info.go)
 - Type Definition: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L493)
 
@@ -126,6 +130,7 @@ env:
 ### Interface Naming
 
 Interface names are **NOT** kernel-standardized and depend on:
+
 - udev rules (distribution-specific)
 - systemd predictable network names (e.g., `enp0s3`)
 - Manual configuration

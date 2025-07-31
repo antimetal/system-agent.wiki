@@ -5,6 +5,7 @@
 The NUMA (Non-Uniform Memory Access) Memory Collector continuously monitors memory access patterns and allocation statistics in NUMA-enabled systems. NUMA is a computer memory design where memory access time depends on the memory location relative to the processor. In NUMA systems, processors can access their own local memory faster than non-local memory (typically 2-3x slower for remote access).
 
 This collector is essential for:
+
 - **Performance optimization**: Identifying memory locality issues that can significantly impact application performance
 - **Resource allocation**: Understanding CPU and memory topology for better workload placement
 - **Troubleshooting**: Detecting cross-node memory access patterns that indicate suboptimal configurations
@@ -21,6 +22,7 @@ Unlike other hardware info collectors, NUMA continuously monitors runtime statis
 | **Data Sources** | `/sys/devices/system/node/`, `/proc/sys/kernel/` |
 
 ### Data Sources
+
 - `/sys/devices/system/node/node*/numastat` - Per-node allocation statistics (runtime)
 - `/sys/devices/system/node/node*/meminfo` - Per-node memory usage (runtime)
 - `/sys/devices/system/node/node*/cpulist` - CPUs assigned to each node (static)
@@ -28,6 +30,7 @@ Unlike other hardware info collectors, NUMA continuously monitors runtime statis
 - `/proc/sys/kernel/numa_balancing` - Auto-balancing configuration
 
 ### Capabilities
+
 ```
 SupportsOneShot:    true
 SupportsContinuous: true  (runs periodically)
@@ -37,6 +40,7 @@ MinKernelVersion:   2.6.7
 ```
 
 ### Source Code
+
 Primary implementation: [`pkg/performance/collectors/numa.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/numa.go)
 
 ## Collected Metrics
@@ -108,6 +112,7 @@ type NUMANodeStats struct {
 ## Configuration
 
 ### Enabling the Collector
+
 The NUMA collector runs continuously at the configured interval:
 
 ```yaml
@@ -119,6 +124,7 @@ performance:
 ```
 
 For programmatic configuration:
+
 ```go
 config := performance.CollectionConfig{
     EnabledCollectors: map[performance.MetricType]bool{
@@ -130,11 +136,14 @@ config := performance.CollectionConfig{
 ```
 
 ### Required Paths
+
 - `HostProcPath`: Must be an absolute path (default: `/proc`)
 - `HostSysPath`: Must be an absolute path (default: `/sys`)
 
 ### Container Environments
+
 When running in containers, mount the host filesystems:
+
 ```yaml
 volumes:
   - /proc:/host/proc:ro
@@ -142,6 +151,7 @@ volumes:
 ```
 
 Then configure:
+
 ```go
 config.HostProcPath = "/host/proc"
 config.HostSysPath = "/host/sys"
@@ -150,17 +160,21 @@ config.HostSysPath = "/host/sys"
 ## Platform Considerations
 
 ### Linux Kernel Requirements
+
 - Minimum kernel version: 2.6.7 (NUMA support in /sys)
 - NUMA hardware must be present
 - NUMA support must be enabled in kernel
 
 ### Non-NUMA Systems
+
 On systems without NUMA or with only one node:
+
 - `Enabled` will be `false`
 - `NodeCount` will be 0 or 1
 - `Nodes` array will be empty
 
 ### Container Considerations
+
 - Requires read access to `/sys/devices/system/node/`
 - NUMA topology is system-wide, not container-specific
 - Container CPU/memory limits don't affect NUMA topology visibility
@@ -168,9 +182,11 @@ On systems without NUMA or with only one node:
 ## Common Issues
 
 ### Issue: Collector reports NUMA disabled
+
 **Symptoms**: `Enabled: false` even on NUMA hardware
 
 **Possible causes**:
+
 1. Single socket system (not NUMA)
 2. NUMA disabled in BIOS
 3. Kernel compiled without NUMA support
@@ -179,9 +195,11 @@ On systems without NUMA or with only one node:
 **Resolution**: Check BIOS settings and kernel configuration
 
 ### Issue: Missing or incomplete node data
+
 **Symptoms**: Some nodes have zero values for memory metrics
 
 **Possible causes**:
+
 1. Partial `/sys` mount in container
 2. Insufficient permissions
 3. Memory hot-plug operations
@@ -189,9 +207,11 @@ On systems without NUMA or with only one node:
 **Resolution**: Ensure full `/sys` filesystem is mounted with read permissions
 
 ### Issue: High NUMA miss rates
+
 **Symptoms**: High `NumaMiss` or `NumaForeign` values
 
 **Possible causes**:
+
 1. Poor process/thread affinity
 2. Memory pressure on specific nodes
 3. Suboptimal memory allocation policies
@@ -201,6 +221,7 @@ On systems without NUMA or with only one node:
 ## Examples
 
 ### Sample Output
+
 ```json
 {
   "Enabled": true,

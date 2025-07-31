@@ -5,6 +5,7 @@ This guide explains how to build custom performance collectors for the Antimetal
 ## Overview
 
 The collector system provides two interfaces:
+
 - **PointCollector**: One-shot data collection
 - **ContinuousCollector**: Streaming data collection with lifecycle management
 

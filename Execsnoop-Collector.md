@@ -19,6 +19,7 @@ The Execsnoop collector is an eBPF-based performance collector that monitors pro
 The Execsnoop collector uses eBPF (extended Berkeley Packet Filter) technology to efficiently monitor process executions at the kernel level with minimal overhead.
 
 **Key Components:**
+
 - **CO-RE (Compile Once - Run Everywhere)**: Ensures portability across different kernel versions
 - **Ring Buffer**: High-performance data transfer from kernel to userspace
 - **Tracepoint Hooks**: Attaches to `sys_enter_execve` and `sys_exit_execve` syscall tracepoints
@@ -56,15 +57,18 @@ The collector captures the following information for each process execution:
 ## Data Structure
 
 ### eBPF Program Location
+
 - **Source**: `ebpf/src/execsnoop.bpf.c` ([View in branch](https://github.com/antimetal/system-agent/tree/jallen/ebpf-execsnoop))
 - **Compiled objects**: `execsnoop-5.15.bpf.o`, `execsnoop-6.8.bpf.o`
 - **Type definitions**: [`ebpf/include/execsnoop_types.h`](https://github.com/antimetal/system-agent/blob/jallen/ebpf-execsnoop/ebpf/include/execsnoop_types.h)
 
 ### Go Implementation
+
 - **Collector**: [`pkg/performance/collectors/execsnoop.go`](https://github.com/antimetal/system-agent/blob/jallen/ebpf-execsnoop/pkg/performance/collectors/execsnoop.go)
 - **Generated types**: [`pkg/performance/collectors/execsnoop_types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/execsnoop_types.go)
 
 ### Event Structure (C/eBPF)
+
 ```c
 struct execsnoop_event {
     __s32 pid;
@@ -79,6 +83,7 @@ struct execsnoop_event {
 ```
 
 ### Event Structure (Go)
+
 ```go
 type ExecEvent struct {
     Timestamp time.Time
@@ -149,43 +154,57 @@ collector, err := collectors.NewExecSnoopCollector(logger, config, bpfObjectPath
 ### eBPF-Specific Troubleshooting
 
 #### 1. Permission Denied
+
 ```
 Error: operation not permitted
 ```
+
 **Solution**: Run with root privileges or add capabilities:
+
 ```bash
 sudo setcap cap_bpf,cap_perfmon+ep /path/to/agent
 ```
 
 #### 2. Kernel Too Old
+
 ```
 Error: kernel version 4.15 is below minimum 5.8
 ```
+
 **Solution**: Upgrade kernel or use a different collector
 
 #### 3. BTF Not Available
+
 ```
 Error: failed to load kernel BTF
 ```
+
 **Solutions**:
+
 - Install kernel development headers
 - Use external BTF from [BTF Hub](https://github.com/aquasecurity/btfhub)
 - Check `/sys/kernel/btf/vmlinux` exists
 
 #### 4. Ring Buffer Creation Failed
+
 ```
 Error: creating ring buffer: invalid argument
 ```
+
 **Causes**:
+
 - Kernel < 5.8 (no ring buffer support)
 - Insufficient memory
 - Resource limits
 
 #### 5. BPF Program Load Failed
+
 ```
 Error: loading BPF collection: invalid argument
 ```
+
 **Common causes**:
+
 - Incompatible BPF object file
 - Kernel configuration missing BPF features
 - SELinux/AppArmor restrictions
@@ -222,6 +241,7 @@ getcap /path/to/agent
 ### Security Use Cases
 
 #### 1. Detect Suspicious Commands
+
 ```go
 // Alert on sensitive command execution
 if execEvent.Command == "passwd" || execEvent.Command == "useradd" {
@@ -230,6 +250,7 @@ if execEvent.Command == "passwd" || execEvent.Command == "useradd" {
 ```
 
 #### 2. Monitor Container Escapes
+
 ```go
 // Track processes spawned with UID 0 from non-root parents
 if execEvent.UID == 0 && parentUID != 0 {
@@ -238,6 +259,7 @@ if execEvent.UID == 0 && parentUID != 0 {
 ```
 
 #### 3. Audit Command Arguments
+
 ```go
 // Log all wget/curl downloads
 if execEvent.Command == "wget" || execEvent.Command == "curl" {
@@ -301,16 +323,19 @@ The Execsnoop collector has minimal performance impact due to eBPF's efficient d
 ## Related Collectors
 
 ### System Monitoring
+
 - [Process Collector](Process-Collector) - Process statistics and metrics
 - [CPU Collector](CPU-Collector) - CPU usage and performance
 - [Memory Collector](Memory-Collector) - Memory statistics
 
 ### Security Monitoring
+
 - **File Access Collector** (Future) - Monitor file operations
 - **Network Connection Collector** (Future) - Track network activity
 - **Syscall Collector** (Future) - General syscall monitoring
 
 ### eBPF-Based Collectors
+
 - **OOMKill Trace Collector** (Planned) - Out-of-memory kill events
 - **TCP Connection Collector** (Planned) - TCP connection tracking
 - **Block I/O Collector** (Planned) - Disk I/O operations

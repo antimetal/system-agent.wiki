@@ -21,6 +21,7 @@ The Disk Info Collector is a hardware information collector that gathers static 
 | **Data Sources** | `/sys/block/` |
 
 ### Capabilities
+
 ```
 SupportsOneShot:    true
 SupportsContinuous: false  (runs once at startup)
@@ -74,6 +75,7 @@ The collector reads from various sysfs files under `/sys/block/[device]/`:
 ## Data Structure
 
 The collector implementation can be found at:
+
 - **Source**: [`pkg/performance/collectors/disk_info.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/disk_info.go)
 - **Tests**: [`pkg/performance/collectors/disk_info_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/disk_info_test.go)
 - **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go) (search for `DiskInfo`)
@@ -104,6 +106,7 @@ env:
 ## Platform Considerations
 
 ### Linux Kernel Requirements
+
 - **Minimum Kernel**: 2.6.0 (when sysfs was introduced)
 - **Sysfs Requirement**: Requires `/sys/block/` to be available
 - **Block Device Subsystem**: Standard Linux block device drivers
@@ -111,11 +114,13 @@ env:
 ### Device Filtering
 
 The collector automatically filters out:
+
 - **Loop devices** (`loop0`, `loop1`, etc.) - Virtual devices backed by files
 - **RAM devices** (`ram0`, `ram1`, etc.) - RAM-backed block devices
 - **Partitions** - Only collects whole disk information, partitions are nested under their parent disk
 
 ### Special Cases
+
 - **Software RAID**: Devices like `md0` are included despite ending with a number
 - **NVMe Naming**: Handles NVMe partition naming (e.g., `nvme0n1p1`)
 - **Missing Files**: Gracefully handles missing sysfs files (common for NVMe devices)
@@ -123,21 +128,26 @@ The collector automatically filters out:
 ## Common Issues
 
 ### 1. Missing Device Information
+
 **Problem**: Model/vendor information missing for NVMe devices
 **Solution**: NVMe devices have different sysfs layout; missing fields are expected
 
 ### 2. Permission Denied
+
 **Problem**: Cannot read `/sys/block/` directory
 **Solution**: Ensure container has proper volume mounts and read permissions
 
 ### 3. No Disks Found
+
 **Problem**: Collector returns empty list
 **Causes**:
+
 - Running on non-Linux system
 - `/sys` not properly mounted in container
 - All devices filtered out (only loop/ram devices present)
 
 ### 4. Incorrect Size Calculation
+
 **Problem**: Disk sizes appear wrong
 **Note**: Sizes are always reported in 512-byte sectors regardless of actual block size
 
