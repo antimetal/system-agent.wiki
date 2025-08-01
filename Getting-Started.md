@@ -6,12 +6,27 @@ This guide will help you quickly deploy and integrate with the Antimetal System 
 
 ## Prerequisites
 
-- **Kubernetes cluster** (1.19+)
+### Required Tools
+- **Kubernetes cluster** (1.19+) - K3s, Kind, EKS, GKE, or AKS
 - **kubectl** configured to access your cluster
-- **Go 1.21+** (for building from source)
-- **Docker or containerd** (for building container images)
-- **make** and **kustomize** (for deployment)
-- **Antimetal API credentials** (contact support@antimetal.com)
+- **kustomize** (v4.0+) - Required for deployment. Install with:
+  ```bash
+  curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+  sudo mv kustomize /usr/local/bin/
+  ```
+- **Go 1.21+** (1.22+ recommended) - For building from source
+- **Docker or Podman** - For building container images
+- **make** - For running build commands
+- **Antimetal API credentials** - Contact support@antimetal.com
+
+### System Requirements
+- **Disk Space**: 30GB+ recommended (Docker images, build artifacts)
+- **Memory**: 4GB+ for comfortable development
+- **Architecture**: AMD64 or ARM64 supported
+
+### Optional Tools (for full functionality)
+- **gcc** - For CGO builds (though we disable it)
+- **bpftool** - For eBPF collectors (can build without)
 
 ## Quick Start (Helm - Coming Soon)
 
@@ -42,16 +57,23 @@ git clone https://github.com/antimetal/system-agent.git
 cd system-agent
 
 # Generate required code (eBPF types, protobuf, etc.)
-make generate
+# Note: This may fail with pre-built binaries - that's OK for basic builds
+make generate || echo "Generate failed, continuing without eBPF support"
 
 # Build the static binary (required for distroless images)
+# CGO_ENABLED=0 creates a static binary that works in minimal containers
+# Build time: ~1-2 minutes, Output size: ~110MB
 CGO_ENABLED=0 go build -o agent ./cmd/main.go
+
+# Verify the binary is static (optional)
+file agent  # Should show "statically linked"
 
 # Prepare for Docker build
 mkdir -p linux/$(go env GOARCH)
 cp agent linux/$(go env GOARCH)/agent
 
 # Build the container image
+# Build time: ~30 seconds, Image size: ~108MB
 docker build -t your-registry/antimetal-agent:latest .
 
 # For local K3s/Kind clusters, import the image
@@ -66,6 +88,9 @@ docker push your-registry/antimetal-agent:latest
 
 ### 2. Configure and Deploy
 
+#### Important: Cluster Configuration
+The agent requires a `cluster-info` ConfigMap. Due to current limitations, you may need to create it in multiple namespaces:
+
 ```bash
 # Set your API key
 export ANTIMETAL_API_KEY="YOUR_API_KEY"
@@ -73,48 +98,105 @@ export ANTIMETAL_API_KEY="YOUR_API_KEY"
 # Create namespace
 kubectl create namespace antimetal-system
 
-# Create cluster configuration (required)
-# Note: The agent may look for this in different namespaces
-kubectl create configmap cluster-info \
-  --from-literal=cluster-name="my-cluster" \
-  --from-literal=region="us-west-2" \
-  -n antimetal-system
-
-# If the agent fails with "cluster-info configmap not found", also create in default namespace:
-kubectl create configmap cluster-info \
-  --from-literal=cluster-name="my-cluster" \
-  --from-literal=region="us-west-2" \
-  -n default
-
-# Deploy using Kustomize (if make deploy fails due to binary architecture mismatch)
-kustomize build config/default | kubectl apply -f -
-
-# Update the deployment with your image and settings
-kubectl set image deployment/agent agent=your-registry/antimetal-agent:latest -n antimetal-system
-
-# For local testing, set image pull policy to IfNotPresent
-kubectl patch deployment agent -n antimetal-system --type=json -p='[{"op": "replace", "path": "/spec/template/spec/containers/0/imagePullPolicy", "value": "IfNotPresent"}]'
-
-# Add required configuration
-kubectl patch deployment agent -n antimetal-system --type=json -p='[
-  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-api-key='$ANTIMETAL_API_KEY'"},
-  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-address=intake.antimetal.com:443"}
-]'
+# Create cluster configuration in BOTH namespaces (temporary workaround)
+for ns in antimetal-system default; do
+  kubectl create configmap cluster-info \
+    --from-literal=cluster-name="my-cluster" \
+    --from-literal=region="us-west-2" \
+    -n $ns
+done
 ```
 
-> **Note**: The agent requires cluster configuration to start properly. The exact namespace where the configmap should be created may vary - check the agent logs if it fails to find the configmap.
+#### Deploy the Agent
+
+```bash
+# Deploy using Kustomize
+kustomize build config/default | kubectl apply -f -
+
+# Wait for deployment to be created
+kubectl wait --for=condition=available deployment/agent -n antimetal-system --timeout=30s || true
+```
+
+#### Configure for Your Environment
+
+Here's a complete configuration script that handles all necessary patches:
+
+```bash
+#!/bin/bash
+# Complete configuration for Antimetal Agent
+
+# Your settings
+IMAGE="your-registry/antimetal-agent:latest"
+API_KEY="${ANTIMETAL_API_KEY:-your-api-key-here}"
+CLUSTER_NAME="my-cluster"
+
+# Update image
+kubectl set image deployment/agent agent=$IMAGE -n antimetal-system
+
+# Apply all patches in one go
+kubectl patch deployment agent -n antimetal-system --type=json -p='[
+  {"op": "replace", "path": "/spec/template/spec/containers/0/imagePullPolicy", "value": "IfNotPresent"},
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-api-key='$API_KEY'"},
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-address=intake.antimetal.com:443"},
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubernetes-provider-eks-cluster-name='$CLUSTER_NAME'"}
+]'
+
+# For local development, you might want to disable intake
+# kubectl patch deployment agent -n antimetal-system --type=json -p='[
+#   {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-address=localhost:50051"},
+#   {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-secure=false"}
+# ]'
+```
 
 ### 3. Verify Installation
 
+#### Step 1: Check Pod Status
 ```bash
 # Check the agent is running
 kubectl get pods -n antimetal-system
 
-# View agent logs
-kubectl logs -n antimetal-system -l app=antimetal-agent
+# Expected output:
+# NAME                     READY   STATUS    RESTARTS   AGE
+# agent-xxxxxxxxx-xxxxx    1/1     Running   0          2m
+```
 
-# Check agent health
-kubectl get pods -n antimetal-system -o jsonpath='{.items[0].status.conditions}' | jq
+#### Step 2: Verify Agent Logs
+```bash
+# View agent logs
+kubectl logs -n antimetal-system -l app.kubernetes.io/name=agent --tail=20
+
+# Healthy agent logs should show:
+# {"level":"info","ts":"2025-08-01T02:00:00Z","logger":"setup","msg":"starting manager"}
+# {"level":"info","ts":"2025-08-01T02:00:00Z","logger":"controller-runtime.metrics","msg":"Starting metrics server"}
+# I0801 02:00:00.123456       1 leaderelection.go:271] successfully acquired lease antimetal-system/4927b366.antimetal.com
+# {"level":"info","ts":"2025-08-01T02:00:01Z","logger":"controller","msg":"Starting EventSource","source":"kind source: *v1.Pod"}
+# {"level":"info","ts":"2025-08-01T02:00:01Z","logger":"controller","msg":"Starting Controller"}
+# {"level":"info","ts":"2025-08-01T02:00:01Z","logger":"intake-worker","msg":"starting intake worker"}
+```
+
+#### Step 3: Validate Metrics Endpoint
+```bash
+# Port-forward to metrics service
+kubectl port-forward -n antimetal-system svc/metrics-service 8443:8443 &
+
+# Check metrics (may require --insecure flag)
+curl -k https://localhost:8443/metrics | grep antimetal
+
+# Kill port-forward when done
+kill %1
+```
+
+#### Step 4: Verify Data Collection
+```bash
+# Check if the agent is collecting resources
+kubectl logs -n antimetal-system -l app.kubernetes.io/name=agent | grep -E "resources collected|intake"
+
+# With valid API key, you should see:
+# {"level":"info","msg":"resources collected","count":150,"types":["Pod","Node","Service"]}
+# {"level":"info","logger":"intake-worker","msg":"batch sent successfully","size":100}
+
+# Without valid API key, you'll see connection errors (expected):
+# {"level":"error","logger":"intake-worker","msg":"failed to send batch","error":"connection refused"}
 ```
 
 ### 3. Monitor Data Flow
@@ -347,6 +429,15 @@ intake:
 
 ## Troubleshooting
 
+### Quick Checklist
+If the agent isn't working, check these common issues first:
+
+1. ✓ **Namespace exists**: `kubectl get ns antimetal-system`
+2. ✓ **ConfigMap exists**: `kubectl get cm cluster-info -n antimetal-system`
+3. ✓ **Image is available**: `kubectl describe pod -n antimetal-system | grep Image`
+4. ✓ **API key is set**: `kubectl get deployment agent -n antimetal-system -o yaml | grep intake-api-key`
+5. ✓ **Pod is running**: `kubectl get pods -n antimetal-system`
+
 ### Common Issues
 
 #### 1. Build Errors
@@ -469,6 +560,77 @@ To obtain Antimetal API credentials:
 - **Support**: support@antimetal.com
 - **Community**: [Discussions](https://github.com/antimetal/system-agent/discussions)
 
+## Complete Example
+
+Here's a complete script that builds and deploys the agent from scratch:
+
+```bash
+#!/bin/bash
+set -e
+
+# Configuration
+CLUSTER_NAME="test-cluster"
+REGION="us-west-2"
+API_KEY="your-api-key-here"
+
+echo "🚀 Building Antimetal System Agent..."
+
+# Clone and build
+git clone https://github.com/antimetal/system-agent.git
+cd system-agent
+
+# Build binary
+echo "📦 Building static binary..."
+CGO_ENABLED=0 go build -o agent ./cmd/main.go
+mkdir -p linux/$(go env GOARCH)
+cp agent linux/$(go env GOARCH)/agent
+
+# Build Docker image
+echo "🐳 Building Docker image..."
+docker build -t antimetal-agent:local .
+
+# Setup Kubernetes
+echo "☸️  Setting up Kubernetes resources..."
+kubectl create namespace antimetal-system || true
+
+# Create cluster config in both namespaces
+for ns in antimetal-system default; do
+  kubectl create configmap cluster-info \
+    --from-literal=cluster-name="$CLUSTER_NAME" \
+    --from-literal=region="$REGION" \
+    -n $ns --dry-run=client -o yaml | kubectl apply -f -
+done
+
+# Deploy
+echo "🚀 Deploying agent..."
+kustomize build config/default | kubectl apply -f -
+
+# Configure
+echo "⚙️  Configuring deployment..."
+kubectl wait --for=condition=available deployment/agent -n antimetal-system --timeout=60s || true
+
+kubectl patch deployment agent -n antimetal-system --type=json -p='[
+  {"op": "replace", "path": "/spec/template/spec/containers/0/image", "value": "antimetal-agent:local"},
+  {"op": "replace", "path": "/spec/template/spec/containers/0/imagePullPolicy", "value": "IfNotPresent"},
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-api-key='$API_KEY'"},
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-address=intake.antimetal.com:443"}
+]'
+
+# For K3s - import image
+if command -v k3s &> /dev/null; then
+  echo "📥 Importing image to K3s..."
+  docker save antimetal-agent:local | sudo k3s ctr images import -
+fi
+
+# Verify
+echo "✅ Verifying deployment..."
+sleep 10
+kubectl get pods -n antimetal-system
+kubectl logs -n antimetal-system -l app.kubernetes.io/name=agent --tail=10
+
+echo "🎉 Done! Check pod status with: kubectl get pods -n antimetal-system"
+```
+
 ---
 
-*Ready to dive deeper? Check out the [Architecture Overview](Architecture-Overview) -->*
+*Ready to dive deeper? Check out the [Architecture Overview](Architecture-Overview) →*
