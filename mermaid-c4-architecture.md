@@ -1,83 +1,89 @@
-# System Agent Architecture - Mermaid C4 Diagram
+# System Agent Architecture - Mermaid Diagrams
 
-This page demonstrates the System Agent architecture using Mermaid C4 notation, providing a modern alternative to ASCII diagrams.
+This page demonstrates the System Agent architecture using Mermaid diagrams, providing a modern alternative to ASCII diagrams.
 
-## High-Level System Architecture (C4 Container Diagram)
+## High-Level System Architecture
 
 ```mermaid
-C4Container
-    title Antimetal System Agent - Container Diagram
-
-    Person_Ext(sre, "SRE/DevOps", "Manages and monitors Kubernetes infrastructure")
+graph TB
+    subgraph "Antimetal Platform"
+        IntakeService[Intake Service<br/>gRPC Service]
+    end
     
-    System_Boundary(platform, "Antimetal Platform") {
-        Container(intake, "Intake Service", "gRPC Service", "Receives and processes telemetry data from agents")
-    }
-    
-    System_Boundary(agent, "System Agent") {
-        Container(main, "Main Controller", "Go", "Orchestrates all components and manages lifecycle")
+    subgraph "System Agent"
+        MainController[Main Controller<br/>Go]
+        K8sController[K8s Controller<br/>Controller Runtime]
+        IntakeWorker[Intake Worker<br/>gRPC Client]
+        PerfManager[Performance Manager<br/>Go]
+        ResourceStore[(Resource Store<br/>BadgerDB)]
         
-        Container(k8s_controller, "K8s Controller", "Controller Runtime", "Watches and reconciles Kubernetes resources")
-        Container(intake_worker, "Intake Worker", "gRPC Client", "Streams data to Antimetal platform")
-        Container(perf_manager, "Performance Manager", "Go", "Collects system and hardware metrics")
+        subgraph "Cloud Providers"
+            EKS[EKS Provider]
+            GKE[GKE Provider]
+            AKS[AKS Provider]
+            KIND[KIND Provider]
+        end
         
-        ContainerDb(resource_store, "Resource Store", "BadgerDB", "In-memory key-value store for resources and events")
+        MainController --> K8sController
+        MainController --> IntakeWorker
+        MainController --> PerfManager
+        MainController --> EKS
+        MainController --> GKE
+        MainController --> AKS
+        MainController --> KIND
         
-        Container_Boundary(providers, "Cloud Provider Abstraction") {
-            Component(eks, "EKS Provider", "Go", "AWS EKS integration")
-            Component(gke, "GKE Provider", "Go", "Google GKE integration")
-            Component(aks, "AKS Provider", "Go", "Azure AKS integration")
-            Component(kind, "KIND Provider", "Go", "Local Kubernetes integration")
-        }
-    }
+        K8sController --> ResourceStore
+        PerfManager --> ResourceStore
+        IntakeWorker --> ResourceStore
+    end
     
-    System_Ext(k8s, "Kubernetes API Server", "Source of cluster resources and state")
-    System_Ext(linux, "Linux Kernel", "Provides system metrics via /proc, /sys, eBPF")
+    K8sAPI[Kubernetes API Server]
+    Linux[Linux Kernel<br/>/proc, /sys, eBPF]
     
-    Rel(sre, platform, "Views metrics and alerts")
-    Rel(intake_worker, intake, "Streams telemetry data", "gRPC/TLS")
+    K8sController --> K8sAPI
+    PerfManager --> Linux
+    IntakeWorker --> IntakeService
     
-    Rel(k8s_controller, k8s, "Watches resources", "HTTPS")
-    Rel(perf_manager, linux, "Reads metrics", "File System")
-    
-    Rel(main, k8s_controller, "Manages")
-    Rel(main, intake_worker, "Manages")
-    Rel(main, perf_manager, "Manages")
-    
-    Rel(k8s_controller, resource_store, "Stores resources")
-    Rel(perf_manager, resource_store, "Stores metrics")
-    Rel(intake_worker, resource_store, "Subscribes to events")
-    
-    Rel(main, providers, "Uses for cloud metadata")
+    style IntakeService fill:#e1f5fe
+    style ResourceStore fill:#fff3e0
+    style K8sAPI fill:#f3e5f5
+    style Linux fill:#f3e5f5
 ```
 
-## Component Interaction Flow (C4 Component Diagram)
+## Component Interaction Flow
 
 ```mermaid
-C4Component
-    title System Agent Internal Components - Component Diagram
-
-    Container_Boundary(agent, "System Agent") {
-        Component(manager, "Controller Manager", "controller-runtime", "Manages K8s watchers and reconcilers")
-        Component(reconcilers, "Reconcilers", "Go", "Process K8s resource changes")
-        Component(collectors, "Metric Collectors", "Go", "14 different collector types")
-        Component(event_router, "Event Router", "Go Channels", "Distributes events to subscribers")
-        Component(batch_queue, "Batch Queue", "Go", "Accumulates messages for efficient transmission")
+graph LR
+    subgraph "System Agent Components"
+        Manager[Controller Manager<br/>controller-runtime]
+        Reconcilers[Reconcilers<br/>Go]
+        Collectors[Metric Collectors<br/>14 types]
+        EventRouter[Event Router<br/>Go Channels]
+        BatchQueue[Batch Queue<br/>Go]
         
-        ComponentDb(resources, "Resources", "BadgerDB", "Normalized K8s/cloud objects")
-        ComponentDb(relationships, "Relationships", "BadgerDB", "RDF triplets for object relations")
-        ComponentDb(metrics, "Metrics Store", "In-memory", "Performance metrics cache")
-    }
+        subgraph "Storage"
+            Resources[(Resources<br/>BadgerDB)]
+            Relationships[(Relationships<br/>BadgerDB)]
+            Metrics[(Metrics Store<br/>In-memory)]
+        end
+    end
     
-    Rel(manager, reconcilers, "Creates and manages")
-    Rel(reconcilers, resources, "Writes normalized data")
-    Rel(collectors, metrics, "Stores collected metrics")
+    Platform[Antimetal Platform]
     
-    Rel(resources, event_router, "Publishes Add/Update/Delete events")
-    Rel(metrics, event_router, "Publishes metric events")
+    Manager --> Reconcilers
+    Reconcilers --> Resources
+    Collectors --> Metrics
     
-    Rel(event_router, batch_queue, "Routes filtered events")
-    Rel(batch_queue, "Antimetal Platform", "Streams batched data", "gRPC")
+    Resources --> EventRouter
+    Metrics --> EventRouter
+    
+    EventRouter --> BatchQueue
+    BatchQueue --> Platform
+    
+    style Resources fill:#fff3e0
+    style Relationships fill:#fff3e0
+    style Metrics fill:#fff3e0
+    style Platform fill:#e1f5fe
 ```
 
 ## Data Flow Sequence (Mermaid Sequence Diagram)
@@ -110,51 +116,55 @@ sequenceDiagram
     end
 ```
 
-## Deployment Architecture (C4 Deployment Diagram)
+## Deployment Architecture
 
 ```mermaid
-C4Deployment
-    title System Agent Deployment - Deployment Diagram
-
-    Deployment_Node(cluster, "Kubernetes Cluster", "EKS/GKE/AKS/KIND") {
-        Deployment_Node(namespace, "antimetal-system", "Namespace") {
-            Deployment_Node(pod, "system-agent-pod", "Pod") {
-                Container(agent_container, "System Agent", "Distroless Container", "Runs as non-root user 65532")
-            }
+graph TB
+    subgraph "Kubernetes Cluster"
+        subgraph "antimetal-system namespace"
+            subgraph "system-agent-pod"
+                AgentContainer[System Agent<br/>Distroless Container<br/>User: 65532]
+            end
             
-            Deployment_Node(volumes, "Volume Mounts") {
-                Container(proc_mount, "/host/proc", "hostPath", "Read-only mount of /proc")
-                Container(sys_mount, "/host/sys", "hostPath", "Read-only mount of /sys")
-            }
+            subgraph "Volume Mounts"
+                ProcMount[/host/proc<br/>hostPath]
+                SysMount[/host/sys<br/>hostPath]
+            end
             
-            Deployment_Node(rbac, "RBAC Resources") {
-                Container(service_account, "ServiceAccount", "antimetal-agent")
-                Container(cluster_role, "ClusterRole", "Read pods, nodes, services, etc.")
-            }
-        }
+            subgraph "RBAC"
+                ServiceAccount[ServiceAccount<br/>antimetal-agent]
+                ClusterRole[ClusterRole<br/>Read permissions]
+            end
+        end
         
-        Deployment_Node(api, "Control Plane") {
-            Container(api_server, "API Server", "Kubernetes", "Serves resource information")
-        }
-    }
+        subgraph "Control Plane"
+            APIServer[API Server<br/>Kubernetes]
+        end
+    end
     
-    Deployment_Node(platform_infra, "Antimetal Infrastructure", "AWS") {
-        Container(intake_service, "Intake Service", "gRPC", "Receives telemetry streams")
-    }
+    subgraph "Antimetal Infrastructure"
+        IntakeServiceDeploy[Intake Service<br/>gRPC]
+    end
     
-    Rel(agent_container, api_server, "Watches resources", "HTTPS")
-    Rel(agent_container, proc_mount, "Reads metrics")
-    Rel(agent_container, sys_mount, "Reads metrics")
-    Rel(agent_container, intake_service, "Streams data", "gRPC/TLS")
+    AgentContainer --> APIServer
+    AgentContainer --> ProcMount
+    AgentContainer --> SysMount
+    AgentContainer --> IntakeServiceDeploy
+    ServiceAccount --> AgentContainer
+    ClusterRole --> ServiceAccount
+    
+    style AgentContainer fill:#e8f5e9
+    style IntakeServiceDeploy fill:#e1f5fe
+    style APIServer fill:#f3e5f5
 ```
 
-## Benefits of Mermaid C4 Diagrams
+## Benefits of Mermaid Diagrams
 
-1. **Scalable Visualization**: C4 model provides multiple levels of abstraction (Context, Container, Component, Code)
-2. **Interactive**: Many Markdown renderers make Mermaid diagrams interactive with hover and zoom
+1. **Interactive Visualization**: GitHub and other platforms render Mermaid diagrams with interactive features
+2. **Easy Maintenance**: No manual box alignment or arrow drawing required
 3. **Version Control Friendly**: Text-based format works well with Git
-4. **Standardized Notation**: C4 is a widely recognized architecture documentation standard
-5. **Easy to Maintain**: No manual box alignment or arrow drawing required
+4. **Multiple Diagram Types**: Support for flowcharts, sequence diagrams, state diagrams, and more
+5. **Automatic Layout**: Mermaid handles positioning and spacing automatically
 
 ## Comparison with ASCII Diagrams
 
@@ -165,11 +175,11 @@ C4Deployment
 - ❌ Difficult to maintain alignment
 - ❌ Limited visual capabilities
 
-### Mermaid C4 Diagram
+### Mermaid Diagram
 - ✅ Quick to create and modify
 - ✅ Automatic layout and alignment
 - ✅ Rich visual capabilities
-- ✅ Standardized architecture notation
+- ✅ Native GitHub support
 - ❌ Requires Mermaid-capable renderer
 - ❌ May not display in basic text editors
 
@@ -240,11 +250,12 @@ flowchart LR
 
 ## Usage Guidelines
 
-1. **When to Use Mermaid C4**:
+1. **When to Use Mermaid**:
    - Architecture overview documentation
    - System design proposals
    - Component relationship visualization
    - Deployment topology documentation
+   - GitHub wiki pages
 
 2. **When to Keep ASCII**:
    - README files that must work everywhere
@@ -253,8 +264,8 @@ flowchart LR
    - Quick inline diagrams
 
 3. **Best Practices**:
-   - Use consistent C4 notation across diagrams
-   - Keep diagrams focused on one aspect/level
+   - Use consistent diagram styles
+   - Keep diagrams focused on one aspect
    - Include both visual and textual descriptions
    - Update diagrams when architecture changes
 
@@ -266,4 +277,4 @@ flowchart LR
 
 ---
 
-*This diagram uses Mermaid C4 notation. For environments without Mermaid support, see the [ASCII version](Component-Diagram).*
+*These diagrams use standard Mermaid notation supported by GitHub. For environments without Mermaid support, see the [ASCII version](Component-Diagram).*
