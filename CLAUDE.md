@@ -153,8 +153,6 @@ The following tools are configured and ready to use:
 2. **markdownlint** - Enforces consistent formatting
 3. **Vale** - Style guide and terminology checking
 4. **Custom Wiki Analyzer** - Structure validation and broken link detection
-5. **ASCII Diagram Checker** - Validates ASCII box-drawing diagrams (see ASCII-DIAGRAM-GUIDELINES.md)
-6. **ASCII Diagram Perfectionist Agent** - Use with Task tool for creating/fixing diagrams efficiently
 
 ### Best Practices for Tool Usage
 
@@ -176,9 +174,6 @@ npm run lint:markdown:fix
 
 # Check links after adding new ones
 npm run check:links
-
-# Check ASCII diagrams after editing them (see ASCII-DIAGRAM-GUIDELINES.md)
-npm run check:ascii
 ```
 
 #### Before Committing
@@ -263,7 +258,7 @@ npm run lint:markdown:fix            # Fix formatting as you go
 npm run check:links:single file.md   # Validate new links
 
 # 3. Before committing
-npm run check:all                    # Comprehensive validation (includes arrow check)
+npm run check:all                    # Comprehensive validation
 npm run analyze:structure            # Check overall wiki health
 
 # 4. Address any issues found
@@ -344,15 +339,6 @@ write-good.TooWordy = NO
 
 This systematic approach ensures documentation quality while maintaining development velocity.
 
-### ASCII Diagram Validation
-
-For comprehensive ASCII diagram guidelines, validation workflows, and best practices, see **[ASCII-DIAGRAM-GUIDELINES.md](ASCII-DIAGRAM-GUIDELINES.md)**.
-
-Quick reference:
-```bash
-# Check ASCII diagrams
-npm run check:ascii filename.md
-```
 
 ## Additional Documentation Best Practices
 
@@ -368,86 +354,6 @@ When creating new documentation pages, especially those referenced by existing p
 3. **Minimal Structure**: Even WIP pages should have basic structure (Overview, sections planned)
 4. **Track in Linear/GitHub**: Create issues for documentation work to ensure completion
 
-### ASCII Diagram Standards
-
-#### ASCII Diagram Generator Tool
-
-This repository includes a programmatic ASCII diagram generator to help create consistent, validated diagrams:
-
-**Usage:**
-```bash
-# Create a single box
-npm run diagram:box "Component Name"
-
-# Create horizontal flow diagrams
-npm run diagram:flow "API" "Controller" "Store" "Worker"
-
-# Create vertical flow diagrams
-npm run diagram:vflow "Input" "Process" "Output"
-
-# Create tree/hierarchy diagrams
-npm run diagram:tree "Root" "Child1" "Child2" "Child3"
-
-# Use DSL for quick diagrams
-npm run diagram:dsl "A -> B -> C"           # Horizontal flow
-npm run diagram:dsl "A | B | C"             # Vertical flow
-npm run diagram:dsl "Root => C1, C2, C3"    # Tree structure
-```
-
-**Benefits:**
-- Generates diagrams with consistent box widths
-- Uses only simple ASCII arrows (-->, v)
-- All output passes ASCII validation checks
-- Faster than manual drawing
-- Consistent Unicode box-drawing characters
-
-**Example Output:**
-```
-┌──────────────┐     ┌────────────┐     ┌───────────────┐
-│              │     │            │     │               │
-│ Kubernetes   │ --> │ Controller │ --> │ Resource      │
-│     API      │     │            │     │    Store      │
-└──────────────┘     └────────────┘     └───────────────┘
-```
-
-**Important Guidelines for ASCII Diagrams**:
-
-1. **Use Simple ASCII Arrows Only**:
-   - Horizontal arrows: `-->` (right), `<--` (left)
-   - Vertical arrows: `v` (down), `^` (up)
-   - Never use Unicode arrows (▲▼◄►→←↑↓)
-   - Run `npm run check:arrows` to validate arrow usage
-
-2. **Box Width Consistency**:
-   - Each individual box must have consistent line widths internally
-   - Different boxes/sections can have different widths (this is normal)
-   - The validator checks per-box consistency, not global uniformity
-
-3. **Common Alignment Issues and Solutions**:
-   - Missing spaces before closing `│` - add spaces to match box width
-   - Inconsistent internal spacing - maintain uniform gaps between components
-   - Count characters carefully when creating nested boxes
-
-4. **Standard Patterns**:
-   ```
-   ┌─────────────┐     ┌─────────────┐
-   │   Box A     │ --> │   Box B     │  # Horizontal flow
-   └─────────────┘     └─────────────┘
-
-   ┌─────────────┐
-   │   Box A     │
-   └──────┬──────┘
-          │
-          v              # Vertical flow
-   ┌──────┴──────┐
-   │   Box B     │
-   └─────────────┘
-   ```
-
-5. **Validation vs Visual Rendering**:
-   - `npm run check:ascii` catches real rendering issues
-   - Visual differences in section widths are often intentional and correct
-   - Focus on clean rendering and proper box alignment, not uniform diagram width
 
 ### Common Documentation Patterns for System Agent
 
@@ -487,24 +393,11 @@ Links to similar or complementary collectors
 
 #### For Architecture Documentation
 
-- Use ASCII diagrams for system architecture (see ASCII-DIAGRAM-GUIDELINES.md)
+- Use Mermaid diagrams for system architecture
 - Include both high-level and detailed component views
 - Show data flow with clear directional indicators
 - Reference actual code paths and interfaces
 
-## ASCII Diagram Support
-
-This repository includes comprehensive support for ASCII diagrams used throughout the documentation. For detailed guidelines, validation rules, character references, and best practices, see:
-
-**[ASCII-DIAGRAM-GUIDELINES.md](ASCII-DIAGRAM-GUIDELINES.md)**
-
-The guide covers:
-- Unicode box-drawing character usage
-- Simple ASCII arrows only (-->, <--, ^, v)
-- Validation workflows and tools
-- Common patterns and pitfalls
-- Visual verification tools
-- Integration with the documentation workflow
 
 ### Link Validation Workflow
 
@@ -527,4 +420,4 @@ Before committing documentation changes:
 - [ ] Consistent terminology throughout
 - [ ] Navigation updated in Home.md if needed
 - [ ] Related pages have bidirectional links
-- [ ] ASCII diagrams pass validation checks (see ASCII-DIAGRAM-GUIDELINES.md)
+- [ ] Diagrams render correctly (if using Mermaid)
