@@ -57,8 +57,8 @@ git clone https://github.com/antimetal/system-agent.git
 cd system-agent
 
 # Generate required code (eBPF types, protobuf, etc.)
-# Note: This may fail with pre-built binaries - that's OK for basic builds
-make generate || echo "Generate failed, continuing without eBPF support"
+# Note: This requires development tools installed on the host
+make generate
 
 # Build the static binary (required for distroless images)
 # CGO_ENABLED=0 creates a static binary that works in minimal containers
@@ -76,6 +76,12 @@ cp agent linux/$(go env GOARCH)/agent
 # Build time: ~30 seconds, Image size: ~108MB
 docker build -t your-registry/antimetal-agent:latest .
 
+# Note: If you get permission denied on Docker socket, either:
+# - Use sudo: sudo docker build ...
+# - Add your user to docker group and start a new shell:
+#   sudo usermod -aG docker $USER
+#   exec bash -l  # or logout and login again
+
 # For local K3s/Kind clusters, import the image
 # K3s:
 docker save your-registry/antimetal-agent:latest | sudo k3s ctr images import -
@@ -89,7 +95,7 @@ docker push your-registry/antimetal-agent:latest
 ### 2. Configure and Deploy
 
 #### Important: Cluster Configuration
-The agent requires a `cluster-info` ConfigMap. Due to current limitations, you may need to create it in multiple namespaces:
+The agent requires a `cluster-info` ConfigMap in the `kube-public` namespace with a proper kubeconfig structure. This is different from standard kubeadm clusters - K3s and Kind don't create this automatically.
 
 ```bash
 # Set your API key
@@ -98,14 +104,30 @@ export ANTIMETAL_API_KEY="YOUR_API_KEY"
 # Create namespace
 kubectl create namespace antimetal-system
 
-# Create cluster configuration in BOTH namespaces (temporary workaround)
-for ns in antimetal-system default; do
-  kubectl create configmap cluster-info \
-    --from-literal=cluster-name="my-cluster" \
-    --from-literal=region="us-west-2" \
-    -n $ns
-done
+# Create the cluster-info ConfigMap with proper kubeconfig structure
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-info
+  namespace: kube-public
+data:
+  kubeconfig: |
+    apiVersion: v1
+    clusters:
+    - cluster:
+        certificate-authority-data: $(kubectl config view --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')
+        server: $(kubectl config view --raw -o jsonpath='{.clusters[0].cluster.server}')
+      name: my-cluster
+    contexts:
+    - context:
+        cluster: my-cluster
+      name: my-cluster
+    current-context: my-cluster
+EOF
 ```
+
+> **Note**: The agent looks for this ConfigMap in `kube-public` namespace specifically, and expects a `kubeconfig` field containing cluster connection information.
 
 #### Deploy the Agent
 
@@ -134,12 +156,11 @@ CLUSTER_NAME="my-cluster"
 kubectl set image deployment/agent agent=$IMAGE -n antimetal-system
 
 # Apply all patches in one go
-kubectl patch deployment agent -n antimetal-system --type=json -p='[
-  {"op": "replace", "path": "/spec/template/spec/containers/0/imagePullPolicy", "value": "IfNotPresent"},
-  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-api-key='$API_KEY'"},
-  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-address=intake.antimetal.com:443"},
-  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubernetes-provider-eks-cluster-name='$CLUSTER_NAME'"}
-]'
+kubectl patch deployment agent -n antimetal-system --type=json -p="[
+  {\"op\": \"replace\", \"path\": \"/spec/template/spec/containers/0/imagePullPolicy\", \"value\": \"IfNotPresent\"},
+  {\"op\": \"add\", \"path\": \"/spec/template/spec/containers/0/args/-\", \"value\": \"--intake-api-key=$API_KEY\"},
+  {\"op\": \"add\", \"path\": \"/spec/template/spec/containers/0/args/-\", \"value\": \"--intake-address=intake.antimetal.com:443\"}
+]"
 
 # For local development, you might want to disable intake
 # kubectl patch deployment agent -n antimetal-system --type=json -p='[
@@ -472,29 +493,41 @@ kind load docker-image your-image:tag
 **Pod CrashLoopBackOff**
 ```
 Error: configmaps "cluster-info" not found
+# or
+Error: kubeconfig not found in cluster-info ConfigMap
 ```
-**Solution**: The agent looks for cluster configuration in a configmap. The namespace where it looks may vary:
+**Solution**: The agent requires a properly formatted cluster-info ConfigMap in the `kube-public` namespace:
 ```bash
-# First, ensure the namespace exists
-kubectl create ns antimetal-system
+# Create the ConfigMap with correct structure
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-info
+  namespace: kube-public
+data:
+  kubeconfig: |
+    apiVersion: v1
+    clusters:
+    - cluster:
+        certificate-authority-data: $(kubectl config view --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')
+        server: $(kubectl config view --raw -o jsonpath='{.clusters[0].cluster.server}')
+      name: my-cluster
+    contexts:
+    - context:
+        cluster: my-cluster
+      name: my-cluster
+    current-context: my-cluster
+EOF
 
-# Create in antimetal-system namespace
-kubectl create configmap cluster-info \
-  --from-literal=cluster-name="my-cluster" \
-  --from-literal=region="us-west-2" \
-  -n antimetal-system
-
-# If still failing, also create in default namespace
-kubectl create configmap cluster-info \
-  --from-literal=cluster-name="my-cluster" \
-  --from-literal=region="us-west-2" \
-  -n default
-
-# Alternative: Pass cluster name directly as argument
+# Alternative if you're using EKS: Pass cluster name directly
 kubectl patch deployment agent -n antimetal-system --type=json -p='[
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubernetes-provider=eks"},
   {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubernetes-provider-eks-cluster-name=my-cluster"}
 ]'
 ```
+
+**Why this happens**: K3s and Kind don't automatically create the cluster-info ConfigMap that kubeadm-based clusters have. The agent uses this to determine the cluster name.
 
 #### 3. Missing Dependencies
 
@@ -593,13 +626,28 @@ docker build -t antimetal-agent:local .
 echo "☸️  Setting up Kubernetes resources..."
 kubectl create namespace antimetal-system || true
 
-# Create cluster config in both namespaces
-for ns in antimetal-system default; do
-  kubectl create configmap cluster-info \
-    --from-literal=cluster-name="$CLUSTER_NAME" \
-    --from-literal=region="$REGION" \
-    -n $ns --dry-run=client -o yaml | kubectl apply -f -
-done
+# Create cluster-info ConfigMap in kube-public with proper kubeconfig
+echo "📋 Creating cluster-info ConfigMap..."
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-info
+  namespace: kube-public
+data:
+  kubeconfig: |
+    apiVersion: v1
+    clusters:
+    - cluster:
+        certificate-authority-data: $(kubectl config view --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')
+        server: $(kubectl config view --raw -o jsonpath='{.clusters[0].cluster.server}')
+      name: $CLUSTER_NAME
+    contexts:
+    - context:
+        cluster: $CLUSTER_NAME
+      name: $CLUSTER_NAME
+    current-context: $CLUSTER_NAME
+EOF
 
 # Deploy
 echo "🚀 Deploying agent..."
