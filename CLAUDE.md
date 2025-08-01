@@ -370,6 +370,46 @@ When creating new documentation pages, especially those referenced by existing p
 
 ### ASCII Diagram Standards
 
+#### ASCII Diagram Generator Tool
+
+This repository includes a programmatic ASCII diagram generator to help create consistent, validated diagrams:
+
+**Usage:**
+```bash
+# Create a single box
+npm run diagram:box "Component Name"
+
+# Create horizontal flow diagrams
+npm run diagram:flow "API" "Controller" "Store" "Worker"
+
+# Create vertical flow diagrams
+npm run diagram:vflow "Input" "Process" "Output"
+
+# Create tree/hierarchy diagrams
+npm run diagram:tree "Root" "Child1" "Child2" "Child3"
+
+# Use DSL for quick diagrams
+npm run diagram:dsl "A -> B -> C"           # Horizontal flow
+npm run diagram:dsl "A | B | C"             # Vertical flow
+npm run diagram:dsl "Root => C1, C2, C3"    # Tree structure
+```
+
+**Benefits:**
+- Generates diagrams with consistent box widths
+- Uses only simple ASCII arrows (-->, v)
+- All output passes ASCII validation checks
+- Faster than manual drawing
+- Consistent Unicode box-drawing characters
+
+**Example Output:**
+```
+┌──────────────┐     ┌────────────┐     ┌───────────────┐
+│              │     │            │     │               │
+│ Kubernetes   │ --> │ Controller │ --> │ Resource      │
+│     API      │     │            │     │    Store      │
+└──────────────┘     └────────────┘     └───────────────┘
+```
+
 **Important Guidelines for ASCII Diagrams**:
 
 1. **Use Simple ASCII Arrows Only**:

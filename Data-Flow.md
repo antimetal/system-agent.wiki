@@ -48,8 +48,8 @@ Both data types flow through the Resource Store event system before being stream
 ┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
 │ /proc/stat  │       │   Parse &   │       │   Batch &   │       │  Store as   │
 │/proc/meminfo│       │  Structure  │       │  Aggregate  │       │   Events    │
-│ /sys/block  │       │    Data     │       │   Metrics   │       │             │
-│ eBPF progs  │       │             │       │ Transforms  │       │             │
+│ /sys/block  │       │    Data     │       │   Metrics   │       │    (DB)     │
+│ eBPF progs  │       │    Data     │       │ Transforms  │       │             │
 └─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
 ```
 
@@ -95,7 +95,7 @@ Both data types flow through the Resource Store event system before being stream
 ┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
 │ K8s + Perf  │       │ Convert to  │       │  Size/Time  │       │ gRPC Stream │
 │   Events    │       │  Protobuf   │       │    Based    │       │  with TLS   │
-│             │       │  Messages   │       │  Batching   │       │   & Auth    │
+│   (Mixed)   │       │  Messages   │       │  Batching   │       │   & Auth    │
 └─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
 ```
 

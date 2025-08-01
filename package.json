@@ -17,7 +17,13 @@
     "analyze:structure": "node scripts/analyze-wiki.js",
     "fix:all": "npm run lint:markdown:fix",
     "validate:visual": "node scripts/ascii-validation/visual-validator.js",
-    "validate:compare": "node scripts/ascii-validation/compare-validators.js"
+    "validate:compare": "node scripts/ascii-validation/compare-validators.js",
+    "diagram": "node tools/ascii-diagram-generator.js",
+    "diagram:box": "node tools/ascii-diagram-generator.js box",
+    "diagram:flow": "node tools/ascii-diagram-generator.js flow",
+    "diagram:vflow": "node tools/ascii-diagram-generator.js vflow",
+    "diagram:tree": "node tools/ascii-diagram-generator.js tree",
+    "diagram:dsl": "node tools/ascii-diagram-generator.js dsl"
   },
   "devDependencies": {
     "markdown-link-check": "^3.11.2",
@@ -33,6 +39,9 @@
   "author": "Antimetal",
   "license": "MIT",
   "dependencies": {
+    "boxen": "^8.0.1",
+    "cli-boxes": "^4.0.1",
+    "lines-js": "^0.0.6",
     "marked": "^16.1.1",
     "playwright": "^1.54.1"
   }
