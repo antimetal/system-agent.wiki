@@ -10,12 +10,12 @@ This guide explains how to integrate the Antimetal System Agent with your infras
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│ System Agent    │────▶│ Antimetal API    │────▶│ Your Systems    │
+│ System Agent    │────-->│ Antimetal API    │────-->│ Your Systems    │
 └────────┬────────┘     └────────┬─────────┘     └────────┬────────┘
          │                       │                        │
-         │                       ▼                         │
+         │                       v                         │
          │              ┌──────────────────┐              │
-         └─────────────▶│ Metrics Export   │◀─────────────┘
+         └─────────────-->│ Metrics Export   │<--─────────────┘
                         └──────────────────┘
 ```
 

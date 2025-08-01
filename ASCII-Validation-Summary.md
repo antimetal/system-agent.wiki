@@ -61,7 +61,7 @@ Created comprehensive test cases in three categories:
 3. **Broken Unicode**: Malformed character sequences
 
 ### Non-Issues (Safe to Ignore)
-1. **Annotations**: `│ Server │ ← Port 8080` is valid
+1. **Annotations**: `│ Server │ <-- Port 8080` is valid
 2. **Tree Branches**: `└─── ┌─────┐` is valid
 3. **Intentional Spacing**: Vertical bars with gaps for layout
 

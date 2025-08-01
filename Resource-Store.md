@@ -199,10 +199,10 @@ func (r *eventRouter) route(event Event) {
 Resources are stored with structured keys:
 
 ```
-/resources/{group}/{version}/{kind}/{namespace}/{name} → Resource
-/indices/type/{group}/{version}/{kind} → ResourceRef set
-/indices/namespace/{namespace} → ResourceRef set
-/relationships/{subject_key}/{predicate_type} → Relationship set
+/resources/{group}/{version}/{kind}/{namespace}/{name} --> Resource
+/indices/type/{group}/{version}/{kind} --> ResourceRef set
+/indices/namespace/{namespace} --> ResourceRef set
+/relationships/{subject_key}/{predicate_type} --> Relationship set
 ```
 
 ### Transaction Handling
@@ -324,8 +324,8 @@ relationships, err := store.GetRelationships(
 
 ```go
 // Bidirectional indexing for fast queries
-/relationships/subject/{subject_key}/{predicate_type} → [objects]
-/relationships/object/{object_key}/{predicate_type} → [subjects]
+/relationships/subject/{subject_key}/{predicate_type} --> [objects]
+/relationships/object/{object_key}/{predicate_type} --> [subjects]
 ```
 
 ## Performance Optimization

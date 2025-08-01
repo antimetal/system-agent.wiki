@@ -20,7 +20,7 @@ Good:  ┌─────┐     Bad:  +-----+
 - Corners: `┌` `┐` `└` `┘`
 - Lines: `─` (horizontal) `│` (vertical)
 - Connectors: `├` `┤` `┬` `┴` `┼`
-- Arrows: `▲` `▼` `◄` `►` or `←` `→` `↑` `↓`
+- Arrows: `^` `v` `<--` `-->` or `<--` `-->` `^` `v`
 
 ### 2. Maintain Proper Alignment
 
@@ -63,7 +63,7 @@ Good:                    Bad:
 │    Box A    │
 └──────┬──────┘
        │       
-       ▼       
+       v       
 ┌──────┴──────┐
 │    Box B    │
 └─────────────┘
@@ -72,7 +72,7 @@ Good:                    Bad:
 ### Connected Boxes (Horizontal)
 ```
 ┌─────────┐     ┌─────────┐
-│  Box A  │────▶│  Box B  │
+│  Box A  │────-->│  Box B  │
 └─────────┘     └─────────┘
 ```
 
@@ -120,7 +120,7 @@ Good:                    Bad:
 └──────┬──────┘
        │       
        │ HTTP/2
-       ▼       
+       v       
 ┌─────────────┐
 │   Service   │
 └─────────────┘
@@ -143,7 +143,7 @@ Wrong:                   Right:
 │ Box │                 │ Box │
 └─────┘                 └──┬──┘
    │    (floating)         │
-   ▼                       ▼
+   v                       v
 ```
 
 ### 3. Broken Connections
@@ -161,7 +161,7 @@ Wrong:                   Right:
 │   A   │               │    A    │
 └───────┘               └────┬────┘
     │                        │
-    ▼                        ▼
+    v                        v
 ┌───────────┐           ┌────┴────┐
 │     B     │           │    B    │
 └───────────┘           └─────────┘
@@ -207,8 +207,8 @@ Before finalizing a diagram:
 
 ```
 Box Parts:          Arrows:           Connectors:
-┌─────┐            ←  →  ↑  ↓        ├  ┤  ┬  ┴
-│     │            ◄  ►  ▲  ▼        ┼
+┌─────┐            <--  -->  ^  v        ├  ┤  ┬  ┴
+│     │            <--  -->  ^  v        ┼
 └─────┘            
 
 Common Structures:
@@ -216,7 +216,7 @@ Common Structures:
             │   │
             └───┘
 
-- Flow:     A ──▶ B ──▶ C
+- Flow:     A ──--> B ──--> C
 
 - Tree:     Root
             ├── Child1

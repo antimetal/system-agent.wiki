@@ -127,8 +127,8 @@ type Collector interface {
 ### Data Flow
 
 ```
-Kubernetes API → Controller → Resource Store → Intake Worker → gRPC → Platform
-Linux Kernel → Collectors → Performance Manager → Metrics Store
+Kubernetes API --> Controller --> Resource Store --> Intake Worker --> gRPC --> Platform
+Linux Kernel --> Collectors --> Performance Manager --> Metrics Store
 ```
 
 ## Documentation Quality Guidelines
@@ -153,7 +153,7 @@ The following tools are configured and ready to use:
 2. **markdownlint** - Enforces consistent formatting
 3. **Vale** - Style guide and terminology checking
 4. **Custom Wiki Analyzer** - Structure validation and broken link detection
-5. **ASCII Diagram Checker** - Validates ASCII box-drawing diagrams for alignment and character issues
+5. **ASCII Diagram Checker** - Validates ASCII box-drawing diagrams (see ASCII-DIAGRAM-GUIDELINES.md)
 
 ### Best Practices for Tool Usage
 
@@ -176,7 +176,7 @@ npm run lint:markdown:fix
 # Check links after adding new ones
 npm run check:links
 
-# Check ASCII diagrams after editing them
+# Check ASCII diagrams after editing them (see ASCII-DIAGRAM-GUIDELINES.md)
 npm run check:ascii
 ```
 
@@ -262,7 +262,7 @@ npm run lint:markdown:fix            # Fix formatting as you go
 npm run check:links:single file.md   # Validate new links
 
 # 3. Before committing
-npm run check:all                    # Comprehensive validation
+npm run check:all                    # Comprehensive validation (includes arrow check)
 npm run analyze:structure            # Check overall wiki health
 
 # 4. Address any issues found
@@ -343,35 +343,15 @@ write-good.TooWordy = NO
 
 This systematic approach ensures documentation quality while maintaining development velocity.
 
-### ASCII Diagram Validation Workflow
+### ASCII Diagram Validation
 
-When creating or editing ASCII diagrams:
+For comprehensive ASCII diagram guidelines, validation workflows, and best practices, see **[ASCII-DIAGRAM-GUIDELINES.md](ASCII-DIAGRAM-GUIDELINES.md)**.
 
-1. **Before Creating**:
-   - Plan the box sizes based on content length
-   - Use consistent spacing patterns for nesting
-   - Choose a standard width (e.g., 63 chars) for outer boxes
-
-2. **During Creation**:
-   - Count characters regularly to ensure consistency
-   - Test with `npm run check:ascii filename.md` frequently
-   - Avoid mixing character sets (Unicode vs ASCII)
-
-3. **Debugging Alignment Issues**:
-   ```bash
-   # Run validator to find issues
-   npm run check:ascii Component-Diagram.md
-   
-   # Common fixes:
-   # - Line too long: Remove spaces between elements
-   # - Line too short: Add spaces between elements (not at end)
-   # - Jagged edges: Ensure ALL lines match expected width
-   ```
-
-4. **Visual Verification**:
-   - The validator catches alignment issues that cause jagged edges
-   - Always verify the diagram looks correct in the rendered view
-   - Use monospace font preview to check vertical alignment
+Quick reference:
+```bash
+# Check ASCII diagrams
+npm run check:ascii filename.md
+```
 
 ## Additional Documentation Best Practices
 
@@ -386,6 +366,15 @@ When creating new documentation pages, especially those referenced by existing p
    ```
 3. **Minimal Structure**: Even WIP pages should have basic structure (Overview, sections planned)
 4. **Track in Linear/GitHub**: Create issues for documentation work to ensure completion
+
+### ASCII Diagram Arrow Standards
+
+**Important**: All ASCII diagrams must use simple ASCII arrows only:
+- Horizontal arrows: `-->` (right), `<--` (left)
+- Vertical arrows: `v` (down), `^` (up)
+- Never use Unicode arrows (▲▼◄►→←↑↓)
+
+Run `npm run check:arrows` to validate arrow usage.
 
 ### Common Documentation Patterns for System Agent
 
@@ -425,276 +414,24 @@ Links to similar or complementary collectors
 
 #### For Architecture Documentation
 
-- Use ASCII diagrams for system architecture
+- Use ASCII diagrams for system architecture (see ASCII-DIAGRAM-GUIDELINES.md)
 - Include both high-level and detailed component views
 - Show data flow with clear directional indicators
 - Reference actual code paths and interfaces
 
-## ASCII Diagram Guidelines
+## ASCII Diagram Support
 
-### Creating Valid ASCII Diagrams
+This repository includes comprehensive support for ASCII diagrams used throughout the documentation. For detailed guidelines, validation rules, character references, and best practices, see:
 
-When creating ASCII diagrams in documentation, follow these strict guidelines to ensure they render correctly and pass validation.
+**[ASCII-DIAGRAM-GUIDELINES.md](ASCII-DIAGRAM-GUIDELINES.md)**
 
-#### Use Unicode Box Drawing Characters
-
-**Always use Unicode characters**, never ASCII:
-
-```
-✅ Correct:          ❌ Wrong:
-┌─────────┐         +----------+
-│  Box A  │         |  Box A   |
-└─────────┘         +----------+
-```
-
-**Character Reference:**
-- Corners: `┌` `┐` `└` `┘`
-- Lines: `─` (horizontal) `│` (vertical)
-- Connectors: `├` `┤` `┬` `┴` `┼`
-- Arrows: `▲` `▼` `◄` `►` or `←` `→` `↑` `↓`
-
-#### Common Patterns
-
-**Basic Box:**
-```
-┌─────────────┐
-│   Content   │
-└─────────────┘
-```
-
-**Connected Boxes:**
-```
-┌─────────┐     ┌─────────┐
-│  Box A  │────▶│  Box B  │
-└─────────┘     └─────────┘
-```
-
-**Tree Structure:**
-```
-┌─────────────┐
-│    Root     │
-└──────┬──────┘
-       │
-       ├─── ┌─────────┐
-       │    │ Child 1 │
-       │    └─────────┘
-       │
-       └─── ┌─────────┐
-            │ Child 2 │
-            └─────────┘
-```
-
-#### Validation Rules
-
-The ASCII validator (`scripts/ascii-validation/corrected-validator.js`) checks for:
-
-1. **Line Length Consistency**: All lines in a box diagram must have the same width
-2. **Box Alignment**: Prevents jagged edges by ensuring consistent character counts
-3. **Character Set**: Detects Unicode box-drawing characters (┌┐└┘│─├┤┬┴┼)
-
-#### Critical ASCII Diagram Guidelines
-
-Based on extensive validation work, follow these rules:
-
-1. **Consistent Line Lengths**
-   - Every line in a complete box structure MUST have the same character count
-   - This prevents jagged right edges in monospace rendering
-   - Example: If the top border is 63 chars, ALL lines must be 63 chars
-
-2. **No Trailing Spaces**
-   - Avoid padding lines with trailing spaces to meet length requirements
-   - Instead, adjust internal spacing or box widths
-
-3. **Proper Box Sizing**
-   - Ensure inner boxes are wide enough to accommodate their content
-   - Text that's too long for its box will push right-side borders out of alignment
-   - Bad:  `│ Very long text │  │` (pushes second │ right)
-   - Good: `│    Very long text    │` (box sized for content)
-
-4. **Vertical Alignment**
-   - All vertical bars (│) at the same nesting level must align in the same column
-   - When nesting boxes, ensure consistent spacing:
-     ```
-     │  ┌─────┐    │  # 2 spaces, box, 4 spaces, │
-     │  │     │    │  # Same pattern throughout
-     │  └─────┘    │
-     ```
-
-5. **Avoid Unicode Arrows in Box Content**
-   - Use ASCII arrows (->, <-) instead of Unicode (→, ←) within diagrams
-   - Unicode arrows can confuse validators and cause extraction issues
-
-#### Common Pitfalls and Solutions
-
-**Problem**: Nested boxes with inconsistent spacing
-```
-│  │  Box  │   │   # Wrong: spacing changes
-│  │Content│    │  # Wrong: different internal spacing
-```
-
-**Solution**: Maintain consistent spacing at each nesting level
-```
-│  │  Box   │    │  # Correct: consistent spacing
-│  │ Content│    │  # Correct: same pattern
-```
-
-**Problem**: Text overflow breaking alignment
-```
-│ │ Very long description │ │  # 30 chars pushes border right
-│ │ Short │               │ │  # Inconsistent spacing
-```
-
-**Solution**: Size boxes to accommodate longest content
-```
-│ │  Very long description  │ │  # Padded evenly
-│ │         Short           │ │  # Centered/padded
-```
-
-#### Acceptable Patterns
-
-These are valid and won't trigger warnings:
-
-- **Annotations**: `│ Server │ ← Port 8080` (ASCII in annotations is OK)
-- **Tree Branches**: `└─── ┌─────┐` (separate boxes on same line)
-- **Spacing**: Vertical bars with intentional gaps for layout
-
-#### Running Validation
-
-Before committing, validate ASCII diagrams:
-
-```bash
-# Check specific file
-npm run check:ascii your-file.md
-
-# Check all markdown files
-npm run check:ascii **/*.md
-```
-
-The validator will identify:
-- Mixed character sets
-- Incomplete box structures
-- Broken connections
-- Alignment issues
-
-#### Common Mistakes to Avoid
-
-1. **Mixed Characters in Same Structure**:
-   ```
-   ❌ Wrong:           ✅ Correct:
-   +-----+ ┌─────┐    ┌─────┐ ┌─────┐
-   | Mix | │ Box │    │ Box │ │ Box │
-   +-----+ └─────┘    └─────┘ └─────┘
-   ```
-
-2. **Floating Elements**:
-   ```
-   ❌ Wrong:           ✅ Correct:
-   ┌─────┐            ┌─────┐
-   │ Box │            │ Box │
-   └─────┘            └──┬──┘
-      │ (floating)       │
-      ▼                  ▼
-   ```
-
-3. **Incomplete Boxes**:
-   ```
-   ❌ Wrong:           ✅ Correct:
-   ┌─────────         ┌─────────┐
-   │ Broken │         │Complete │
-   └─────────┘        └─────────┘
-   ```
-
-#### ASCII Diagram Tools
-
-- **Validator**: `scripts/ascii-validation/reliable-validator.js`
-- **Test Cases**: `scripts/ascii-validation/test-cases/`
-- **Visual Validator**: `scripts/ascii-validation/visual-validator.js` (for complex diagrams)
-
-The reliable validator enforces proper ASCII diagram rendering by checking:
-
-**1. Box Alignment Consistency**
-- All lines in a box structure must have the same length
-- Right edge vertical bars (│) must align perfectly
-- Detects jagged edges caused by inconsistent line lengths
-- Example: Lines that are 61 chars in a 63-char box will be flagged
-
-**2. Structural Integrity**
-- Complete box boundaries with all four corners and edges
-- No floating or disconnected vertical bars
-- Proper corner connections (e.g., ┌ must connect to ─ and │)
-- Allows valid tree structures (e.g., └───┐ branch patterns)
-
-**3. Character Encoding Consistency**
-- No mixing ASCII (+,-,|) with Unicode (┌,─,│) in same structure
-- Validates proper Unicode character sequences
-
-**4. Smart Pattern Recognition**
-- Only validates aligned box structures (skips flow diagrams)
-- Allows annotations outside boxes (e.g., │ Server │ ◄─── Port 8080)
-- Ignores complex diagrams with connections and arrows
-
-The validator has been tested to have:
-- High accuracy in detecting real rendering issues (jagged edges, broken boxes)
-- <5% false positive rate on valid diagrams
-- Fast execution (<50ms per file)
-- Correlation with visual rendering verified by ascii:capture tool
-
-Trust the validator results - it accurately identifies diagrams that will render with jagged or misaligned edges while allowing legitimate variations in diagram structure.
-
-### Visual ASCII Verification
-
-When you need to visually verify how an ASCII diagram will render (especially for complex alignment issues), use the visual capture tool:
-
-#### Visual ASCII Capture Tool
-
-Location: `/scripts/visual-ascii-capture.js`
-
-This tool provides visual verification of ASCII diagrams by:
-- Extracting ASCII diagrams from markdown files
-- Rendering them as PNG images using Playwright
-- Providing debug versions with alignment guides
-- Analyzing character counts and pixel widths
-- Generating screenshots small enough to avoid MCP token limits
-
-**Usage:**
-```bash
-node scripts/visual-ascii-capture.js <markdown-file> [output-dir]
-```
-
-**Example:**
-```bash
-node scripts/visual-ascii-capture.js Cloud-Providers.md
-# Creates:
-# - ascii-screenshots/Cloud-Providers-diagram-0.png (visual render)
-# - ascii-screenshots/Cloud-Providers-diagram-0-debug.png (with red alignment guide)
-```
-
-**Features:**
-1. **Automatic Extraction**: Finds all ASCII diagrams in markdown files
-2. **Visual Rendering**: Shows exactly how the diagram will appear
-3. **Debug Mode**: Red line on right edge shows alignment issues
-4. **Analysis Output**: Reports character lengths and pixel widths
-5. **MCP-Friendly**: Generates small PNG files that won't exceed token limits
-
-**When to Use:**
-- When ASCII validator reports issues but you need visual confirmation
-- When fixing complex alignment problems
-- When you need to see exactly how a diagram renders
-- When terminal rendering isn't showing the full picture
-
-**Output Analysis:**
-```
-Diagram Analysis:
-  Character lengths: 61-64 (variance: 3)
-  Visual widths: 513px-538px (variance: 25px)
-  Alignment issues: YES
-
-  Line-by-line analysis:
-    Line 12: 61 chars (3 short)
-    Line 13: 61 chars (3 short)
-```
-
-This tool helps avoid the MCP browser token limit issues when trying to verify ASCII diagrams on actual web pages.
+The guide covers:
+- Unicode box-drawing character usage
+- Simple ASCII arrows only (-->, <--, ^, v)
+- Validation workflows and tools
+- Common patterns and pitfalls
+- Visual verification tools
+- Integration with the documentation workflow
 
 ### Link Validation Workflow
 
@@ -717,4 +454,4 @@ Before committing documentation changes:
 - [ ] Consistent terminology throughout
 - [ ] Navigation updated in Home.md if needed
 - [ ] Related pages have bidirectional links
-- [ ] ASCII diagrams pass validation checks
+- [ ] ASCII diagrams pass validation checks (see ASCII-DIAGRAM-GUIDELINES.md)

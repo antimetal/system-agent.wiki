@@ -16,18 +16,18 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Antimetal Platform                       │
 │                         (Intake Service)                        │
-└────────────────────────────▲────────────────────────────────────┘
-                             ▲ gRPC Stream
-┌────────────────────────────┴────────────────────────────────────┐
+└────────────────────────────^────────────────────────────────────┘
+                             ^ gRPC Stream
+┌────────────────────────────|────────────────────────────────────┐
 │                         System Agent                            │
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │                    Main Controller                      │    │
 │  │  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐   │    │
 │  │  │   K8s       │  │   Intake     │  │  Performance  │   │    │
 │  │  │ Controller  │  │   Worker     │  │   Manager     │   │    │
-│  │  └──────┬──────┘  └──────▲───────┘  └───────┬───────┘   │    │
-│  │         │                ▲                  │           │    │
-│  │         ▼                                   ▼           │    │
+│  │  └──────┬──────┘  └──────^───────┘  └───────┬───────┘   │    │
+│  │         │                ^                  │           │    │
+│  │         v                                   v           │    │
 │  │  ┌──────────────────────────────────────────────────┐   │    │
 │  │  │              Resource Store (BadgerDB)           │   │    │
 │  │  │                                                  │   │    │
@@ -43,7 +43,7 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 │  └─────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────┘
                                                                     
-                             ▼                   ▼
+                             v                   v
                     ┌─────────────────┐ ┌──────────────────┐
                     │   Kubernetes    │ │  Linux Kernel    │
                     │   API Server    │ │ /proc, /sys, eBPF│
@@ -110,25 +110,25 @@ Provides cloud-specific functionality:
 ### Resource Collection Flow
 
 ```
-K8s API Server → Informers → Controller → Reconcile → Resource Store → Event
+K8s API Server --> Informers --> Controller --> Reconcile --> Resource Store --> Event
 ```
 
 ### Event Processing Flow
 
 ```
-Resource Change → Store Transaction → Event Generation → Type Filtering → Subscribers
+Resource Change --> Store Transaction --> Event Generation --> Type Filtering --> Subscribers
 ```
 
 ### Intake Upload Flow
 
 ```
-Event → Intake Worker → Batch Queue → gRPC Stream → Antimetal Platform
+Event --> Intake Worker --> Batch Queue --> gRPC Stream --> Antimetal Platform
 ```
 
 ### Performance Collection Flow
 
 ```
-Kernel (/proc, /sys) → Collector → Performance Manager → Metrics Store
+Kernel (/proc, /sys) --> Collector --> Performance Manager --> Metrics Store
 ```
 
 ## Key Design Patterns

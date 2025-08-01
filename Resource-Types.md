@@ -286,11 +286,11 @@ filters:
 
 ### Parent-Child Relationships
 
-- Deployment → ReplicaSet → Pod
-- StatefulSet → Pod
-- DaemonSet → Pod
-- Service → Endpoints
-- Node → Pod
+- Deployment --> ReplicaSet --> Pod
+- StatefulSet --> Pod
+- DaemonSet --> Pod
+- Service --> Endpoints
+- Node --> Pod
 
 ### Cross-References
 

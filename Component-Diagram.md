@@ -8,8 +8,8 @@ This page provides visual representations of the Antimetal System Agent architec
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Antimetal Platform                       │
 │                         (Intake Service)                        │
-└────────────────────────────▲────────────────────────────────────┘
-                             ▲ gRPC Stream
+└────────────────────────────^────────────────────────────────────┘
+                             ^ gRPC Stream
 ┌────────────────────────────┴────────────────────────────────────┐
 │                         System Agent                            │
 │  ┌─────────────────────────────────────────────────────────┐    │
@@ -17,9 +17,9 @@ This page provides visual representations of the Antimetal System Agent architec
 │  │  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐   │    │
 │  │  │   K8s       │  │   Intake     │  │  Performance  │   │    │
 │  │  │ Controller  │  │   Worker     │  │   Manager     │   │    │
-│  │  └──────┬──────┘  └──────▲───────┘  └───────┬───────┘   │    │
-│  │         │                ▲                  │           │    │
-│  │         ▼                                   ▼           │    │
+│  │  └──────┬──────┘  └──────^───────┘  └───────┬───────┘   │    │
+│  │         │                ^                  │           │    │
+│  │         v                                   v           │    │
 │  │  ┌──────────────────────────────────────────────────┐   │    │
 │  │  │              Resource Store (BadgerDB)           │   │    │
 │  │  │                                                  │   │    │
@@ -35,7 +35,7 @@ This page provides visual representations of the Antimetal System Agent architec
 │  └─────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────┘
                                                                     
-                             ▼                   ▼
+                             v                   v
                     ┌─────────────────┐ ┌─────────────────┐
                     │   Kubernetes    │ │  Linux Kernel   │
                     │   API Server    │ │ /proc, /sys, eBPF│
@@ -48,10 +48,10 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ```
 ┌─────────────┐    ┌──────────────┐    ┌─────────────┐    ┌──────────────┐
-│ Kubernetes  │───▶│   Informers  │───▶│ Controller  │───▶│ Resource     │
+│ Kubernetes  │-->│   Informers  │-->│ Controller  │-->│ Resource     │
 │ API Server  │    │  (Watchers)  │    │ Reconcilers │    │ Store        │
 └─────────────┘    └──────────────┘    └─────────────┘    └──────────────┘
-                   ▼                    ▼                   ▼
+                   v                    v                   v
                                                                   
                    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
                    │ Pods, Nodes │    │ Deployments │    │   Events    │
@@ -64,10 +64,10 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Linux       │───▶│ Collectors  │───▶│ Performance │───▶│ Metrics     │
+│ Linux       │-->│ Collectors  │-->│ Performance │-->│ Metrics     │
 │ Kernel      │    │ (14 types)  │    │ Manager     │    │ Store       │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-     ▼                    ▼                  ▼                  ▼
+     v                    v                  v                  v
                                                                 
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ /proc/stat  │    │ CPU, Memory │    │ Continuous  │    │ Batched     │
@@ -81,11 +81,11 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Resource    │───▶│ Event       │───▶│ Intake      │───▶│ Antimetal   │
+│ Resource    │-->│ Event       │-->│ Intake      │-->│ Antimetal   │
 │ Store       │    │ Router      │    │ Worker      │    │ Platform    │
 │ Events      │    │             │    │             │    │             │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-     ▼                    ▼                  ▼                  ▼
+     v                    v                  v                  v
                                                                 
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │ Add/Update/ │    │ Type        │    │ Batch Queue │    │ gRPC Stream │
@@ -188,25 +188,25 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ```
 ┌─────────────┐
-│    Main     │ ◄─── Orchestration & lifecycle
+│    Main     │ <-- Orchestration & lifecycle
 └─────────────┘
       
-       └─── ┌─────────────┐ ◄─── Parallel K8s reconciliation  
+       └─── ┌─────────────┐ <-- Parallel K8s reconciliation  
             │ Controller  │
             │ Workers     │
             └─────────────┘
        │
-       ├─── ┌─────────────┐ ◄─── Dedicated gRPC streaming
+       ├─── ┌─────────────┐ <-- Dedicated gRPC streaming
        │    │ Intake      │
        │    │ Worker      │
        │    └─────────────┘
        │
-       ├─── ┌─────────────┐ ◄─── Independent metric collection
+       ├─── ┌─────────────┐ <-- Independent metric collection
        │    │ Collectors  │
        │    │ (14 types)  │  
        │    └─────────────┘
        │
-       └─── ┌─────────────┐ ◄─── Fan─out event distribution
+       └─── ┌─────────────┐ <-- Fan─out event distribution
             │ Event       │
             │ Router      │
             └─────────────┘
@@ -258,8 +258,8 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 │  │  │  │  • Non-root user (65532)             │    │    │   │
 │  │  │  │  • TLS for external connections      │    │    │   │
 │  │  │  │  • Volume mounts:                    │    │    │   │
-│  │  │  │    /host/proc → /proc                │    │    │   │
-│  │  │  │    /host/sys  → /sys                 │    │    │   │
+│  │  │  │    /host/proc --> /proc                │    │    │   │
+│  │  │  │    /host/sys  --> /sys                 │    │    │   │
 │  │  │  └───────────────────────────────────────┘   │    │   │
 │  │  └─────────────────────────────────────────────┘     │   │
 │  └─────────────────────────────────────────────────────┘    │
@@ -270,7 +270,7 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ ClusterRole │───▶│ ServiceAcc  │───▶│ System      │
+│ ClusterRole │-->│ ServiceAcc  │-->│ System      │
 │ • get pods  │    │ antimetal─  │    │ Agent       │
 │ • list nodes│    │ agent       │    │ Process     │
 │ • watch svc │    │             │    │             │

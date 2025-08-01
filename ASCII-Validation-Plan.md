@@ -62,9 +62,9 @@ Create a reliable validation system that can identify ASCII diagrams that will r
 ### Phase 3: Enhance Static Validation
 
 1. **Reduce False Positives**
-   - Allow arrows (`→`, `←`, `↓`, `↑`) in diagrams
+   - Allow arrows (`-->`, `<--`, `v`, `^`) in diagrams
    - Permit annotations with proper spacing
-   - Support common patterns (e.g., `│ ← text`)
+   - Support common patterns (e.g., `│ <-- text`)
 
 2. **Add Pattern Recognition**
    - Identify diagram types (flowchart, architecture, etc.)

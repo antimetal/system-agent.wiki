@@ -107,10 +107,10 @@ performance.Register(
 
 ```
 ┌─────────────┐     ┌──────────────┐     ┌─────────────┐
-│   Manager   │────▶│  Collector   │────▶│    Store    │
+│   Manager   │────-->│  Collector   │────-->│    Store    │
 └─────────────┘     └──────────────┘     └─────────────┘
        │                    │                     │
-       ▼                    ▼                     ▼
+       v                    v                     v
    Schedule            Read Data              Aggregate
    Collection         from Source              & Buffer
 ```

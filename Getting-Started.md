@@ -471,4 +471,4 @@ To obtain Antimetal API credentials:
 
 ---
 
-*Ready to dive deeper? Check out the [Architecture Overview](Architecture-Overview) →*
+*Ready to dive deeper? Check out the [Architecture Overview](Architecture-Overview) -->*

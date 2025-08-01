@@ -67,21 +67,21 @@ The collector reads network interface information from the Linux sysfs virtual f
 The collector uses a hierarchical approach to determine interface types:
 
 1. **Kernel-Standardized Detection**:
-   - Presence of `wireless/` subdirectory → `wireless`
-   - Type file with ARPHRD constants → mapped to type
-   - Well-known names (e.g., `lo` → `loopback`)
+   - Presence of `wireless/` subdirectory --> `wireless`
+   - Type file with ARPHRD constants --> mapped to type
+   - Well-known names (e.g., `lo` --> `loopback`)
 
 2. **Heuristic Detection** (common naming conventions):
-   - `eth*` → `ethernet`
-   - `wlan*` → `wireless`
-   - `docker*`, `br-*`, `virbr*` → `bridge`
-   - `veth*` → `virtual`
-   - `tun*` → `tunnel`
-   - `tap*` → `tap`
+   - `eth*` --> `ethernet`
+   - `wlan*` --> `wireless`
+   - `docker*`, `br-*`, `virbr*` --> `bridge`
+   - `veth*` --> `virtual`
+   - `tun*` --> `tunnel`
+   - `tap*` --> `tap`
 
 3. **Fallback Logic**:
-   - Has `device/` symlink → `ethernet` (physical)
-   - Otherwise → `virtual`
+   - Has `device/` symlink --> `ethernet` (physical)
+   - Otherwise --> `virtual`
 
 ## Data Structure
 
