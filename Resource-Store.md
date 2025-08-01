@@ -19,16 +19,16 @@ Built on BadgerDB, the Resource Store provides:
 │                      Resource Store                         │
 │                                                             │
 │  ┌──────────────┐  ┌──────────────┐  ┌─────────────────┐    │
-│  │   Storage    │  │    Event     │  │   Relationship  │    │
+│  │   Storage    │  │    Event     │  │  Relationship   │    │
 │  │   Engine     │  │    Router    │  │    Manager      │    │
 │  │              │  │              │  │                 │    │
-│  │  BadgerDB    │  │  Type─based  │  │  RDF Triplets   │    │
-│  │  Key─Value   │  │  Filtering   │  │  Indexing       │    │
+│  │  BadgerDB    │  │  Type-based  │  │  RDF Triplets   │    │
+│  │  Key-Value   │  │  Filtering   │  │    Indexing     │    │
 │  └──────────────┘  └──────────────┘  └─────────────────┘    │
 │                                                             │
 │  ┌──────────────────────────────────────────────────────┐   │
-│  │                    Indices                           │   │
-│  │  Type Index │ Namespace Index │ Relationship Index  │    │
+│  │                      Indices                          │  │
+│  │  Type Index │ Namespace Index │ Relationship Index   │   │
 │  └──────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
 ```

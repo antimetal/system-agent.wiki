@@ -154,6 +154,7 @@ The following tools are configured and ready to use:
 3. **Vale** - Style guide and terminology checking
 4. **Custom Wiki Analyzer** - Structure validation and broken link detection
 5. **ASCII Diagram Checker** - Validates ASCII box-drawing diagrams (see ASCII-DIAGRAM-GUIDELINES.md)
+6. **ASCII Diagram Perfectionist Agent** - Use with Task tool for creating/fixing diagrams efficiently
 
 ### Best Practices for Tool Usage
 
@@ -367,14 +368,46 @@ When creating new documentation pages, especially those referenced by existing p
 3. **Minimal Structure**: Even WIP pages should have basic structure (Overview, sections planned)
 4. **Track in Linear/GitHub**: Create issues for documentation work to ensure completion
 
-### ASCII Diagram Arrow Standards
+### ASCII Diagram Standards
 
-**Important**: All ASCII diagrams must use simple ASCII arrows only:
-- Horizontal arrows: `-->` (right), `<--` (left)
-- Vertical arrows: `v` (down), `^` (up)
-- Never use Unicode arrows (▲▼◄►→←↑↓)
+**Important Guidelines for ASCII Diagrams**:
 
-Run `npm run check:arrows` to validate arrow usage.
+1. **Use Simple ASCII Arrows Only**:
+   - Horizontal arrows: `-->` (right), `<--` (left)
+   - Vertical arrows: `v` (down), `^` (up)
+   - Never use Unicode arrows (▲▼◄►→←↑↓)
+   - Run `npm run check:arrows` to validate arrow usage
+
+2. **Box Width Consistency**:
+   - Each individual box must have consistent line widths internally
+   - Different boxes/sections can have different widths (this is normal)
+   - The validator checks per-box consistency, not global uniformity
+
+3. **Common Alignment Issues and Solutions**:
+   - Missing spaces before closing `│` - add spaces to match box width
+   - Inconsistent internal spacing - maintain uniform gaps between components
+   - Count characters carefully when creating nested boxes
+
+4. **Standard Patterns**:
+   ```
+   ┌─────────────┐     ┌─────────────┐
+   │   Box A     │ --> │   Box B     │  # Horizontal flow
+   └─────────────┘     └─────────────┘
+
+   ┌─────────────┐
+   │   Box A     │
+   └──────┬──────┘
+          │
+          v              # Vertical flow
+   ┌──────┴──────┐
+   │   Box B     │
+   └─────────────┘
+   ```
+
+5. **Validation vs Visual Rendering**:
+   - `npm run check:ascii` catches real rendering issues
+   - Visual differences in section widths are often intentional and correct
+   - Focus on clean rendering and proper box alignment, not uniform diagram width
 
 ### Common Documentation Patterns for System Agent
 

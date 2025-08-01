@@ -8,38 +8,38 @@ This page provides visual representations of the Antimetal System Agent architec
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Antimetal Platform                       │
 │                         (Intake Service)                        │
-└────────────────────────────^────────────────────────────────────┘
-                             ^ gRPC Stream
-┌────────────────────────────┴────────────────────────────────────┐
+└────────────────────────────────^────────────────────────────────┘
+                                 │ gRPC Stream
+┌────────────────────────────────┴────────────────────────────────┐
 │                         System Agent                            │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │                    Main Controller                      │    │
-│  │  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐   │    │
-│  │  │   K8s       │  │   Intake     │  │  Performance  │   │    │
-│  │  │ Controller  │  │   Worker     │  │   Manager     │   │    │
-│  │  └──────┬──────┘  └──────^───────┘  └───────┬───────┘   │    │
-│  │         │                ^                  │           │    │
-│  │         v                                   v           │    │
-│  │  ┌──────────────────────────────────────────────────┐   │    │
-│  │  │              Resource Store (BadgerDB)           │   │    │
-│  │  │                                                  │   │    │
-│  │  │  Resources │ Relationships │ Event Router        │   │    │
-│  │  └──────────────────────────────────────────────────┘   │    │
-│  └─────────────────────────────────────────────────────────┘    │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │                    Main Controller                        │  │
+│  │  ┌─────────────┐  ┌──────────────┐  ┌────────────────┐  │  │
+│  │  │     K8s     │  │   Intake     │  │  Performance   │  │  │
+│  │  │ Controller  │  │   Worker     │  │   Manager      │  │  │
+│  │  └──────┬──────┘  └──────┬───────┘  └───────┬────────┘  │  │
+│  │         │                │                   │           │  │
+│  │         v                v                   v           │  │
+│  │  ┌───────────────────────────────────────────────────────┐  │  │
+│  │  │              Resource Store (BadgerDB)                │  │  │
+│  │  │                                                        │  │  │
+│  │  │  Resources │ Relationships │ Event Router             │  │  │
+│  │  └───────────────────────────────────────────────────────┘  │  │
+│  └──────────────────────────────────────────────────────────┘  │
 │                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │              Cloud Provider Abstraction                 │    │
-│  │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌──────────┐    │    │
-│  │  │   EKS   │  │   GKE   │  │   AKS   │  │   KIND   │    │    │
-│  │  └─────────┘  └─────────┘  └─────────┘  └──────────┘    │    │
-│  └─────────────────────────────────────────────────────────┘    │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              Cloud Provider Abstraction                  │  │
+│  │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌────────────┐  │  │
+│  │  │   EKS   │  │   GKE   │  │   AKS   │  │    KIND    │  │  │
+│  │  └─────────┘  └─────────┘  └─────────┘  └────────────┘  │  │
+│  └──────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
-                                                                    
-                             v                   v
-                    ┌─────────────────┐ ┌─────────────────┐
-                    │   Kubernetes    │ │  Linux Kernel   │
-                    │   API Server    │ │ /proc, /sys, eBPF│
-                    └─────────────────┘ └─────────────────┘
+                    │                                │
+                    v                                v
+         ┌──────────────────┐            ┌───────────────────┐
+         │   Kubernetes     │            │   Linux Kernel    │
+         │   API Server     │            │ /proc, /sys, eBPF │
+         └──────────────────┘            └───────────────────┘
 ```
 
 ## Component Interaction Flow
@@ -48,32 +48,32 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ```
 ┌─────────────┐    ┌──────────────┐    ┌─────────────┐    ┌──────────────┐
-│ Kubernetes  │-->│   Informers  │-->│ Controller  │-->│ Resource     │
-│ API Server  │    │  (Watchers)  │    │ Reconcilers │    │ Store        │
+│ Kubernetes  │───>│   Informers  │───>│ Controller  │───>│   Resource   │
+│ API Server  │    │  (Watchers)  │    │ Reconcilers │    │    Store     │
 └─────────────┘    └──────────────┘    └─────────────┘    └──────────────┘
-                   v                    v                   v
-                                                                  
-                   ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-                   │ Pods, Nodes │    │ Deployments │    │   Events    │
-                   │ Services    │    │ StatefulSets│    │ Published   │
-                   │ ConfigMaps  │    │ DaemonSets  │    │             │
-                   └─────────────┘    └─────────────┘    └─────────────┘
+       │                   │                   │                   │
+       v                   v                   v                   v
+┌─────────────┐    ┌──────────────┐    ┌─────────────┐    ┌──────────────┐
+│ Pods, Nodes │    │ Deployments  │    │   Events    │    │   Stored     │
+│  Services   │    │ StatefulSets │    │  Published  │    │   Objects    │
+│ ConfigMaps  │    │  DaemonSets  │    │             │    │              │
+└─────────────┘    └──────────────┘    └─────────────┘    └──────────────┘
 ```
 
 ### 2. Performance Metrics Collection
 
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Linux       │-->│ Collectors  │-->│ Performance │-->│ Metrics     │
-│ Kernel      │    │ (14 types)  │    │ Manager     │    │ Store       │
+│    Linux    │───>│ Collectors  │───>│ Performance │───>│   Metrics   │
+│   Kernel    │    │ (14 types)  │    │   Manager   │    │    Store    │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-     v                    v                  v                  v
-                                                                
+       │                   │                   │                   │
+       v                   v                   v                   v
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ /proc/stat  │    │ CPU, Memory │    │ Continuous  │    │ Batched     │
-│ /proc/meminfo│    │ Network,    │    │ & Point     │    │ Upload to   │
-│ /sys/block  │    │ Disk, NUMA  │    │ Collectors  │    │ Platform    │
-│ eBPF progs  │    │ Execsnoop   │    │             │    │             │
+│ /proc/stat  │    │ CPU, Memory │    │ Continuous  │    │   Batched   │
+│/proc/meminfo│    │   Network   │    │  & Point    │    │  Upload to  │
+│ /sys/block  │    │ Disk, NUMA  │    │ Collectors  │    │  Platform   │
+│ eBPF progs  │    │  Execsnoop  │    │             │    │             │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
 ```
 
@@ -81,16 +81,16 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Resource    │-->│ Event       │-->│ Intake      │-->│ Antimetal   │
-│ Store       │    │ Router      │    │ Worker      │    │ Platform    │
-│ Events      │    │             │    │             │    │             │
+│  Resource   │───>│    Event    │───>│   Intake    │───>│  Antimetal  │
+│    Store    │    │   Router    │    │   Worker    │    │  Platform   │
+│   Events    │    │             │    │             │    │             │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-     v                    v                  v                  v
-                                                                
+       │                   │                   │                   │
+       v                   v                   v                   v
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Add/Update/ │    │ Type        │    │ Batch Queue │    │ gRPC Stream │
-│ Delete      │    │ Filtering   │    │ (time/size) │    │ with        │
-│ Operations  │    │ Subscribers │    │ Retry Logic │    │ Backoff     │
+│ Add/Update/ │    │    Type     │    │ Batch Queue │    │ gRPC Stream │
+│   Delete    │    │  Filtering  │    │ (time/size) │    │    with     │
+│ Operations  │    │ Subscribers │    │ Retry Logic │    │   Backoff   │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
 ```
 
@@ -146,40 +146,40 @@ This page provides visual representations of the Antimetal System Agent architec
 #### System Metrics Collectors
 
 ```
-┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
-│ CPU         │  │ Memory      │  │ Network     │  │ Disk        │
-│ /proc/stat  │  │/proc/meminfo│  │/proc/net/dev│  │/proc/diskstats│
-└─────────────┘  └─────────────┘  └─────────────┘  └─────────────┘
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌────────────────┐
+│     CPU      │  │    Memory    │  │   Network    │  │     Disk       │
+│ /proc/stat   │  │/proc/meminfo │  │/proc/net/dev │  │/proc/diskstats │
+└──────────────┘  └──────────────┘  └──────────────┘  └────────────────┘
 
-┌─────────────┐  ┌─────────────┐  ┌─────────────┐
-│ Load        │  │ TCP         │  │ Process     │
-│/proc/loadavg│  │/proc/net/tcp│  │ /proc/[pid] │
-└─────────────┘  └─────────────┘  └─────────────┘
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│     Load     │  │     TCP      │  │   Process    │
+│/proc/loadavg │  │/proc/net/tcp │  │ /proc/[pid]  │
+└──────────────┘  └──────────────┘  └──────────────┘
 ```
 
 #### Hardware Info Collectors  
 
 ```
-┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
-│ CPU Info    │  │ Memory Info │  │ Disk Info   │  │ Network Info│
-│/proc/cpuinfo│  │/proc/meminfo│  │ /sys/block  │  │/sys/class/net│
-└─────────────┘  └─────────────┘  └─────────────┘  └─────────────┘
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌────────────────┐
+│   CPU Info   │  │ Memory Info  │  │  Disk Info   │  │ Network Info   │
+│/proc/cpuinfo │  │/proc/meminfo │  │ /sys/block   │  │/sys/class/net  │
+└──────────────┘  └──────────────┘  └──────────────┘  └────────────────┘
 
-┌─────────────┐
-│ NUMA        │
-│ /sys/devices│
-│ /system/node│
-└─────────────┘
+┌──────────────┐
+│     NUMA     │
+│ /sys/devices │
+│ /system/node │
+└──────────────┘
 ```
 
 #### Advanced Collectors
 
 ```
-┌─────────────┐  ┌─────────────┐
-│ Execsnoop   │  │ Kernel      │
-│ eBPF        │  │ /dev/kmsg   │
-│ Program     │  │             │
-└─────────────┘  └─────────────┘
+┌──────────────┐  ┌──────────────┐
+│  Execsnoop   │  │    Kernel    │
+│     eBPF     │  │  /dev/kmsg   │
+│   Program    │  │              │
+└──────────────┘  └──────────────┘
 ```
 
 ## Concurrency Model
@@ -187,29 +187,21 @@ This page provides visual representations of the Antimetal System Agent architec
 ### Goroutine Organization
 
 ```
-┌─────────────┐
-│    Main     │ <-- Orchestration & lifecycle
-└─────────────┘
-      
-       └─── ┌─────────────┐ <-- Parallel K8s reconciliation  
-            │ Controller  │
-            │ Workers     │
-            └─────────────┘
-       │
-       ├─── ┌─────────────┐ <-- Dedicated gRPC streaming
-       │    │ Intake      │
-       │    │ Worker      │
-       │    └─────────────┘
-       │
-       ├─── ┌─────────────┐ <-- Independent metric collection
-       │    │ Collectors  │
-       │    │ (14 types)  │  
-       │    └─────────────┘
-       │
-       └─── ┌─────────────┐ <-- Fan─out event distribution
-            │ Event       │
-            │ Router      │
-            └─────────────┘
+                        ┌──────────────┐
+                        │     Main     │ <── Orchestration & lifecycle
+                        └──────┬───────┘
+                               │
+            ┌──────────────────┼──────────────────┬──────────────────┐
+            │                  │                  │                  │
+            v                  v                  v                  v
+    ┌──────────────┐   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+    │  Controller  │   │    Intake    │  │  Collectors  │  │    Event     │
+    │   Workers    │   │    Worker    │  │ (14 types)   │  │    Router    │
+    └──────────────┘   └──────────────┘  └──────────────┘  └──────────────┘
+         ^                     ^                  ^                  ^
+         │                     │                  │                  │
+    Parallel K8s         Dedicated gRPC    Independent        Fan-out event
+    reconciliation         streaming      metric collection    distribution
 ```
 
 ### Communication Patterns
@@ -243,38 +235,38 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 ### Container Structure
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     Kubernetes Cluster                      │
-│                                                             │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │              antimetal-system namespace              │   │
-│  │                                                      │   │
-│  │  ┌─────────────────────────────────────────────┐     │   │
-│  │  │              system-agent pod                │    │   │
-│  │  │                                              │    │   │
-│  │  │  ┌───────────────────────────────────────┐   │    │   │
-│  │  │  │            Container                  │   │    │   │
-│  │  │  │  • Distroless base image             │    │    │   │
-│  │  │  │  • Non-root user (65532)             │    │    │   │
-│  │  │  │  • TLS for external connections      │    │    │   │
-│  │  │  │  • Volume mounts:                    │    │    │   │
-│  │  │  │    /host/proc --> /proc                │    │    │   │
-│  │  │  │    /host/sys  --> /sys                 │    │    │   │
-│  │  │  └───────────────────────────────────────┘   │    │   │
-│  │  └─────────────────────────────────────────────┘     │   │
-│  └─────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                       Kubernetes Cluster                        │
+│                                                                 │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │                antimetal-system namespace                 │  │
+│  │                                                           │  │
+│  │  ┌─────────────────────────────────────────────────────┐  │  │
+│  │  │                  system-agent pod                   │  │  │
+│  │  │                                                     │  │  │
+│  │  │  ┌─────────────────────────────────────────────┐    │  │  │
+│  │  │  │                 Container                   │    │  │  │
+│  │  │  │  • Distroless base image                   │     │  │  │
+│  │  │  │  • Non-root user (65532)                   │     │  │  │
+│  │  │  │  • TLS for external connections            │     │  │  │
+│  │  │  │  • Volume mounts:                          │     │  │  │
+│  │  │  │    /host/proc ──> /proc                    │     │  │  │
+│  │  │  │    /host/sys  ──> /sys                     │     │  │  │
+│  │  │  └─────────────────────────────────────────────┘    │  │  │
+│  │  └─────────────────────────────────────────────────────┘  │  │
+│  └───────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 ### RBAC Permissions
 
 ```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ ClusterRole │-->│ ServiceAcc  │-->│ System      │
-│ • get pods  │    │ antimetal─  │    │ Agent       │
-│ • list nodes│    │ agent       │    │ Process     │
-│ • watch svc │    │             │    │             │
-└─────────────┘    └─────────────┘    └─────────────┘
+┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+│ ClusterRole  │───>│ ServiceAccnt │───>│    System    │
+│ • get pods   │    │  antimetal-  │    │    Agent     │
+│ • list nodes │    │    agent     │    │   Process    │
+│ • watch svc  │    │              │    │              │
+└──────────────┘    └──────────────┘    └──────────────┘
 ```
 
 ## Next Steps

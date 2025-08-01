@@ -16,17 +16,17 @@ Both data types flow through the Resource Store event system before being stream
 ### 1. Kubernetes Resource Collection Flow
 
 ```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Kubernetes  │--->│  Informers  │--->│ Controller  │--->│ Resource    │
-│ API Server  │    │ (Watchers)  │    │ Reconcile   │    │ Store       │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-                                                                          
-      v                    v                  v                  v
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ REST API    │    │ Add/Update/ │    │ Normalize   │    │ Store       │
-│ HTTP/JSON   │    │ Delete      │    │ Transform   │    │ BadgerDB    │
-│ Resources   │    │ Events      │    │ Enrich      │    │ Transaction │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│ Kubernetes  │  -->  │  Informers  │  -->  │ Controller  │  -->  │  Resource   │
+│ API Server  │       │ (Watchers)  │       │  Reconcile  │       │    Store    │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+       │                     │                     │                     │
+       │                     │                     │                     │
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│  REST API   │       │ Add/Update/ │       │  Normalize  │       │    Store    │
+│  HTTP/JSON  │       │   Delete    │       │  Transform  │       │  BadgerDB   │
+│  Resources  │       │   Events    │       │   Enrich    │       │ Transaction │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
 ```
 
 **Detailed Steps:**
@@ -39,18 +39,18 @@ Both data types flow through the Resource Store event system before being stream
 ### 2. Performance Metrics Collection Flow
 
 ```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Linux       │--->│ Collectors  │--->│ Performance │--->│ Resource    │
-│ Kernel      │    │ (14 types)  │    │ Manager     │    │ Store       │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-                                                                          
-      v                    v                  v                  v
-┌──────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ /proc/stat   │    │ Parse &     │    │ Batch &     │    │ Store as    │
-│ /proc/meminfo│    │ Structure   │    │ Aggregate   │    │ Events      │
-│ /sys/block   │    │ Data        │    │ Metrics,    │    │             │
-│ eBPF progs   │    │             │    │ Transforms  │    │             │
-└──────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│    Linux    │  -->  │ Collectors  │  -->  │ Performance │  -->  │  Resource   │
+│   Kernel    │       │ (14 types)  │       │   Manager   │       │    Store    │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+       │                     │                     │                     │
+       │                     │                     │                     │
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│ /proc/stat  │       │   Parse &   │       │   Batch &   │       │  Store as   │
+│/proc/meminfo│       │  Structure  │       │  Aggregate  │       │   Events    │
+│ /sys/block  │       │    Data     │       │   Metrics   │       │             │
+│ eBPF progs  │       │             │       │ Transforms  │       │             │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
 ```
 
 **Detailed Steps:**
@@ -63,18 +63,17 @@ Both data types flow through the Resource Store event system before being stream
 ### 3. Event Processing and Routing Flow
 
 ```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Resource    │--->│ Event       │--->│ Type        │--->│ Subscriber  │
-│ Store       │    │ Generation  │    │ Filtering   │    │ Components  │
-│ Transaction │    │             │    │             │    │             │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-                                                                          
-      v                    v                  v                  v
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Add/Update/ │    │ Event with  │    │ Route to    │    │ Intake      │
-│ Delete      │    │ Resource    │    │ Interested  │    │ Worker      │
-│ Operations  │    │ Metadata    │    │ Subscribers │    │ (Primary)   │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│  Resource   │  -->  │    Event    │  -->  │    Type     │  -->  │ Subscriber  │
+│    Store    │       │ Generation  │       │  Filtering  │       │ Components  │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+       │                     │                     │                     │
+       │                     │                     │                     │
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│ Add/Update/ │       │ Event with  │       │  Route to   │       │   Intake    │
+│   Delete    │       │  Resource   │       │ Interested  │       │   Worker    │
+│ Operations  │       │  Metadata   │       │ Subscribers │       │  (Primary)  │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
 ```
 
 **Detailed Steps:**
@@ -87,17 +86,17 @@ Both data types flow through the Resource Store event system before being stream
 ### 4. Upstream Data Transmission Flow
 
 ```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Event       │--->│ Intake      │--->│ Batch       │--->│ Antimetal   │
-│ Subscribers │    │ Worker      │    │ Queue       │    │ Platform    │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-                                                                          
-      v                    v                  v                  v
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ K8s + Perf  │    │ Convert to  │    │ Size/Time   │    │ gRPC Stream │
-│ Events      │    │ Protobuf    │    │ Based       │    │ with TLS    │
-│             │    │ Messages    │    │ Batching    │    │ & Auth      │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│    Event    │  -->  │   Intake    │  -->  │    Batch    │  -->  │  Antimetal  │
+│ Subscribers │       │   Worker    │       │    Queue    │       │  Platform   │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+       │                     │                     │                     │
+       │                     │                     │                     │
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│ K8s + Perf  │       │ Convert to  │       │  Size/Time  │       │ gRPC Stream │
+│   Events    │       │  Protobuf   │       │    Based    │       │  with TLS   │
+│             │       │  Messages   │       │  Batching   │       │   & Auth    │
+└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
 ```
 
 **Detailed Steps:**
