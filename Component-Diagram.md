@@ -4,23 +4,23 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ## High-Level System Architecture
 
-```mermaid
+```mermaiddc
 graph TB
     Platform["Antimetal Platform<br/>(Intake Service)"]
-    
+
     subgraph SystemAgent["System Agent"]
         subgraph MainController["Main Controller"]
             K8sController["K8s<br/>Controller"]
             IntakeWorker["Intake<br/>Worker"]
             PerformanceManager["Performance<br/>Manager"]
         end
-        
+
         subgraph ResourceStore["Resource Store (BadgerDB)"]
             Resources["Resources"]
             Relationships["Relationships"]
             EventRouter["Event Router"]
         end
-        
+
         subgraph CloudProvider["Cloud Provider Abstraction"]
             EKS["EKS"]
             GKE["GKE"]
@@ -28,15 +28,15 @@ graph TB
             KIND["KIND"]
         end
     end
-    
+
     K8sAPI["Kubernetes<br/>API Server"]
     LinuxKernel["Linux Kernel<br/>/proc, /sys, eBPF"]
-    
-    Platform -->|gRPC Stream| IntakeWorker
+
+    IntakeWorker -->|gRPC Stream| Platform
     K8sController --> ResourceStore
-    IntakeWorker --> ResourceStore
+    ResourceStore --> IntakeWorker
     PerformanceManager --> ResourceStore
-    
+
     SystemAgent --> K8sAPI
     SystemAgent --> LinuxKernel
 ```
@@ -50,7 +50,7 @@ graph LR
     K8sAPI["Kubernetes<br/>API Server"] --> Informers["Informers<br/>(Watchers)"]
     Informers --> Controllers["Controller<br/>Reconcilers"]
     Controllers --> ResourceStore["Resource<br/>Store"]
-    
+
     K8sAPI -.-> Resources1["Pods, Nodes<br/>Services<br/>ConfigMaps"]
     Informers -.-> Resources2["Deployments<br/>StatefulSets<br/>DaemonSets"]
     Controllers -.-> Events["Events<br/>Published"]
@@ -64,7 +64,7 @@ graph LR
     LinuxKernel["Linux<br/>Kernel"] --> Collectors["Collectors<br/>(14 types)"]
     Collectors --> PerfManager["Performance<br/>Manager"]
     PerfManager --> MetricsStore["Metrics<br/>Store"]
-    
+
     LinuxKernel -.-> Sources["/proc/stat<br/>/proc/meminfo<br/>/sys/block<br/>eBPF progs"]
     Collectors -.-> Types["CPU, Memory<br/>Network<br/>Disk, NUMA<br/>Execsnoop"]
     PerfManager -.-> Collection["Continuous<br/>& Point<br/>Collectors"]
@@ -78,7 +78,7 @@ graph LR
     ResourceStore["Resource<br/>Store<br/>Events"] --> EventRouter["Event<br/>Router"]
     EventRouter --> IntakeWorker["Intake<br/>Worker"]
     IntakeWorker --> Platform["Antimetal<br/>Platform"]
-    
+
     ResourceStore -.-> Operations["Add/Update/<br/>Delete<br/>Operations"]
     EventRouter -.-> Filtering["Type<br/>Filtering<br/>Subscribers"]
     IntakeWorker -.-> Batching["Batch Queue<br/>(time/size)<br/>Retry Logic"]
@@ -91,7 +91,7 @@ graph LR
 
 #### Main Controller
 
-- **Role**: Orchestrator and lifecycle manager  
+- **Role**: Orchestrator and lifecycle manager
 - **Responsibilities**:
   - Parse configuration and CLI flags
   - Initialize all subsystems
@@ -114,7 +114,7 @@ graph LR
   - **Relationships**: RDF triplets for object relations
   - **Event Router**: Pub/sub for component communication
 
-#### Intake Worker  
+#### Intake Worker
 
 - **Role**: Data streaming to platform
 - **Protocol**: gRPC with protobuf
@@ -149,7 +149,7 @@ graph TB
     end
 ```
 
-#### Hardware Info Collectors  
+#### Hardware Info Collectors
 
 ```mermaid
 graph TB
@@ -179,12 +179,12 @@ graph TB
 ```mermaid
 graph TB
     Main["Main<br/>Orchestration & lifecycle"]
-    
+
     Main --> Controllers["Controller<br/>Workers"]
     Main --> IntakeWorker["Intake<br/>Worker"]
     Main --> Collectors["Collectors<br/>(14 types)"]
     Main --> EventRouter["Event<br/>Router"]
-    
+
     Controllers -.-> ParallelK8s["Parallel K8s<br/>reconciliation"]
     IntakeWorker -.-> DedicatedgRPC["Dedicated gRPC<br/>streaming"]
     Collectors -.-> Independent["Independent<br/>metric collection"]
@@ -195,7 +195,7 @@ graph TB
 
 - **Channels**: Primary inter-component communication
 - **Mutexes**: Minimal shared state protection
-- **Context**: Cancellation and deadline propagation  
+- **Context**: Cancellation and deadline propagation
 - **WaitGroups**: Coordinated shutdown
 
 ## Extension Points
@@ -245,7 +245,7 @@ graph LR
 ## Next Steps
 
 - [Architecture Overview](Architecture-Overview) - Detailed component descriptions
-- [Data Flow](Data-Flow) - How data moves through the system  
+- [Data Flow](Data-Flow) - How data moves through the system
 - [Performance Monitoring](Performance-Monitoring) - Collector system details
 - [Kubernetes Controller](Kubernetes-Controller) - Resource monitoring specifics
 
