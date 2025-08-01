@@ -14,23 +14,25 @@ Built on BadgerDB, the Resource Store provides:
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Resource Store                         │
-│                                                             │
-│  ┌──────────────┐  ┌──────────────┐  ┌─────────────────┐    │
-│  │   Storage    │  │    Event     │  │  Relationship   │    │
-│  │   Engine     │  │    Router    │  │    Manager      │    │
-│  │              │  │              │  │                 │    │
-│  │  BadgerDB    │  │  Type-based  │  │  RDF Triplets   │    │
-│  │  Key-Value   │  │  Filtering   │  │    Indexing     │    │
-│  └──────────────┘  └──────────────┘  └─────────────────┘    │
-│                                                             │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │                      Indices                          │  │
-│  │  Type Index │ Namespace Index │ Relationship Index   │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph ResourceStore ["Resource Store"]
+        subgraph Components ["Core Components"]
+            StorageEngine["Storage Engine<br/>BadgerDB<br/>Key-Value"]
+            EventRouter["Event Router<br/>Type-based<br/>Filtering"]
+            RelationshipManager["Relationship Manager<br/>RDF Triplets<br/>Indexing"]
+        end
+        
+        subgraph Indices ["Indices"]
+            TypeIndex["Type Index"]
+            NamespaceIndex["Namespace Index"]
+            RelationshipIndex["Relationship Index"]
+        end
+        
+        StorageEngine --- Indices
+        EventRouter --- Indices
+        RelationshipManager --- Indices
+    end
 ```
 
 ## Core Interfaces

@@ -12,52 +12,41 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 
 ## High-Level Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Antimetal Platform                       │
-│                         (Intake Service)                        │
-└───────────────────────────────┬─────────────────────────────────┘
-                                │
-                                ^ gRPC Stream
-                                │
-┌───────────────────────────────┴─────────────────────────────────┐
-│                           System Agent                          │
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │                     Main Controller                      │   │
-│  │                                                          │   │
-│  │  ┌─────────────┐  ┌──────────────┐  ┌────────────────┐ │   │
-│  │  │     K8s     │  │   Intake     │  │  Performance   │ │   │
-│  │  │ Controller  │  │   Worker     │  │    Manager     │ │   │
-│  │  └──────┬──────┘  └──────┬───────┘  └───────┬────────┘ │   │
-│  │         │                │                   │           │   │
-│  │         │                │                   │           │   │
-│  │         v                v                   v           │   │
-│  │  ┌─────────────────────────────────────────────────────┐ │   │
-│  │  │           Resource Store (BadgerDB)                 │ │   │
-│  │  │                                                     │ │   │
-│  │  │  Resources  │  Relationships  │  Event Router      │ │   │
-│  │  └─────────────────────────────────────────────────────┘ │   │
-│  │                                                          │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │             Cloud Provider Abstraction                  │   │
-│  │                                                          │   │
-│  │  ┌────────┐  ┌────────┐  ┌────────┐  ┌───────────────┐ │   │
-│  │  │  EKS   │  │  GKE   │  │  AKS   │  │     KIND      │ │   │
-│  │  └────────┘  └────────┘  └────────┘  └───────────────┘ │   │
-│  │                                                          │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-                      │                              │
-                      │                              │
-                      v                              v
-             ┌─────────────────┐           ┌──────────────────┐
-             │   Kubernetes    │           │  Linux Kernel    │
-             │   API Server    │           │ /proc, /sys, eBPF│
-             └─────────────────┘           └──────────────────┘
+```mermaid
+graph TB
+    Platform["Antimetal Platform<br/>(Intake Service)"]
+    
+    subgraph SystemAgent ["System Agent"]
+        subgraph MainController ["Main Controller"]
+            K8sController["K8s<br/>Controller"]
+            IntakeWorker["Intake<br/>Worker"]
+            PerfManager["Performance<br/>Manager"]
+            
+            subgraph ResourceStore ["Resource Store (BadgerDB)"]
+                Resources["Resources"]
+                Relationships["Relationships"]
+                EventRouter["Event Router"]
+            end
+        end
+        
+        subgraph CloudProvider ["Cloud Provider Abstraction"]
+            EKS["EKS"]
+            GKE["GKE"]
+            AKS["AKS"]
+            KIND["KIND"]
+        end
+    end
+    
+    K8sAPI["Kubernetes<br/>API Server"]
+    LinuxKernel["Linux Kernel<br/>/proc, /sys, eBPF"]
+    
+    Platform -.->|gRPC Stream| IntakeWorker
+    K8sController --> ResourceStore
+    IntakeWorker --> ResourceStore
+    PerfManager --> ResourceStore
+    
+    SystemAgent --> K8sAPI
+    SystemAgent --> LinuxKernel
 ```
 
 ## Component Overview
@@ -119,26 +108,30 @@ Provides cloud-specific functionality:
 
 ### Resource Collection Flow
 
-```
-K8s API Server --> Informers --> Controller --> Reconcile --> Resource Store --> Event
+```mermaid
+graph LR
+    K8sAPI["K8s API Server"] --> Informers --> Controller --> Reconcile --> ResourceStore["Resource Store"] --> Event
 ```
 
 ### Event Processing Flow
 
-```
-Resource Change --> Store Transaction --> Event Generation --> Type Filtering --> Subscribers
+```mermaid
+graph LR
+    ResourceChange["Resource Change"] --> StoreTransaction["Store Transaction"] --> EventGeneration["Event Generation"] --> TypeFiltering["Type Filtering"] --> Subscribers
 ```
 
 ### Intake Upload Flow
 
-```
-Event --> Intake Worker --> Batch Queue --> gRPC Stream --> Antimetal Platform
+```mermaid
+graph LR
+    Event --> IntakeWorker["Intake Worker"] --> BatchQueue["Batch Queue"] --> gRPCStream["gRPC Stream"] --> AntimetalPlatform["Antimetal Platform"]
 ```
 
 ### Performance Collection Flow
 
-```
-Kernel (/proc, /sys) --> Collector --> Performance Manager --> Metrics Store
+```mermaid
+graph LR
+    Kernel["Kernel (/proc, /sys)"] --> Collector --> PerformanceManager["Performance Manager"] --> MetricsStore["Metrics Store"]
 ```
 
 ## Key Design Patterns

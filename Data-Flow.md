@@ -15,18 +15,11 @@ Both data types flow through the Resource Store event system before being stream
 
 ### 1. Kubernetes Resource Collection Flow
 
-```
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│ Kubernetes  │  -->  │  Informers  │  -->  │ Controller  │  -->  │  Resource   │
-│ API Server  │       │ (Watchers)  │       │  Reconcile  │       │    Store    │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
-       │                     │                     │                     │
-       │                     │                     │                     │
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│  REST API   │       │ Add/Update/ │       │  Normalize  │       │    Store    │
-│  HTTP/JSON  │       │   Delete    │       │  Transform  │       │  BadgerDB   │
-│  Resources  │       │   Events    │       │   Enrich    │       │ Transaction │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+```mermaid
+flowchart LR
+    K8S["Kubernetes<br/>API Server<br/><br/>REST API<br/>HTTP/JSON<br/>Resources"] --> INF["Informers<br/>(Watchers)<br/><br/>Add/Update/<br/>Delete<br/>Events"]
+    INF --> CTRL["Controller<br/>Reconcile<br/><br/>Normalize<br/>Transform<br/>Enrich"]
+    CTRL --> STORE["Resource<br/>Store<br/><br/>Store<br/>BadgerDB<br/>Transaction"]
 ```
 
 **Detailed Steps:**
@@ -38,19 +31,11 @@ Both data types flow through the Resource Store event system before being stream
 
 ### 2. Performance Metrics Collection Flow
 
-```
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│    Linux    │  -->  │ Collectors  │  -->  │ Performance │  -->  │  Resource   │
-│   Kernel    │       │ (14 types)  │       │   Manager   │       │    Store    │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
-       │                     │                     │                     │
-       │                     │                     │                     │
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│ /proc/stat  │       │   Parse &   │       │   Batch &   │       │  Store as   │
-│/proc/meminfo│       │  Structure  │       │  Aggregate  │       │   Events    │
-│ /sys/block  │       │    Data     │       │   Metrics   │       │    (DB)     │
-│ eBPF progs  │       │    Data     │       │ Transforms  │       │             │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+```mermaid
+flowchart LR
+    KERNEL["Linux<br/>Kernel<br/><br/>/proc/stat<br/>/proc/meminfo<br/>/sys/block<br/>eBPF progs"] --> COLL["Collectors<br/>(14 types)<br/><br/>Parse &<br/>Structure<br/>Data"]
+    COLL --> PERF["Performance<br/>Manager<br/><br/>Batch &<br/>Aggregate<br/>Metrics<br/>Transforms"]
+    PERF --> STORE["Resource<br/>Store<br/><br/>Store as<br/>Events<br/>(DB)"]
 ```
 
 **Detailed Steps:**
@@ -62,18 +47,11 @@ Both data types flow through the Resource Store event system before being stream
 
 ### 3. Event Processing and Routing Flow
 
-```
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│  Resource   │  -->  │    Event    │  -->  │    Type     │  -->  │ Subscriber  │
-│    Store    │       │ Generation  │       │  Filtering  │       │ Components  │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
-       │                     │                     │                     │
-       │                     │                     │                     │
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│ Add/Update/ │       │ Event with  │       │  Route to   │       │   Intake    │
-│   Delete    │       │  Resource   │       │ Interested  │       │   Worker    │
-│ Operations  │       │  Metadata   │       │ Subscribers │       │  (Primary)  │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+```mermaid
+flowchart LR
+    STORE["Resource<br/>Store<br/><br/>Add/Update/<br/>Delete<br/>Operations"] --> EVENT["Event<br/>Generation<br/><br/>Event with<br/>Resource<br/>Metadata"]
+    EVENT --> FILTER["Type<br/>Filtering<br/><br/>Route to<br/>Interested<br/>Subscribers"]
+    FILTER --> SUB["Subscriber<br/>Components<br/><br/>Intake<br/>Worker<br/>(Primary)"]
 ```
 
 **Detailed Steps:**
@@ -85,18 +63,11 @@ Both data types flow through the Resource Store event system before being stream
 
 ### 4. Upstream Data Transmission Flow
 
-```
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│    Event    │  -->  │   Intake    │  -->  │    Batch    │  -->  │  Antimetal  │
-│ Subscribers │       │   Worker    │       │    Queue    │       │  Platform   │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
-       │                     │                     │                     │
-       │                     │                     │                     │
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│ K8s + Perf  │       │ Convert to  │       │  Size/Time  │       │ gRPC Stream │
-│   Events    │       │  Protobuf   │       │    Based    │       │  with TLS   │
-│   (Mixed)   │       │  Messages   │       │  Batching   │       │   & Auth    │
-└─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+```mermaid
+flowchart LR
+    EVENTS["Event<br/>Subscribers<br/><br/>K8s + Perf<br/>Events<br/>(Mixed)"] --> INTAKE["Intake<br/>Worker<br/><br/>Convert to<br/>Protobuf<br/>Messages"]
+    INTAKE --> BATCH["Batch<br/>Queue<br/><br/>Size/Time<br/>Based<br/>Batching"]
+    BATCH --> PLATFORM["Antimetal<br/>Platform<br/><br/>gRPC Stream<br/>with TLS<br/>& Auth"]
 ```
 
 **Detailed Steps:**

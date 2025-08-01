@@ -4,103 +4,85 @@ This page provides visual representations of the Antimetal System Agent architec
 
 ## High-Level System Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Antimetal Platform                       │
-│                         (Intake Service)                        │
-└───────────────────────────────┬─────────────────────────────────┘
-                                │
-                                ^ gRPC Stream
-                                │
-┌───────────────────────────────┴─────────────────────────────────┐
-│                           System Agent                          │
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │                     Main Controller                      │   │
-│  │                                                          │   │
-│  │  ┌─────────────┐  ┌──────────────┐  ┌────────────────┐ │   │
-│  │  │     K8s     │  │   Intake     │  │  Performance   │ │   │
-│  │  │ Controller  │  │   Worker     │  │    Manager     │ │   │
-│  │  └──────┬──────┘  └──────┬───────┘  └───────┬────────┘ │   │
-│  │         │                │                   │           │   │
-│  │         │                │                   │           │   │
-│  │         v                v                   v           │   │
-│  │  ┌─────────────────────────────────────────────────────┐ │   │
-│  │  │           Resource Store (BadgerDB)                 │ │   │
-│  │  │                                                     │ │   │
-│  │  │  Resources  │  Relationships  │  Event Router      │ │   │
-│  │  └─────────────────────────────────────────────────────┘ │   │
-│  │                                                          │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │             Cloud Provider Abstraction                  │   │
-│  │                                                          │   │
-│  │  ┌────────┐  ┌────────┐  ┌────────┐  ┌───────────────┐ │   │
-│  │  │  EKS   │  │  GKE   │  │  AKS   │  │     KIND      │ │   │
-│  │  └────────┘  └────────┘  └────────┘  └───────────────┘ │   │
-│  │                                                          │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-                    │                                │
-                    v                                v
-         ┌──────────────────┐            ┌───────────────────┐
-         │   Kubernetes     │            │   Linux Kernel    │
-         │   API Server     │            │ /proc, /sys, eBPF │
-         └──────────────────┘            └───────────────────┘
+```mermaid
+graph TB
+    Platform["Antimetal Platform<br/>(Intake Service)"]
+    
+    subgraph SystemAgent["System Agent"]
+        subgraph MainController["Main Controller"]
+            K8sController["K8s<br/>Controller"]
+            IntakeWorker["Intake<br/>Worker"]
+            PerformanceManager["Performance<br/>Manager"]
+        end
+        
+        subgraph ResourceStore["Resource Store (BadgerDB)"]
+            Resources["Resources"]
+            Relationships["Relationships"]
+            EventRouter["Event Router"]
+        end
+        
+        subgraph CloudProvider["Cloud Provider Abstraction"]
+            EKS["EKS"]
+            GKE["GKE"]
+            AKS["AKS"]
+            KIND["KIND"]
+        end
+    end
+    
+    K8sAPI["Kubernetes<br/>API Server"]
+    LinuxKernel["Linux Kernel<br/>/proc, /sys, eBPF"]
+    
+    Platform -->|gRPC Stream| IntakeWorker
+    K8sController --> ResourceStore
+    IntakeWorker --> ResourceStore
+    PerformanceManager --> ResourceStore
+    
+    SystemAgent --> K8sAPI
+    SystemAgent --> LinuxKernel
 ```
 
 ## Component Interaction Flow
 
 ### 1. Kubernetes Resource Collection
 
-```
-┌─────────────┐    ┌──────────────┐    ┌─────────────┐    ┌──────────────┐
-│ Kubernetes  │───>│   Informers  │───>│ Controller  │───>│   Resource   │
-│ API Server  │    │  (Watchers)  │    │ Reconcilers │    │    Store     │
-└─────────────┘    └──────────────┘    └─────────────┘    └──────────────┘
-       │                   │                   │                   │
-       v                   v                   v                   v
-┌─────────────┐    ┌──────────────┐    ┌─────────────┐    ┌──────────────┐
-│ Pods, Nodes │    │ Deployments  │    │   Events    │    │   Stored     │
-│  Services   │    │ StatefulSets │    │  Published  │    │   Objects    │
-│ ConfigMaps  │    │  DaemonSets  │    │             │    │              │
-└─────────────┘    └──────────────┘    └─────────────┘    └──────────────┘
+```mermaid
+graph LR
+    K8sAPI["Kubernetes<br/>API Server"] --> Informers["Informers<br/>(Watchers)"]
+    Informers --> Controllers["Controller<br/>Reconcilers"]
+    Controllers --> ResourceStore["Resource<br/>Store"]
+    
+    K8sAPI -.-> Resources1["Pods, Nodes<br/>Services<br/>ConfigMaps"]
+    Informers -.-> Resources2["Deployments<br/>StatefulSets<br/>DaemonSets"]
+    Controllers -.-> Events["Events<br/>Published"]
+    ResourceStore -.-> StoredObjects["Stored<br/>Objects"]
 ```
 
 ### 2. Performance Metrics Collection
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│    Linux    │───>│ Collectors  │───>│ Performance │───>│   Metrics   │
-│   Kernel    │    │ (14 types)  │    │   Manager   │    │    Store    │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-       │                   │                   │                   │
-       v                   v                   v                   v
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ /proc/stat  │    │ CPU, Memory │    │ Continuous  │    │   Batched   │
-│/proc/meminfo│    │   Network   │    │  & Point    │    │  Upload to  │
-│ /sys/block  │    │ Disk, NUMA  │    │ Collectors  │    │  Platform   │
-│ eBPF progs  │    │  Execsnoop  │    │             │    │             │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
+```mermaid
+graph LR
+    LinuxKernel["Linux<br/>Kernel"] --> Collectors["Collectors<br/>(14 types)"]
+    Collectors --> PerfManager["Performance<br/>Manager"]
+    PerfManager --> MetricsStore["Metrics<br/>Store"]
+    
+    LinuxKernel -.-> Sources["/proc/stat<br/>/proc/meminfo<br/>/sys/block<br/>eBPF progs"]
+    Collectors -.-> Types["CPU, Memory<br/>Network<br/>Disk, NUMA<br/>Execsnoop"]
+    PerfManager -.-> Collection["Continuous<br/>& Point<br/>Collectors"]
+    MetricsStore -.-> Upload["Batched<br/>Upload to<br/>Platform"]
 ```
 
 ### 3. Data Upload Pipeline
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│  Resource   │───>│    Event    │───>│   Intake    │───>│  Antimetal  │
-│    Store    │    │   Router    │    │   Worker    │    │  Platform   │
-│   Events    │    │             │    │             │    │             │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-       │                   │                   │                   │
-       v                   v                   v                   v
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│ Add/Update/ │    │    Type     │    │ Batch Queue │    │ gRPC Stream │
-│   Delete    │    │  Filtering  │    │ (time/size) │    │    with     │
-│ Operations  │    │ Subscribers │    │ Retry Logic │    │   Backoff   │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
+```mermaid
+graph LR
+    ResourceStore["Resource<br/>Store<br/>Events"] --> EventRouter["Event<br/>Router"]
+    EventRouter --> IntakeWorker["Intake<br/>Worker"]
+    IntakeWorker --> Platform["Antimetal<br/>Platform"]
+    
+    ResourceStore -.-> Operations["Add/Update/<br/>Delete<br/>Operations"]
+    EventRouter -.-> Filtering["Type<br/>Filtering<br/>Subscribers"]
+    IntakeWorker -.-> Batching["Batch Queue<br/>(time/size)<br/>Retry Logic"]
+    Platform -.-> Stream["gRPC Stream<br/>with<br/>Backoff"]
 ```
 
 ## Component Details
@@ -154,63 +136,59 @@ This page provides visual representations of the Antimetal System Agent architec
 
 #### System Metrics Collectors
 
-```
-┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│     CPU      │  │    Memory    │  │   Network    │  │     Disk     │
-│ /proc/stat   │  │/proc/meminfo │  │/proc/net/dev │  │/proc/diskstat│
-└──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘
-
-┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│     Load     │  │     TCP      │  │   Process    │
-│/proc/loadavg │  │/proc/net/tcp │  │ /proc/[pid]  │
-└──────────────┘  └──────────────┘  └──────────────┘
+```mermaid
+graph TB
+    subgraph "System Metrics Collectors"
+        CPU["CPU<br/>/proc/stat"]
+        Memory["Memory<br/>/proc/meminfo"]
+        Network["Network<br/>/proc/net/dev"]
+        Disk["Disk<br/>/proc/diskstat"]
+        Load["Load<br/>/proc/loadavg"]
+        TCP["TCP<br/>/proc/net/tcp"]
+        Process["Process<br/>/proc/[pid]"]
+    end
 ```
 
 #### Hardware Info Collectors  
 
-```
-┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│   CPU Info   │  │ Memory Info  │  │  Disk Info   │  │ Network Info │
-│/proc/cpuinfo │  │/proc/meminfo │  │ /sys/block   │  │/sys/class/net│
-└──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘
-
-┌──────────────┐
-│     NUMA     │
-│ /sys/devices │
-│ /system/node │
-└──────────────┘
+```mermaid
+graph TB
+    subgraph "Hardware Info Collectors"
+        CPUInfo["CPU Info<br/>/proc/cpuinfo"]
+        MemoryInfo["Memory Info<br/>/proc/meminfo"]
+        DiskInfo["Disk Info<br/>/sys/block"]
+        NetworkInfo["Network Info<br/>/sys/class/net"]
+        NUMA["NUMA<br/>/sys/devices<br/>/system/node"]
+    end
 ```
 
 #### Advanced Collectors
 
-```
-┌──────────────┐  ┌──────────────┐
-│  Execsnoop   │  │    Kernel    │
-│     eBPF     │  │  /dev/kmsg   │
-│   Program    │  │              │
-└──────────────┘  └──────────────┘
+```mermaid
+graph TB
+    subgraph "Advanced Collectors"
+        Execsnoop["Execsnoop<br/>eBPF<br/>Program"]
+        Kernel["Kernel<br/>/dev/kmsg"]
+    end
 ```
 
 ## Concurrency Model
 
 ### Goroutine Organization
 
-```
-                        ┌──────────────┐
-                        │     Main     │ <── Orchestration & lifecycle
-                        └──────┬───────┘
-                               │
-            ┌──────────────────┼──────────────────┬─────────────────┐
-            │                  │                  │                 │
-            v                  v                  v                 v
-    ┌──────────────┐   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-    │  Controller  │   │    Intake    │  │  Collectors  │  │    Event     │
-    │   Workers    │   │    Worker    │  │ (14 types)   │  │    Router    │
-    └──────────────┘   └──────────────┘  └──────────────┘  └──────────────┘
-         ^                     ^                  ^                  ^
-         │                     │                  │                  │
-    Parallel K8s         Dedicated gRPC    Independent        Fan-out event
-    reconciliation         streaming      metric collection    distribution
+```mermaid
+graph TB
+    Main["Main<br/>Orchestration & lifecycle"]
+    
+    Main --> Controllers["Controller<br/>Workers"]
+    Main --> IntakeWorker["Intake<br/>Worker"]
+    Main --> Collectors["Collectors<br/>(14 types)"]
+    Main --> EventRouter["Event<br/>Router"]
+    
+    Controllers -.-> ParallelK8s["Parallel K8s<br/>reconciliation"]
+    IntakeWorker -.-> DedicatedgRPC["Dedicated gRPC<br/>streaming"]
+    Collectors -.-> Independent["Independent<br/>metric collection"]
+    EventRouter -.-> FanOut["Fan-out event<br/>distribution"]
 ```
 
 ### Communication Patterns
@@ -243,39 +221,25 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 
 ### Container Structure
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                       Kubernetes Cluster                        │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │                antimetal-system namespace                 │  │
-│  │                                                           │  │
-│  │  ┌─────────────────────────────────────────────────────┐  │  │
-│  │  │                  system-agent pod                   │  │  │
-│  │  │                                                     │  │  │
-│  │  │  ┌─────────────────────────────────────────────┐  │  │  │ │
-│  │  │  │                 Container                   │  │  │  │ │
-│  │  │  │  • Distroless base image                    │  │  │  │ │
-│  │  │  │  • Non-root user (65532)                    │  │  │  │ │
-│  │  │  │  • TLS for external connections             │  │  │  │ │
-│  │  │  │  • Volume mounts:                           │  │  │  │ │
-│  │  │  │    /host/proc --> /proc                     │  │  │  │ │
-│  │  │  │    /host/sys  --> /sys                      │  │  │  │ │
-│  │  │  └─────────────────────────────────────────────┘  │  │  │ │
-│  │  └─────────────────────────────────────────────────────┘  │  │
-│  └───────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph KubernetesCluster["Kubernetes Cluster"]
+        subgraph AntiemetalNamespace["antimetal-system namespace"]
+            subgraph SystemAgentPod["system-agent pod"]
+                subgraph Container["Container"]
+                    Features["• Distroless base image<br/>• Non-root user (65532)<br/>• TLS for external connections<br/>• Volume mounts:<br/>  /host/proc --> /proc<br/>  /host/sys  --> /sys"]
+                end
+            end
+        end
+    end
 ```
 
 ### RBAC Permissions
 
-```
-┌──────────────┐    ┌──────────────┐    ┌──────────────┐
-│ ClusterRole  │───>│ ServiceAccnt │───>│    System    │
-│ • get pods   │    │  antimetal-  │    │    Agent     │
-│ • list nodes │    │    agent     │    │   Process    │
-│ • watch svc  │    │              │    │              │
-└──────────────┘    └──────────────┘    └──────────────┘
+```mermaid
+graph LR
+    ClusterRole["ClusterRole<br/>• get pods<br/>• list nodes<br/>• watch svc"] --> ServiceAccount["ServiceAccount<br/>antimetal-agent"]
+    ServiceAccount --> SystemAgent["System<br/>Agent<br/>Process"]
 ```
 
 ## Next Steps

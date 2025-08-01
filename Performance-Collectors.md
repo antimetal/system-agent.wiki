@@ -105,14 +105,12 @@ performance.Register(
 
 ## Data Collection Flow
 
-```
-┌─────────────┐     ┌──────────────┐     ┌─────────────┐
-│   Manager   │ --> │  Collector   │ --> │    Store    │
-└─────────────┘     └──────────────┘     └─────────────┘
-       │                    │                     │
-       v                    v                     v
-   Schedule            Read Data              Aggregate
-   Collection         from Source              & Buffer
+```mermaid
+graph LR
+    A[Manager] --> B[Collector] --> C[Store]
+    A --> D[Schedule Collection]
+    B --> E[Read Data from Source]
+    C --> F[Aggregate & Buffer]
 ```
 
 ## Configuration

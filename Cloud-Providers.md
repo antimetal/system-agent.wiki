@@ -21,24 +21,24 @@ type Provider interface {
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Provider Factory                       │
-│                                                             │
-│  ┌─────────────┐     ┌─────────────┐     ┌─────────────┐    │
-│  │    Auto     │     │  Provider   │     │  Provider   │    │
-│  │   Detect    │ --> │  Registry   │ --> │  Instance   │    │
-│  └─────────────┘     └─────────────┘     └─────────────┘    │
-│                                                             │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │              Available Providers                     │   │
-│  │                                                      │   │
-│  │  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐  │   │
-│  │  │   EKS   │  │   GKE   │  │   AKS   │  │  KIND   │  │   │
-│  │  │  (AWS)  │  │ (Google)│  │ (Azure) │  │ (Local) │  │   │
-│  │  └─────────┘  └─────────┘  └─────────┘  └─────────┘  │   │
-│  └─────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+graph TD
+    subgraph PF["Provider Factory"]
+        AD["Auto Detect"] --> PR["Provider Registry"]
+        PR --> PI["Provider Instance"]
+        
+        subgraph AP["Available Providers"]
+            EKS["EKS<br/>(AWS)"]
+            GKE["GKE<br/>(Google)"]
+            AKS["AKS<br/>(Azure)"]
+            KIND["KIND<br/>(Local)"]
+        end
+        
+        PR -.-> EKS
+        PR -.-> GKE
+        PR -.-> AKS
+        PR -.-> KIND
+    end
 ```
 
 ## Implemented Providers

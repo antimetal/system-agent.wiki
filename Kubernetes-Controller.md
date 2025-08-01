@@ -4,25 +4,19 @@ The Kubernetes Controller is the core component responsible for discovering, wat
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Kubernetes Controller                     │
-│                                                              │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐  │
-│  │   Manager    │  │ Reconcilers  │  │   Informers      │  │
-│  │              │  │              │  │                  │  │
-│  │  Runtime     │  │  Pod         │  │  Shared Cache    │  │
-│  │  Leader      │  │  Node        │  │  Event Handlers  │  │
-│  │  Metrics     │  │  Service     │  │  Indexers        │  │
-│  └──────────────┘  │  Deployment  │  └──────────────────┘  │
-│                    │  + 7 more    │                         │
-│                    └──────────────┘                         │
-└─────────────────────────────────────────────────────────────┘
-                               │
-                               v
-                    ┌──────────────────┐
-                    │  Resource Store  │
-                    └──────────────────┘
+```mermaid
+graph TD
+    subgraph KC["Kubernetes Controller"]
+        M["Manager<br/>• Runtime<br/>• Leader<br/>• Metrics"]
+        R["Reconcilers<br/>• Pod<br/>• Node<br/>• Service<br/>• Deployment<br/>• + 7 more"]
+        I["Informers<br/>• Shared Cache<br/>• Event Handlers<br/>• Indexers"]
+        
+        M -.-> R
+        M -.-> I
+        I -.-> R
+    end
+    
+    KC --> RS["Resource Store"]
 ```
 
 ## Watched Resources

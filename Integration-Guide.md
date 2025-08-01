@@ -8,20 +8,13 @@ This guide explains how to integrate the Antimetal System Agent with your infras
 
 ## Integration Architecture
 
-```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│                 │     │                  │     │                 │
-│  System Agent   │---->│  Antimetal API   │---->│  Your Systems   │
-│                 │     │                  │     │                 │
-└─────────┬───────┘     └─────────┬────────┘     └─────────┬───────┘
-          │                       │                         │
-          │                       │                         │
-          │                       v                         │
-          │              ┌──────────────────┐               │
-          │              │                  │               │
-          └─────────────>│  Metrics Export  │<──────────────┘
-                         │                  │
-                         └──────────────────┘
+```mermaid
+graph TD
+    A[System Agent] --> B[Antimetal API]
+    B --> C[Your Systems]
+    A --> D[Metrics Export]
+    B --> D
+    C --> D
 ```
 
 ## API Integration
