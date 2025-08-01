@@ -6,18 +6,18 @@ This page demonstrates the System Agent architecture using Mermaid diagrams, pro
 
 ```mermaid
 graph TB
-    subgraph "Antimetal Platform"
+    subgraph Platform[Antimetal Platform]
         IntakeService[Intake Service<br/>gRPC Service]
     end
     
-    subgraph "System Agent"
+    subgraph Agent[System Agent]
         MainController[Main Controller<br/>Go]
         K8sController[K8s Controller<br/>Controller Runtime]
         IntakeWorker[Intake Worker<br/>gRPC Client]
         PerfManager[Performance Manager<br/>Go]
         ResourceStore[(Resource Store<br/>BadgerDB)]
         
-        subgraph "Cloud Providers"
+        subgraph Providers[Cloud Providers]
             EKS[EKS Provider]
             GKE[GKE Provider]
             AKS[AKS Provider]
@@ -54,14 +54,14 @@ graph TB
 
 ```mermaid
 graph LR
-    subgraph "System Agent Components"
+    subgraph Components[System Agent Components]
         Manager[Controller Manager<br/>controller-runtime]
         Reconcilers[Reconcilers<br/>Go]
         Collectors[Metric Collectors<br/>14 types]
         EventRouter[Event Router<br/>Go Channels]
         BatchQueue[Batch Queue<br/>Go]
         
-        subgraph "Storage"
+        subgraph Storage
             Resources[(Resources<br/>BadgerDB)]
             Relationships[(Relationships<br/>BadgerDB)]
             Metrics[(Metrics Store<br/>In-memory)]
@@ -120,29 +120,29 @@ sequenceDiagram
 
 ```mermaid
 graph TB
-    subgraph "Kubernetes Cluster"
-        subgraph "antimetal-system namespace"
-            subgraph "system-agent-pod"
+    subgraph K8sCluster[Kubernetes Cluster]
+        subgraph Namespace[antimetal-system namespace]
+            subgraph Pod[system-agent-pod]
                 AgentContainer[System Agent<br/>Distroless Container<br/>User: 65532]
             end
             
-            subgraph "Volume Mounts"
+            subgraph Volumes[Volume Mounts]
                 ProcMount[/host/proc<br/>hostPath]
                 SysMount[/host/sys<br/>hostPath]
             end
             
-            subgraph "RBAC"
+            subgraph RBAC
                 ServiceAccount[ServiceAccount<br/>antimetal-agent]
                 ClusterRole[ClusterRole<br/>Read permissions]
             end
         end
         
-        subgraph "Control Plane"
+        subgraph ControlPlane[Control Plane]
             APIServer[API Server<br/>Kubernetes]
         end
     end
     
-    subgraph "Antimetal Infrastructure"
+    subgraph AntimetalInfra[Antimetal Infrastructure]
         IntakeServiceDeploy[Intake Service<br/>gRPC]
     end
     
@@ -208,25 +208,25 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    subgraph Linux["Linux Kernel"]
-        proc["/proc/*"]
-        sys["/sys/*"]
-        ebpf["eBPF Programs"]
+    subgraph Linux[Linux Kernel]
+        proc[/proc/*]
+        sys[/sys/*]
+        ebpf[eBPF Programs]
     end
     
-    subgraph Collectors["Metric Collectors"]
-        cpu["CPU Collector"]
-        mem["Memory Collector"]
-        net["Network Collector"]
-        disk["Disk Collector"]
-        numa["NUMA Collector"]
-        more["...14 types total"]
+    subgraph Collectors[Metric Collectors]
+        cpu[CPU Collector]
+        mem[Memory Collector]
+        net[Network Collector]
+        disk[Disk Collector]
+        numa[NUMA Collector]
+        more[...14 types total]
     end
     
-    subgraph Manager["Performance Manager"]
-        coord["Coordinator"]
-        batch["Batcher"]
-        transform["Transformer"]
+    subgraph Manager[Performance Manager]
+        coord[Coordinator]
+        batch[Batcher]
+        transform[Transformer]
     end
     
     proc --> cpu
@@ -245,7 +245,7 @@ flowchart LR
     
     coord --> batch
     batch --> transform
-    transform --> store[("Resource Store")]
+    transform --> store[(Resource Store)]
 ```
 
 ## Usage Guidelines
