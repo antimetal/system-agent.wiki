@@ -15,20 +15,20 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 ```mermaid
 graph TB
     Platform["Antimetal Platform<br/>(Intake Service)"]
-    
+
     subgraph SystemAgent ["System Agent"]
         subgraph MainController ["Main Controller"]
             K8sController["K8s<br/>Controller"]
             IntakeWorker["Intake<br/>Worker"]
             PerfManager["Performance<br/>Manager"]
-            
+
             subgraph ResourceStore ["Resource Store (BadgerDB)"]
                 Resources["Resources"]
                 Relationships["Relationships"]
                 EventRouter["Event Router"]
             end
         end
-        
+
         subgraph CloudProvider ["Cloud Provider Abstraction"]
             EKS["EKS"]
             GKE["GKE"]
@@ -36,15 +36,16 @@ graph TB
             KIND["KIND"]
         end
     end
-    
+
     K8sAPI["Kubernetes<br/>API Server"]
     LinuxKernel["Linux Kernel<br/>/proc, /sys, eBPF"]
-    
-    Platform -.->|gRPC Stream| IntakeWorker
+
+
+    IntakeWorker -.->|gRPC Stream| Platform
     K8sController --> ResourceStore
-    IntakeWorker --> ResourceStore
+    ResourceStore --> IntakeWorker
     PerfManager --> ResourceStore
-    
+
     SystemAgent --> K8sAPI
     SystemAgent --> LinuxKernel
 ```

@@ -131,7 +131,7 @@ graph TB
                 SysMount[/host/sys<br/>hostPath]
             end
             
-            subgraph RBAC
+            subgraph RBAC[RBAC]
                 ServiceAccount[ServiceAccount<br/>antimetal-agent]
                 ClusterRole[ClusterRole<br/>Read permissions]
             end

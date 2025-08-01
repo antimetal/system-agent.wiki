@@ -42,42 +42,61 @@ function extractMermaidDiagrams(content, filePath) {
 // Validate a single Mermaid diagram
 async function validateDiagram(diagram) {
   const tempFile = path.join(__dirname, `temp_mermaid_${Date.now()}_${Math.random()}.mmd`);
+  const tempOutput = path.join(__dirname, `temp_output_${Date.now()}_${Math.random()}.svg`);
   
   try {
     // Write diagram to temp file
     await fs.writeFile(tempFile, diagram.content, 'utf8');
     
     // Try to parse with mmdc (mermaid-cli)
-    const { stdout, stderr } = await execAsync(`npx mmdc -i ${tempFile} -o /dev/null -t dark -b transparent`, {
+    const { stdout, stderr } = await execAsync(`npx mmdc -i ${tempFile} -o ${tempOutput} -q`, {
       timeout: 10000
     });
     
-    // Clean up temp file
+    // Clean up temp files
     await fs.unlink(tempFile).catch(() => {});
+    await fs.unlink(tempOutput).catch(() => {});
+    
+    // Check if stderr contains warnings or errors
+    if (stderr && (stderr.includes('Error') || stderr.includes('error'))) {
+      return {
+        valid: false,
+        error: stderr.trim()
+      };
+    }
     
     return {
       valid: true,
       error: null
     };
   } catch (error) {
-    // Clean up temp file
+    // Clean up temp files
     await fs.unlink(tempFile).catch(() => {});
+    await fs.unlink(tempOutput).catch(() => {});
     
     // Extract meaningful error message
-    let errorMessage = error.stderr || error.message || 'Unknown error';
+    let errorMessage = error.stderr || error.stdout || error.message || 'Unknown error';
     
     // Clean up common error patterns
-    if (errorMessage.includes('Parse error')) {
-      const parseErrorMatch = errorMessage.match(/Parse error on line \d+:([\s\S]*?)(?:at|$)/);
+    if (errorMessage.includes('Error: ')) {
+      const errorMatch = errorMessage.match(/Error: ([^\n]+)/);
+      if (errorMatch) {
+        errorMessage = errorMatch[1].trim();
+      }
+    } else if (errorMessage.includes('Parse error')) {
+      const parseErrorMatch = errorMessage.match(/Parse error on line \d+:([^\n]+)/);
       if (parseErrorMatch) {
         errorMessage = `Parse error: ${parseErrorMatch[1].trim()}`;
       }
     } else if (errorMessage.includes('Syntax error')) {
-      const syntaxMatch = errorMessage.match(/Syntax error in graph[\s\S]*?:([\s\S]*?)(?:at|$)/);
+      const syntaxMatch = errorMessage.match(/Syntax error in graph[^\n]*:([^\n]+)/);
       if (syntaxMatch) {
         errorMessage = `Syntax error: ${syntaxMatch[1].trim()}`;
       }
     }
+    
+    // Remove ANSI color codes
+    errorMessage = errorMessage.replace(/\x1b\[[0-9;]*m/g, '');
     
     return {
       valid: false,
