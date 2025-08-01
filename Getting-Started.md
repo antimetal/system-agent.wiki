@@ -70,17 +70,39 @@ docker push your-registry/antimetal-agent:latest
 # Set your API key
 export ANTIMETAL_API_KEY="YOUR_API_KEY"
 
+# Create namespace
+kubectl create namespace antimetal-system
+
 # Create cluster configuration (required)
+# Note: The agent may look for this in different namespaces
 kubectl create configmap cluster-info \
   --from-literal=cluster-name="my-cluster" \
   --from-literal=region="us-west-2" \
-  -n antimetal-system --dry-run=client -o yaml | kubectl apply -f -
+  -n antimetal-system
 
-# Deploy using Kustomize
-make deploy IMG=your-registry/antimetal-agent:latest
+# If the agent fails with "cluster-info configmap not found", also create in default namespace:
+kubectl create configmap cluster-info \
+  --from-literal=cluster-name="my-cluster" \
+  --from-literal=region="us-west-2" \
+  -n default
+
+# Deploy using Kustomize (if make deploy fails due to binary architecture mismatch)
+kustomize build config/default | kubectl apply -f -
+
+# Update the deployment with your image and settings
+kubectl set image deployment/agent agent=your-registry/antimetal-agent:latest -n antimetal-system
+
+# For local testing, set image pull policy to IfNotPresent
+kubectl patch deployment agent -n antimetal-system --type=json -p='[{"op": "replace", "path": "/spec/template/spec/containers/0/imagePullPolicy", "value": "IfNotPresent"}]'
+
+# Add required configuration
+kubectl patch deployment agent -n antimetal-system --type=json -p='[
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-api-key='$ANTIMETAL_API_KEY'"},
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--intake-address=intake.antimetal.com:443"}
+]'
 ```
 
-> **Note**: The agent requires cluster configuration to start properly. Without it, the pod will crash with "cluster-info configmap not found" error.
+> **Note**: The agent requires cluster configuration to start properly. The exact namespace where the configmap should be created may vary - check the agent logs if it fails to find the configmap.
 
 ### 3. Verify Installation
 
@@ -360,13 +382,27 @@ kind load docker-image your-image:tag
 ```
 Error: configmaps "cluster-info" not found
 ```
-**Solution**: Create the required cluster configuration:
+**Solution**: The agent looks for cluster configuration in a configmap. The namespace where it looks may vary:
 ```bash
+# First, ensure the namespace exists
 kubectl create ns antimetal-system
+
+# Create in antimetal-system namespace
 kubectl create configmap cluster-info \
   --from-literal=cluster-name="my-cluster" \
   --from-literal=region="us-west-2" \
   -n antimetal-system
+
+# If still failing, also create in default namespace
+kubectl create configmap cluster-info \
+  --from-literal=cluster-name="my-cluster" \
+  --from-literal=region="us-west-2" \
+  -n default
+
+# Alternative: Pass cluster name directly as argument
+kubectl patch deployment agent -n antimetal-system --type=json -p='[
+  {"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubernetes-provider-eks-cluster-name=my-cluster"}
+]'
 ```
 
 #### 3. Missing Dependencies
@@ -423,6 +459,8 @@ To obtain Antimetal API credentials:
 1. Contact support@antimetal.com
 2. Provide your organization details and use case
 3. You'll receive your API key and endpoint configuration
+
+**Note**: The agent requires a valid API key to connect to the intake service. Without it, the agent may fail to start or will be unable to send data.
 
 ## Getting Help
 
