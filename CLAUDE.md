@@ -343,6 +343,36 @@ write-good.TooWordy = NO
 
 This systematic approach ensures documentation quality while maintaining development velocity.
 
+### ASCII Diagram Validation Workflow
+
+When creating or editing ASCII diagrams:
+
+1. **Before Creating**:
+   - Plan the box sizes based on content length
+   - Use consistent spacing patterns for nesting
+   - Choose a standard width (e.g., 63 chars) for outer boxes
+
+2. **During Creation**:
+   - Count characters regularly to ensure consistency
+   - Test with `npm run check:ascii filename.md` frequently
+   - Avoid mixing character sets (Unicode vs ASCII)
+
+3. **Debugging Alignment Issues**:
+   ```bash
+   # Run validator to find issues
+   npm run check:ascii Component-Diagram.md
+   
+   # Common fixes:
+   # - Line too long: Remove spaces between elements
+   # - Line too short: Add spaces between elements (not at end)
+   # - Jagged edges: Ensure ALL lines match expected width
+   ```
+
+4. **Visual Verification**:
+   - The validator catches alignment issues that cause jagged edges
+   - Always verify the diagram looks correct in the rendered view
+   - Use monospace font preview to check vertical alignment
+
 ## Additional Documentation Best Practices
 
 ### Creating New Documentation Pages
@@ -456,12 +486,69 @@ When creating ASCII diagrams in documentation, follow these strict guidelines to
 
 #### Validation Rules
 
-The ASCII validator (`scripts/ascii-validation/reliable-validator.js`) checks for:
+The ASCII validator (`scripts/ascii-validation/corrected-validator.js`) checks for:
 
-1. **Character Consistency**: No mixing ASCII (`+`, `-`, `|`) with Unicode
-2. **Structural Integrity**: All boxes properly closed
-3. **Proper Alignment**: Elements align in monospace grid
-4. **Valid Connections**: Vertical bars connect to appropriate elements
+1. **Line Length Consistency**: All lines in a box diagram must have the same width
+2. **Box Alignment**: Prevents jagged edges by ensuring consistent character counts
+3. **Character Set**: Detects Unicode box-drawing characters (┌┐└┘│─├┤┬┴┼)
+
+#### Critical ASCII Diagram Guidelines
+
+Based on extensive validation work, follow these rules:
+
+1. **Consistent Line Lengths**
+   - Every line in a complete box structure MUST have the same character count
+   - This prevents jagged right edges in monospace rendering
+   - Example: If the top border is 63 chars, ALL lines must be 63 chars
+
+2. **No Trailing Spaces**
+   - Avoid padding lines with trailing spaces to meet length requirements
+   - Instead, adjust internal spacing or box widths
+
+3. **Proper Box Sizing**
+   - Ensure inner boxes are wide enough to accommodate their content
+   - Text that's too long for its box will push right-side borders out of alignment
+   - Bad:  `│ Very long text │  │` (pushes second │ right)
+   - Good: `│    Very long text    │` (box sized for content)
+
+4. **Vertical Alignment**
+   - All vertical bars (│) at the same nesting level must align in the same column
+   - When nesting boxes, ensure consistent spacing:
+     ```
+     │  ┌─────┐    │  # 2 spaces, box, 4 spaces, │
+     │  │     │    │  # Same pattern throughout
+     │  └─────┘    │
+     ```
+
+5. **Avoid Unicode Arrows in Box Content**
+   - Use ASCII arrows (->, <-) instead of Unicode (→, ←) within diagrams
+   - Unicode arrows can confuse validators and cause extraction issues
+
+#### Common Pitfalls and Solutions
+
+**Problem**: Nested boxes with inconsistent spacing
+```
+│  │  Box  │   │   # Wrong: spacing changes
+│  │Content│    │  # Wrong: different internal spacing
+```
+
+**Solution**: Maintain consistent spacing at each nesting level
+```
+│  │  Box   │    │  # Correct: consistent spacing
+│  │ Content│    │  # Correct: same pattern
+```
+
+**Problem**: Text overflow breaking alignment
+```
+│ │ Very long description │ │  # 30 chars pushes border right
+│ │ Short │               │ │  # Inconsistent spacing
+```
+
+**Solution**: Size boxes to accommodate longest content
+```
+│ │  Very long description  │ │  # Padded evenly
+│ │         Short           │ │  # Centered/padded
+```
 
 #### Acceptable Patterns
 
