@@ -254,12 +254,12 @@ func (p *CustomProvider) Region(ctx context.Context) (string, error) { ... }
 │  │  │                                             │    │    │
 │  │  │  ┌─────────────────────────────────────┐    │    │    │
 │  │  │  │         Container                   │    │    │    │
-│  │  │  │  • Distroless base image           │    │    │    │
-│  │  │  │  • Non─root user (65532)           │    │    │    │
-│  │  │  │  • TLS for external connections    │    │    │    │
-│  │  │  │  • Volume mounts:                  │    │    │    │
-│  │  │  │    /host/proc → /proc              │    │    │    │
-│  │  │  │    /host/sys  → /sys               │    │    │    │
+│  │  │  │  • Distroless base image           │    │    │    │ 
+│  │  │  │  • Non─root user (65532)           │    │    │    │ 
+│  │  │  │  • TLS for external connections    │    │    │    │ 
+│  │  │  │  • Volume mounts:                  │    │    │    │ 
+│  │  │  │    /host/proc → /proc              │    │    │    │ 
+│  │  │  │    /host/sys  → /sys               │    │    │    │ 
 │  │  │  └─────────────────────────────────────┘    │    │    │
 │  │  └─────────────────────────────────────────────┘    │    │
 │  └─────────────────────────────────────────────────────┘    │
