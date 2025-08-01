@@ -41,10 +41,26 @@ helm install antimetal-agent antimetal/system-agent \
 git clone https://github.com/antimetal/system-agent.git
 cd system-agent
 
-# Build the container image
-make docker-build IMG=your-registry/antimetal-agent:latest
+# Generate required code (eBPF types, protobuf, etc.)
+make generate
 
-# Push to your registry (if using remote cluster)
+# Build the static binary (required for distroless images)
+CGO_ENABLED=0 go build -o agent ./cmd/main.go
+
+# Prepare for Docker build
+mkdir -p linux/$(go env GOARCH)
+cp agent linux/$(go env GOARCH)/agent
+
+# Build the container image
+docker build -t your-registry/antimetal-agent:latest .
+
+# For local K3s/Kind clusters, import the image
+# K3s:
+docker save your-registry/antimetal-agent:latest | sudo k3s ctr images import -
+# Kind:
+kind load docker-image your-registry/antimetal-agent:latest
+
+# For remote clusters, push to registry
 docker push your-registry/antimetal-agent:latest
 ```
 
@@ -54,9 +70,17 @@ docker push your-registry/antimetal-agent:latest
 # Set your API key
 export ANTIMETAL_API_KEY="YOUR_API_KEY"
 
+# Create cluster configuration (required)
+kubectl create configmap cluster-info \
+  --from-literal=cluster-name="my-cluster" \
+  --from-literal=region="us-west-2" \
+  -n antimetal-system --dry-run=client -o yaml | kubectl apply -f -
+
 # Deploy using Kustomize
 make deploy IMG=your-registry/antimetal-agent:latest
 ```
+
+> **Note**: The agent requires cluster configuration to start properly. Without it, the pod will crash with "cluster-info configmap not found" error.
 
 ### 3. Verify Installation
 
@@ -298,6 +322,100 @@ intake:
 - [Configuration Guide](Configuration-Guide) - Detailed configuration options
 - [Custom Collectors](Custom-Collectors) - Build your own metrics collectors
 - [API Reference](API-Reference) - Complete API documentation
+
+## Troubleshooting
+
+### Common Issues
+
+#### 1. Build Errors
+
+**eBPF compilation errors**
+```
+undefined: ExecsnoopEvent
+```
+**Solution**: Run `make generate` before building to generate eBPF types.
+
+**Binary not found in container**
+```
+exec /agent: no such file or directory
+```
+**Solution**: Ensure you're building a static binary with `CGO_ENABLED=0`.
+
+#### 2. Deployment Issues
+
+**ImagePullBackOff in K3s/Kind**
+```
+Warning  Failed     22s   kubelet  Error: ImagePullBackOff
+```
+**Solution**: Import the image into your local cluster:
+```bash
+# K3s
+docker save your-image:tag | sudo k3s ctr images import -
+
+# Kind
+kind load docker-image your-image:tag
+```
+
+**Pod CrashLoopBackOff**
+```
+Error: configmaps "cluster-info" not found
+```
+**Solution**: Create the required cluster configuration:
+```bash
+kubectl create ns antimetal-system
+kubectl create configmap cluster-info \
+  --from-literal=cluster-name="my-cluster" \
+  --from-literal=region="us-west-2" \
+  -n antimetal-system
+```
+
+#### 3. Missing Dependencies
+
+**bpftool not found**
+```
+Error: bpftool is required to generate vmlinux.h
+```
+**Solution**: Install kernel development tools:
+```bash
+# Ubuntu/Debian
+sudo apt-get install linux-tools-common linux-tools-generic
+
+# Or skip eBPF features
+make build NO_EBPF=1
+```
+
+### Build Requirements
+
+For full functionality including eBPF collectors:
+- Go 1.21+ (1.22+ recommended)
+- Docker or Podman
+- make, gcc, git
+- Linux kernel headers
+- bpftool (for eBPF)
+
+For basic functionality:
+- Go 1.21+
+- Docker
+- make
+
+### Verifying Your Setup
+
+1. **Check the agent is running**:
+```bash
+kubectl get pods -n antimetal-system
+kubectl logs -n antimetal-system -l app=antimetal-agent
+```
+
+2. **Check metrics endpoint**:
+```bash
+kubectl port-forward -n antimetal-system svc/metrics-service 8443:8443
+curl -k https://localhost:8443/metrics
+```
+
+3. **Verify cloud provider detection**:
+```bash
+kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i "provider"
+```
 
 ## Getting Access
 
