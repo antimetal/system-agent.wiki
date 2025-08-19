@@ -46,6 +46,12 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Network Info Collector](Network-Info-Collector) - Network interface hardware
 - [NUMA Collector](NUMA-Collector) - NUMA topology and statistics
 
+#### Container Metrics
+
+- [Cgroup Collectors](Cgroup/Overview) - Container-level resource monitoring
+  - [CPU Collector](Cgroup/CPU-Collector) - Container CPU metrics
+  - [Memory Collector](Cgroup/Memory-Collector) - Container memory metrics
+
 #### eBPF Collectors
 
 - [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
