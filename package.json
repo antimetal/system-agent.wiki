@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "description": "Documentation maintenance tools for Antimetal System Agent wiki",
   "scripts": {
-    "lint:markdown": "markdownlint '**/*.md' --config .markdownlint.json",
-    "lint:markdown:fix": "markdownlint '**/*.md' --config .markdownlint.json --fix",
-    "check:links": "find . -name '*.md' -not -path './.github/*' -exec markdown-link-check {} \\;",
+    "setup": "npm install && ./scripts/install-vale-styles.sh",
+    "lint:markdown": "markdownlint '**/*.md' --config .markdownlint.json --ignore-path .markdownlintignore",
+    "lint:markdown:fix": "markdownlint '**/*.md' --config .markdownlint.json --fix --ignore-path .markdownlintignore",
+    "check:links": "find . -name '*.md' -not -path './.github/*' -not -path './node_modules/*' -exec markdown-link-check {} \\;",
     "check:links:single": "markdown-link-check",
     "check:style": "vale --config .vale.ini *.md",
     "check:mermaid": "node scripts/validate-mermaid.js",

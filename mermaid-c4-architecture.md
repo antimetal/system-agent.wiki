@@ -169,6 +169,7 @@ graph TB
 ## Comparison with ASCII Diagrams
 
 ### ASCII Diagram (Original)
+
 - ✅ Works in any text editor/viewer
 - ✅ No special rendering required
 - ❌ Time-consuming to create and modify
@@ -176,6 +177,7 @@ graph TB
 - ❌ Limited visual capabilities
 
 ### Mermaid Diagram
+
 - ✅ Quick to create and modify
 - ✅ Automatic layout and alignment
 - ✅ Rich visual capabilities

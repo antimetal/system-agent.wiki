@@ -132,46 +132,6 @@ graph LR
 - **Interface**: Name(), ClusterName(), Region()
 - **Implementations**: EKS (full), KIND (local), GKE/AKS (planned)
 
-### Performance Collectors
-
-#### System Metrics Collectors
-
-```mermaid
-graph TB
-    subgraph "System Metrics Collectors"
-        CPU["CPU<br/>/proc/stat"]
-        Memory["Memory<br/>/proc/meminfo"]
-        Network["Network<br/>/proc/net/dev"]
-        Disk["Disk<br/>/proc/diskstat"]
-        Load["Load<br/>/proc/loadavg"]
-        TCP["TCP<br/>/proc/net/tcp"]
-        Process["Process<br/>/proc/[pid]"]
-    end
-```
-
-#### Hardware Info Collectors
-
-```mermaid
-graph TB
-    subgraph "Hardware Info Collectors"
-        CPUInfo["CPU Info<br/>/proc/cpuinfo"]
-        MemoryInfo["Memory Info<br/>/proc/meminfo"]
-        DiskInfo["Disk Info<br/>/sys/block"]
-        NetworkInfo["Network Info<br/>/sys/class/net"]
-        NUMA["NUMA<br/>/sys/devices<br/>/system/node"]
-    end
-```
-
-#### Advanced Collectors
-
-```mermaid
-graph TB
-    subgraph "Advanced Collectors"
-        Execsnoop["Execsnoop<br/>eBPF<br/>Program"]
-        Kernel["Kernel<br/>/dev/kmsg"]
-    end
-```
-
 ## Concurrency Model
 
 ### Goroutine Organization

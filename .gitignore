@@ -22,4 +22,5 @@ Thumbs.db
 
 # Temporary files
 *.tmp
-*.temp
+*.temp.vale/styles/Microsoft/
+.vale/styles/write-good/

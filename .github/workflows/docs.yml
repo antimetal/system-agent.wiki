@@ -22,11 +22,10 @@ jobs:
           cache: 'npm'
           
       - name: Install dependencies
-        run: |
-          npm install -g markdownlint-cli
+        run: npm ci
           
       - name: Run markdownlint
-        run: markdownlint "**/*.md" --config .markdownlint.json
+        run: npm run lint:markdown
 
   link-check:
     name: Link Validation
@@ -40,15 +39,11 @@ jobs:
         with:
           node-version: '18'
           
-      - name: Install markdown-link-check
-        run: npm install -g markdown-link-check
+      - name: Install dependencies
+        run: npm ci
         
       - name: Check links in markdown files
-        run: |
-          for file in $(find . -name "*.md" -not -path "./.github/*"); do
-            echo "Checking $file"
-            markdown-link-check "$file" --config .markdown-link-check.json
-          done
+        run: npm run check:links
 
   vale-check:
     name: Vale Style Guide
@@ -73,73 +68,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         
-      - name: Setup Python
-        uses: actions/setup-python@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          python-version: '3.11'
+          node-version: '18'
+          cache: 'npm'
           
-      - name: Install analysis tools
-        run: |
-          pip install requests beautifulsoup4 pyyaml
+      - name: Install dependencies
+        run: npm ci
           
       - name: Analyze wiki structure
-        run: |
-          python3 -c "
-          import os
-          import re
-          from collections import defaultdict
+        run: npm run analyze:structure
+
+  mermaid-validation:
+    name: Mermaid Diagram Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
           
-          def find_broken_links():
-              files = [f for f in os.listdir('.') if f.endswith('.md')]
-              all_links = defaultdict(list)
-              existing_files = set(f[:-3] for f in files)  # Remove .md extension
-              
-              for file in files:
-                  with open(file, 'r', encoding='utf-8') as f:
-                      content = f.read()
-                      # Find internal wiki links
-                      links = re.findall(r'\[([^\]]+)\]\(([^)]+)\)', content)
-                      for link_text, link_target in links:
-                          if not link_target.startswith('http') and not link_target.startswith('#'):
-                              all_links[link_target].append(f'{file}:{link_text}')
-              
-              broken_links = []
-              for target, sources in all_links.items():
-                  if target not in existing_files:
-                      broken_links.extend([(target, source) for source in sources])
-              
-              if broken_links:
-                  print('🔍 Wiki Analysis Results')
-                  print('=' * 50)
-                  print(f'📁 Total files: {len(files)}')
-                  print(f'🔗 Total internal links: {sum(len(sources) for sources in all_links.values())}')
-                  print(f'❌ Broken links: {len(broken_links)}')
-                  print()
-                  
-                  print('Broken Links:')
-                  for target, source in broken_links:
-                      print(f'  ❌ {target} <- referenced in {source}')
-                  
-                  # Group by target for summary
-                  by_target = defaultdict(list)
-                  for target, source in broken_links:
-                      by_target[target].append(source)
-                  
-                  print()
-                  print('Missing Files Summary:')
-                  for target, sources in by_target.items():
-                      print(f'  📄 {target}.md (referenced {len(sources)} times)')
-              else:
-                  print('✅ No broken internal links found!')
+      - name: Install dependencies
+        run: npm ci
           
-          find_broken_links()
-          "
+      - name: Validate Mermaid diagrams
+        run: npm run check:mermaid
 
   documentation-report:
     name: Generate Documentation Report
     runs-on: ubuntu-latest
     if: always()
-    needs: [markdown-lint, link-check, vale-check, wiki-analysis]
+    needs: [markdown-lint, link-check, vale-check, wiki-analysis, mermaid-validation]
     steps:
       - name: Checkout
         uses: actions/checkout@v4

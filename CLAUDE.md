@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a **documentation wiki repository** for the Antimetal System Agent, a Kubernetes controller that monitors infrastructure and streams data to the Antimetal platform. The repository contains comprehensive documentation in Markdown format covering architecture, deployment, API reference, and development guides.
+This is a **documentation wiki repository** for the Antimetal System Agent, a Kubernetes controller that monitors
+infrastructure and streams data to the Antimetal platform. The repository contains comprehensive documentation in
+Markdown format covering architecture, deployment, API reference, and development guides.
 
 **Project**: https://github.com/antimetal/system-agent  
 **Wiki**: https://github.com/antimetal/system-agent/wiki
@@ -126,7 +128,7 @@ type Collector interface {
 
 ### Data Flow
 
-```
+```text
 Kubernetes API --> Controller --> Resource Store --> Intake Worker --> gRPC --> Platform
 Linux Kernel --> Collectors --> Performance Manager --> Metrics Store
 ```
@@ -139,11 +141,13 @@ Linux Kernel --> Collectors --> Performance Manager --> Metrics Store
 - **Navigation**: Maintain logical flow between related topics
 - **Updates**: Timestamp significant changes and maintain version references
 
-When updating documentation, ensure consistency with the established patterns and maintain the comprehensive cross-reference structure that makes this wiki navigable and useful for developers and operators.
+When updating documentation, ensure consistency with the established patterns and maintain the comprehensive
+cross-reference structure that makes this wiki navigable and useful for developers and operators.
 
 ## Documentation Maintenance Tools
 
-This repository includes automated tools for maintaining documentation quality. Use these tools to ensure consistency and catch issues early.
+This repository includes automated tools for maintaining documentation quality. Use these tools to ensure
+consistency and catch issues early.
 
 ### Available Tools
 
@@ -151,8 +155,26 @@ The following tools are configured and ready to use:
 
 1. **markdown-link-check** - Validates internal and external links
 2. **markdownlint** - Enforces consistent formatting
-3. **Vale** - Style guide and terminology checking
-4. **Custom Wiki Analyzer** - Structure validation and broken link detection
+3. **Vale** - Style guide and terminology checking (requires initial setup)
+4. **Custom Wiki Analyzer** - Structure validation and broken link detection (see details below)
+
+### Wiki Analyzer Tool
+
+The custom wiki analyzer (`scripts/analyze-wiki.js`) provides comprehensive wiki health analysis:
+
+**Features:**
+
+- Detects broken internal links (missing target pages)
+- Identifies orphaned pages (not linked from anywhere)
+- Provides backlink analysis
+- Generates actionable recommendations
+
+**Output includes:**
+
+- Total file count and link statistics
+- List of broken links with source locations
+- Orphaned files that need linking
+- Specific recommendations for improvements
 
 ### Best Practices for Tool Usage
 
@@ -174,6 +196,10 @@ npm run lint:markdown:fix
 
 # Check links after adding new ones
 npm run check:links
+
+# Validate Mermaid diagrams after adding/modifying
+npm run check:mermaid  # All diagrams
+npm run check:mermaid:single filename.md  # Single file
 ```
 
 #### Before Committing
@@ -235,8 +261,8 @@ npm run lint:markdown:fix  # Auto-fix formatting
 - **Format**: Use actual page names, like `[CPU Collector](CPU-Collector)` without .md extension
 - **Rationale**: GitHub Wiki requires this format for proper navigation
 - **Common Mistakes**:
-  - Wrong: `[Link](./CPU-Collector.md)` - Don't use file paths
-  - Wrong: `[Link](CPU-Collector.md)` - Don't include .md extension
+  - Wrong: `[Link](./CPU-Collector.md)` - Don't use file paths  
+  - Wrong: `[Link](CPU-Collector.md)` - Don't include .md extension  
   - Right: `[Link](CPU-Collector)` - Just the page name
 
 #### 8. **Handle Tool Conflicts Gracefully**
@@ -244,6 +270,16 @@ npm run lint:markdown:fix  # Auto-fix formatting
 - **Rule**: If tools conflict (e.g., line length vs readability), document exceptions
 - **Process**: Add exceptions to configuration files rather than ignoring tools
 - **Documentation**: Comment exceptions in config files with rationale
+
+#### 9. **Validate Mermaid Diagrams**
+
+- **Rule**: All Mermaid diagrams must be valid and render correctly
+- **Tool**: Use `npm run check:mermaid` to validate syntax
+- **Common Issues**:
+  - Missing quotes around node labels with special characters
+  - Incorrect arrow syntax (use --> not ->)
+  - Unbalanced brackets or parentheses
+- **Testing**: Preview diagrams locally before committing
 
 ### Workflow Integration
 
@@ -280,16 +316,62 @@ npm run lint:markdown:fix            # Auto-fix what you can
 
 ### Troubleshooting Common Issues
 
-#### False Positive Links
+#### Vale Setup
+
+Vale requires both the Vale CLI and style guides to be installed:
 
 ```bash
-# Add patterns to .markdown-link-check.json
+# Install Vale CLI (choose one method):
+# macOS with Homebrew:
+brew install vale
+
+# Or download from: https://github.com/errata-ai/vale/releases
+
+# Install style guides (automated):
+./scripts/install-vale-styles.sh
+
+# Or manually install Vale styles:
+vale sync  # If Vale supports it
+# OR
+cd .vale/styles
+git clone https://github.com/errata-ai/Microsoft.git
+git clone https://github.com/errata-ai/write-good.git
+```
+
+**Note**: Vale is optional for local development but used in CI/CD.
+
+#### False Positive Links
+
+Common scenarios and solutions:
+
+**Temporary External URLs**:
+
+```json
+// Add to .markdown-link-check.json
 {
   "ignorePatterns": [
-    {"pattern": "^http://example.com"}
+    {"pattern": "^http://localhost"},
+    {"pattern": "^https://internal.company.com"}
   ]
 }
 ```
+
+**Dynamic or Protected URLs**:
+
+```json
+// Add specific timeout and retry settings
+{
+  "timeout": "20s",
+  "retryOn429": true,
+  "aliveStatusCodes": [200, 206, 301, 302, 403, 999]
+}
+```
+
+**Wiki-Internal Links**:
+
+- Ensure no `.md` extension in links
+- Use exact page names (case-sensitive)
+- Check for special characters in page names
 
 #### Style Guide Conflicts
 
@@ -337,6 +419,30 @@ write-good.TooWordy = NO
 4. Document usage in this section
 5. Test thoroughly before deploying
 
+### Pre-commit Hook Setup (Optional)
+
+To automatically run documentation checks before committing:
+
+```bash
+# Install husky for git hooks
+npm install --save-dev husky
+
+# Initialize husky
+npx husky install
+
+# Add pre-commit hook
+npx husky add .husky/pre-commit "npm run check:all"
+
+# Make hook executable
+chmod +x .husky/pre-commit
+```
+
+**Note:** Pre-commit hooks can slow down commits. Consider using:
+
+- `npm run lint:markdown` only for faster checks
+- `--no-verify` flag to skip hooks when needed
+- GitHub Actions for comprehensive validation
+
 This systematic approach ensures documentation quality while maintaining development velocity.
 
 
@@ -346,11 +452,14 @@ This systematic approach ensures documentation quality while maintaining develop
 
 When creating new documentation pages, especially those referenced by existing pages:
 
-1. **Immediate Placeholder Creation**: If a page is referenced but doesn't exist yet, create it immediately with a "Work in Progress" warning
+1. **Immediate Placeholder Creation**: If a page is referenced but doesn't exist yet, create it immediately with a
+   "Work in Progress" warning
 2. **Standard WIP Header**: Use this format for pages under development:
+
    ```markdown
    > **⚠️ Work in Progress**: This documentation is currently being developed and may be incomplete or subject to change.
    ```
+
 3. **Minimal Structure**: Even WIP pages should have basic structure (Overview, sections planned)
 4. **Track in Linear/GitHub**: Create issues for documentation work to ensure completion
 
@@ -421,3 +530,56 @@ Before committing documentation changes:
 - [ ] Navigation updated in Home.md if needed
 - [ ] Related pages have bidirectional links
 - [ ] Diagrams render correctly (if using Mermaid)
+
+### API Changes and Versioning Guidelines
+
+When documenting API changes or version-specific features:
+
+#### 1. **Version References**
+
+- Always specify the System Agent version when documenting features
+- Use semantic versioning format: `v1.2.3`
+- Example: "Available in System Agent v2.1.0 and later"
+
+#### 2. **Breaking Changes**
+
+When documenting breaking changes:
+
+```markdown
+> **⚠️ Breaking Change in v2.0.0**: The `cpu_usage` field has been renamed to `cpu_percent`.
+> 
+> **Migration Guide:**
+> - Update all references from `cpu_usage` to `cpu_percent`
+> - The value range remains 0-100
+```
+
+#### 3. **API Evolution**
+
+- Keep historical documentation for deprecated features
+- Mark deprecated items clearly with version info
+- Provide migration paths for deprecated functionality
+- Example:
+
+```markdown
+### CPU Usage Field (Deprecated)
+
+> **Deprecated in v2.0.0**: Use `cpu_percent` instead.
+
+This field will be removed in v3.0.0.
+```
+
+#### 4. **Compatibility Matrix**
+
+For significant changes, maintain a compatibility matrix:
+
+| Feature | v1.x | v2.x | v3.x |
+|---------|------|------|------|
+| cpu_usage field | ✓ | Deprecated | ✗ |
+| cpu_percent field | ✗ | ✓ | ✓ |
+| eBPF collectors | ✗ | ✓ | ✓ |
+
+#### 5. **Changelog References**
+
+- Link to relevant changelog entries
+- Reference GitHub releases for detailed changes
+- Keep API documentation in sync with actual releases

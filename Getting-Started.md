@@ -7,24 +7,29 @@ This guide will help you quickly deploy and integrate with the Antimetal System 
 ## Prerequisites
 
 ### Required Tools
+
 - **Kubernetes cluster** (1.19+) - K3s, Kind, EKS, GKE, or AKS
 - **kubectl** configured to access your cluster
 - **kustomize** (v4.0+) - Required for deployment. Install with:
+
   ```bash
   curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
   sudo mv kustomize /usr/local/bin/
   ```
+
 - **Go 1.21+** (1.22+ recommended) - For building from source
 - **Docker or Podman** - For building container images
 - **make** - For running build commands
 - **Antimetal API credentials** - Contact support@antimetal.com
 
 ### System Requirements
+
 - **Disk Space**: 30GB+ recommended (Docker images, build artifacts)
 - **Memory**: 4GB+ for comfortable development
 - **Architecture**: AMD64 or ARM64 supported
 
 ### Optional Tools (for full functionality)
+
 - **gcc** - For CGO builds (though we disable it)
 - **bpftool** - For eBPF collectors (can build without)
 
@@ -95,6 +100,7 @@ docker push your-registry/antimetal-agent:latest
 ### 2. Configure and Deploy
 
 #### Important: Cluster Configuration
+
 The agent requires a `cluster-info` ConfigMap in the `kube-public` namespace with a proper kubeconfig structure. This is different from standard kubeadm clusters - K3s and Kind don't create this automatically.
 
 ```bash
@@ -172,6 +178,7 @@ kubectl patch deployment agent -n antimetal-system --type=json -p="[
 ### 3. Verify Installation
 
 #### Step 1: Check Pod Status
+
 ```bash
 # Check the agent is running
 kubectl get pods -n antimetal-system
@@ -182,6 +189,7 @@ kubectl get pods -n antimetal-system
 ```
 
 #### Step 2: Verify Agent Logs
+
 ```bash
 # View agent logs
 kubectl logs -n antimetal-system -l app.kubernetes.io/name=agent --tail=20
@@ -196,6 +204,7 @@ kubectl logs -n antimetal-system -l app.kubernetes.io/name=agent --tail=20
 ```
 
 #### Step 3: Validate Metrics Endpoint
+
 ```bash
 # Port-forward to metrics service
 kubectl port-forward -n antimetal-system svc/metrics-service 8443:8443 &
@@ -208,6 +217,7 @@ kill %1
 ```
 
 #### Step 4: Verify Data Collection
+
 ```bash
 # Check if the agent is collecting resources
 kubectl logs -n antimetal-system -l app.kubernetes.io/name=agent | grep -E "resources collected|intake"
@@ -451,6 +461,7 @@ intake:
 ## Troubleshooting
 
 ### Quick Checklist
+
 If the agent isn't working, check these common issues first:
 
 1. ✓ **Namespace exists**: `kubectl get ns antimetal-system`
@@ -464,24 +475,31 @@ If the agent isn't working, check these common issues first:
 #### 1. Build Errors
 
 **eBPF compilation errors**
+
 ```
 undefined: ExecsnoopEvent
 ```
+
 **Solution**: Run `make generate` before building to generate eBPF types.
 
 **Binary not found in container**
+
 ```
 exec /agent: no such file or directory
 ```
+
 **Solution**: Ensure you're building a static binary with `CGO_ENABLED=0`.
 
 #### 2. Deployment Issues
 
 **ImagePullBackOff in K3s/Kind**
+
 ```
 Warning  Failed     22s   kubelet  Error: ImagePullBackOff
 ```
+
 **Solution**: Import the image into your local cluster:
+
 ```bash
 # K3s
 docker save your-image:tag | sudo k3s ctr images import -
@@ -491,12 +509,15 @@ kind load docker-image your-image:tag
 ```
 
 **Pod CrashLoopBackOff**
+
 ```
 Error: configmaps "cluster-info" not found
 # or
 Error: kubeconfig not found in cluster-info ConfigMap
 ```
+
 **Solution**: The agent requires a properly formatted cluster-info ConfigMap in the `kube-public` namespace:
+
 ```bash
 # Create the ConfigMap with correct structure
 kubectl apply -f - <<EOF
@@ -532,10 +553,13 @@ kubectl patch deployment agent -n antimetal-system --type=json -p='[
 #### 3. Missing Dependencies
 
 **bpftool not found**
+
 ```
 Error: bpftool is required to generate vmlinux.h
 ```
+
 **Solution**: Install kernel development tools:
+
 ```bash
 # Ubuntu/Debian
 sudo apt-get install linux-tools-common linux-tools-generic
@@ -547,6 +571,7 @@ make build NO_EBPF=1
 ### Build Requirements
 
 For full functionality including eBPF collectors:
+
 - Go 1.21+ (1.22+ recommended)
 - Docker or Podman
 - make, gcc, git
@@ -554,6 +579,7 @@ For full functionality including eBPF collectors:
 - bpftool (for eBPF)
 
 For basic functionality:
+
 - Go 1.21+
 - Docker
 - make
@@ -561,18 +587,21 @@ For basic functionality:
 ### Verifying Your Setup
 
 1. **Check the agent is running**:
+
 ```bash
 kubectl get pods -n antimetal-system
 kubectl logs -n antimetal-system -l app=antimetal-agent
 ```
 
 2. **Check metrics endpoint**:
+
 ```bash
 kubectl port-forward -n antimetal-system svc/metrics-service 8443:8443
 curl -k https://localhost:8443/metrics
 ```
 
 3. **Verify cloud provider detection**:
+
 ```bash
 kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i "provider"
 ```
@@ -580,6 +609,7 @@ kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i "provider"
 ## Getting Access
 
 To obtain Antimetal API credentials:
+
 1. Contact support@antimetal.com
 2. Provide your organization details and use case
 3. You'll receive your API key and endpoint configuration

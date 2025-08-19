@@ -14,6 +14,8 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Architecture Overview](Architecture-Overview) - High-level system design
 - [Component Diagram](Component-Diagram) - Visual architecture representation
 - [Data Flow](Data-Flow) - How data moves through the system
+- [Hardware Discovery](Hardware-Discovery-WIP) 🚧 - Hardware graph topology (Work in Progress)
+- [Collection Bus](Architecture-Collection-Bus-PROPOSAL) 📝 - Proposed collection coordination (Proposal)
 
 ### Core Components
 
@@ -66,6 +68,14 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Kubernetes Deployment](Kubernetes-Deployment) - Deploy to K8s
 - [Configuration Options](Configuration-Options) - Runtime configuration
 - [Security Considerations](Security-Considerations) - Security best practices
+
+### Development & Testing
+
+- [Hardware Development Guide](Hardware-Development-Guide-WIP) 🚧 - Extend hardware discovery (Work in Progress)
+- [Hardware Testing Guide](Hardware-Testing-Guide) - Testing hardware collectors
+- [Kernel Testing Guide](Kernel-Testing-Guide) - Testing across kernel versions
+- [Local CI Testing](Local-CI-Testing) - Test GitHub Actions locally
+- [Performance Analysis Methods](Performance-Analysis-Methods) - USE Method catalog
 
 ### Support
 

@@ -5,6 +5,12 @@
     },
     {
       "pattern": "^https://localhost"
+    },
+    {
+      "pattern": "CPU-Collector\\.md"
+    },
+    {
+      "pattern": "./CPU-Collector\\.md"
     }
   ],
   "replacementPatterns": [

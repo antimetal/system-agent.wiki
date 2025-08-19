@@ -44,6 +44,7 @@ flowchart TD
 2. **Provider Detection and Selection Process**: Illustrates the linear flow from start through auto-detection, registry, and instance creation, then branching to show how each provider type connects to the final selected provider.
 
 **Benefits of Mermaid format:**
+
 - Better rendering across different platforms
 - Easier to maintain and modify
 - More accessible and responsive
