@@ -54,6 +54,103 @@ The Hardware Graph feature adds hardware configuration discovery and graph repre
 
 ## Hardware Ontology
 
+### Complete Hardware Graph Diagram
+
+```mermaid
+graph TB
+    %% Node Style Definitions
+    classDef systemNode fill:#e1f5fe,stroke:#01579b,stroke-width:3px
+    classDef cpuNode fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef memoryNode fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef storageNode fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef networkNode fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    classDef numaNode fill:#f1f8e9,stroke:#33691e,stroke-width:2px
+    
+    %% System Root
+    SYS["SystemNode<br/>📟 hostname<br/>🏗️ x86_64<br/>⏰ boot_time<br/>🐧 Linux 6.8"]
+    
+    %% CPU Topology
+    PKG0["CPUPackageNode<br/>🔧 socket-0<br/>⚡ Intel Xeon<br/>💾 36MB Cache<br/>🧮 8C/16T"]
+    PKG1["CPUPackageNode<br/>🔧 socket-1<br/>⚡ Intel Xeon<br/>💾 36MB Cache<br/>🧮 8C/16T"]
+    
+    CORE0["CPUCoreNode<br/>🎯 core-0<br/>📊 3.2GHz"]
+    CORE1["CPUCoreNode<br/>🎯 core-1<br/>📊 3.2GHz"]
+    CORE8["CPUCoreNode<br/>🎯 core-8<br/>📊 3.2GHz"]
+    CORE9["CPUCoreNode<br/>🎯 core-9<br/>📊 3.2GHz"]
+    
+    %% Memory Topology
+    MEM["MemoryModuleNode<br/>💾 64GB Total<br/>🧠 NUMA Enabled<br/>⚖️ Balancing: Yes"]
+    
+    NUMA0["NUMANode<br/>🏷️ node-0<br/>💾 32GB<br/>🧮 CPUs: 0-7<br/>📏 [10,20]"]
+    NUMA1["NUMANode<br/>🏷️ node-1<br/>💾 32GB<br/>🧮 CPUs: 8-15<br/>📏 [20,10]"]
+    
+    %% Storage Topology
+    NVME["DiskDeviceNode<br/>💿 nvme0n1<br/>📦 1TB Samsung<br/>⚡ SSD (NVMe)<br/>🎯 4KB blocks"]
+    SATA["DiskDeviceNode<br/>💿 sda<br/>📦 4TB Seagate<br/>🔄 HDD (SATA)<br/>🎯 512B blocks"]
+    
+    NVME_P1["DiskPartitionNode<br/>📁 nvme0n1p1<br/>📊 100GB<br/>🎯 sector 2048"]
+    NVME_P2["DiskPartitionNode<br/>📁 nvme0n1p2<br/>📊 900GB<br/>🎯 sector 204800"]
+    SATA_P1["DiskPartitionNode<br/>📁 sda1<br/>📊 4TB<br/>🎯 sector 2048"]
+    
+    %% Network Topology
+    ETH0["NetworkInterfaceNode<br/>🌐 eth0<br/>🔗 10Gbps<br/>📶 Full Duplex<br/>🚀 ena driver"]
+    ETH1["NetworkInterfaceNode<br/>🌐 eth1<br/>🔗 10Gbps<br/>📶 Full Duplex<br/>🚀 ena driver"]
+    
+    %% Containment Relationships (Contains)
+    SYS -->|"Contains<br/>(physical)"| PKG0
+    SYS -->|"Contains<br/>(physical)"| PKG1
+    SYS -->|"Contains<br/>(physical)"| MEM
+    SYS -->|"Contains<br/>(logical)"| NUMA0
+    SYS -->|"Contains<br/>(logical)"| NUMA1
+    SYS -->|"Contains<br/>(physical)"| NVME
+    SYS -->|"Contains<br/>(physical)"| SATA
+    SYS -->|"Contains<br/>(physical)"| ETH0
+    SYS -->|"Contains<br/>(physical)"| ETH1
+    
+    PKG0 -->|"Contains<br/>(physical)"| CORE0
+    PKG0 -->|"Contains<br/>(physical)"| CORE1
+    PKG1 -->|"Contains<br/>(physical)"| CORE8
+    PKG1 -->|"Contains<br/>(physical)"| CORE9
+    
+    NVME -->|"Contains<br/>(partition)"| NVME_P1
+    NVME -->|"Contains<br/>(partition)"| NVME_P2
+    SATA -->|"Contains<br/>(partition)"| SATA_P1
+    
+    %% NUMA Affinity Relationships
+    MEM -.->|"NUMAAffinity<br/>node-0"| NUMA0
+    MEM -.->|"NUMAAffinity<br/>node-1"| NUMA1
+    
+    %% Socket Sharing Relationships (CPU cores on same socket)
+    CORE0 <-.->|"SharesSocket<br/>socket-0"| CORE1
+    CORE8 <-.->|"SharesSocket<br/>socket-1"| CORE9
+    
+    %% NUMA Distance Relationships (between NUMA nodes)
+    NUMA0 <-.->|"NUMADistance<br/>local: 10<br/>remote: 20"| NUMA1
+    
+    %% Bus Connection Relationships
+    NVME -.->|"ConnectedTo<br/>NVMe bus"| SYS
+    SATA -.->|"ConnectedTo<br/>SATA bus"| SYS
+    ETH0 -.->|"ConnectedTo<br/>PCI bus"| SYS
+    ETH1 -.->|"ConnectedTo<br/>PCI bus"| SYS
+    
+    %% Apply Styles
+    class SYS systemNode
+    class PKG0,PKG1,CORE0,CORE1,CORE8,CORE9 cpuNode
+    class MEM,NUMA0,NUMA1 memoryNode
+    class NVME,SATA,NVME_P1,NVME_P2,SATA_P1 storageNode
+    class ETH0,ETH1 networkNode
+```
+
+### Relationship Legend
+
+| Symbol | Relationship Type | Description |
+|--------|------------------|-------------|
+| `-->` | **Contains** | Hierarchical containment (physical, logical, partition) |
+| `-.->` | **NUMAAffinity** | Memory/CPU affinity to NUMA nodes |
+| `<-.->` | **SharesSocket** | CPU cores sharing physical sockets |
+| `<-.->` | **NUMADistance** | Distance metrics between NUMA nodes |
+| `-.->` | **ConnectedTo** | Hardware bus connections (NVMe, SATA, PCI) |
+
 ### Node Types
 
 #### SystemNode
