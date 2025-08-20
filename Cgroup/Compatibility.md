@@ -37,6 +37,16 @@ This pragmatic approach covers virtually all real-world container deployments wi
 | 1.21-1.24 | ✅ Full | cgroup v2 beta |
 | 1.19-1.20 | ✅ v1 only | Limited v2 support |
 
+## Platform Support
+
+| Platform | Support | Notes |
+|----------|---------|-------|
+| **Linux** | ✅ Full Support | Primary target platform for production containers |
+| **Windows** | ❌ Not Supported | Would require container runtime APIs |
+| **macOS** | ❌ Not Supported | Not a production container platform |
+
+The cgroup-based approach is inherently Linux-specific as cgroups are a Linux kernel feature. This aligns with production reality where container workloads run on Linux servers. Future Windows support would require a different implementation using container runtime APIs.
+
 ## Linux Kernel Requirements
 
 | Feature | Minimum Kernel | Recommended |

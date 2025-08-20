@@ -1,6 +1,6 @@
 # Cgroup Collectors Overview
 
-The Antimetal Agent provides comprehensive container-level resource monitoring through cgroup collectors. These collectors automatically discover and monitor containers running in Kubernetes pods without requiring runtime API access.
+The Antimetal Agent provides comprehensive container-level resource monitoring through cgroup collectors on **Linux systems**. These collectors automatically discover and monitor containers running in Kubernetes pods without requiring runtime API access.
 
 ## Key Features
 
@@ -17,7 +17,7 @@ The Antimetal Agent provides comprehensive container-level resource monitoring t
 ## Design Principles
 
 ### Container Runtime Independence
-Collectors read the cgroup filesystem directly rather than using container runtime APIs, ensuring compatibility across different runtimes and versions.
+Collectors read the cgroup filesystem directly rather than using container runtime APIs, ensuring compatibility across different runtimes and versions on Linux. This approach trades cross-platform support for simplicity and reliability on the primary production platform.
 
 ### Path Stability
 While cgroup paths are generally stable, they may change across runtime versions. The container ID in cgroup paths is typically the actual container ID, though some runtimes may use internal mappings.
