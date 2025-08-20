@@ -18,6 +18,17 @@ This guide outlines the compatibility matrix for cgroup collectors across differ
 | CRI-O | ✅ | ✅ | Native v2 support |
 | Podman | ✅ | ✅ | Rootless mode supported |
 
+### Cgroup Driver Support
+
+The collectors support the two primary cgroup drivers that cover 90%+ of production deployments:
+
+| Driver | Description | Use Cases |
+|--------|-------------|-----------|
+| **cgroupfs** | Direct filesystem driver | Docker/containerd without systemd integration |
+| **systemd** | Systemd-managed cgroups | Modern Linux distributions with systemd |
+
+This pragmatic approach covers virtually all real-world container deployments without the complexity of supporting exotic configurations.
+
 ## Kubernetes Compatibility
 
 | Version | Support | Notes |
@@ -40,6 +51,18 @@ The collectors automatically detect the cgroup version by:
 1. Checking for `/sys/fs/cgroup/cgroup.controllers` (v2 indicator)
 2. Examining the mount type of `/sys/fs/cgroup`
 3. Falling back to v1 if v2 detection fails
+
+## Known Limitations
+
+### Path Stability
+- Cgroup paths may change across container runtime versions
+- Container IDs in paths are typically the actual container ID, but could theoretically be internal mappings
+- We rely on "mostly stable" path patterns that have proven consistent in practice
+
+### Mount Point Discovery
+- We assume the standard `/sys/fs/cgroup` mount location
+- For non-standard mount points, the `HOST_SYS` environment variable can be adjusted
+- Future enhancement: Parse `/etc/mtab` for dynamic mount discovery
 
 ## Common Issues
 
