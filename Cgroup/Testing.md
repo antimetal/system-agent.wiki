@@ -4,10 +4,10 @@ This guide covers testing cgroup collectors in development and production enviro
 
 ## Quick Test
 
-Run the automated test script:
-```bash
-./test/test-cgroup-collectors.sh all
-```
+The project includes automated test scripts that validate:
+- Container discovery across different runtimes
+- Metric collection from cgroup files
+- Compatibility with both cgroup v1 and v2
 
 ## Manual Testing Steps
 

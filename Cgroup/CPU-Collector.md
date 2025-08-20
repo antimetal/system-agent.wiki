@@ -46,14 +46,10 @@ The Cgroup CPU Collector monitors CPU usage and throttling for containers by rea
 
 ## Configuration
 
-```go
-config := performance.CollectionConfig{
-    HostCgroupPath: "/sys/fs/cgroup", // Default path
-}
+The collector requires access to the host's cgroup filesystem, typically mounted at `/sys/fs/cgroup`.
 
-// Or via environment variable
-export HOST_CGROUP=/host/sys/fs/cgroup
-```
+Configuration is handled via environment variables:
+- `HOST_SYS`: Path to the host's /sys directory (default: `/sys`)
 
 ## Cgroup Support
 
@@ -87,56 +83,40 @@ The collector automatically discovers containers from various runtimes:
 
 ### CPU Throttling Detection
 Identify containers that are being throttled due to CPU limits:
-```go
-if stats.ThrottlePercent > 5.0 {
-    // Container is being throttled more than 5% of the time
-    // Consider increasing CPU limits
-}
-```
+
+**Algorithm:**
+1. Check if throttle percentage exceeds threshold (e.g., 5%)
+2. If throttled frequently, container may need higher CPU limits
+3. Monitor trends over time to distinguish spikes from sustained throttling
 
 ### Resource Utilization
 Monitor actual CPU usage vs allocated resources:
-```go
-// Calculate CPU cores used
-cpuCores := float64(stats.UsageNanos) / float64(time.Second) / float64(runtime.NumCPU())
-```
+
+**Calculation:**
+- CPU cores used = total usage nanoseconds / sampling period / nanoseconds per second
+- Usage percentage = (actual usage / allocated quota) × 100
 
 ### Noisy Neighbor Detection
 Find containers consuming excessive CPU:
-```go
-// High CPU usage with no throttling may indicate over-provisioning
-if stats.UsagePercent > 80 && stats.ThrottlePercent < 1 {
-    // Container may have more CPU than needed
-}
-```
+
+**Detection Logic:**
+- High CPU usage (>80%) with minimal throttling (<1%) suggests over-provisioning
+- Containers consistently using less than 50% of quota may be over-allocated
+- Compare usage patterns across containers to identify outliers
 
 ## Deployment
 
 ### Kubernetes DaemonSet
-```yaml
-spec:
-  containers:
-  - name: antimetal-agent
-    volumeMounts:
-    - name: cgroup
-      mountPath: /host/sys/fs/cgroup
-      readOnly: true
-    env:
-    - name: HOST_CGROUP
-      value: /host/sys/fs/cgroup
-  volumes:
-  - name: cgroup
-    hostPath:
-      path: /sys/fs/cgroup
-      type: Directory
-```
+The agent must be deployed with:
+- **Volume mount**: Host's `/sys` directory mounted read-only
+- **Environment variable**: `HOST_SYS` pointing to the mounted path
+- **Security context**: Read access to cgroup files (typically world-readable)
 
 ### Docker
-```bash
-docker run -v /sys/fs/cgroup:/host/sys/fs/cgroup:ro \
-           -e HOST_CGROUP=/host/sys/fs/cgroup \
-           antimetal/agent
-```
+When running in Docker:
+- Mount the host's `/sys` directory as read-only
+- Set the `HOST_SYS` environment variable to the mount point
+- No special privileges required for reading cgroup statistics
 
 ## Troubleshooting
 

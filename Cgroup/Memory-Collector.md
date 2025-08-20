@@ -58,14 +58,10 @@ The Cgroup Memory Collector monitors memory usage, limits, and pressure for cont
 
 ## Configuration
 
-```go
-config := performance.CollectionConfig{
-    HostCgroupPath: "/sys/fs/cgroup", // Default path
-}
+The collector requires access to the host's cgroup filesystem.
 
-// Or via environment variable
-export HOST_CGROUP=/host/sys/fs/cgroup
-```
+Configuration is handled via environment variables:
+- `HOST_SYS`: Path to the host's /sys directory (default: `/sys`)
 
 ## Cgroup Support
 
@@ -101,27 +97,28 @@ The collector identifies memory pressure through several indicators:
 
 ### Memory Leak Detection
 Monitor memory growth over time:
-```go
-if current.UsageBytes > previous.UsageBytes * 1.1 {
-    // 10% growth between samples may indicate a leak
-}
-```
+
+**Detection Algorithm:**
+1. Compare current usage with previous samples
+2. If memory grows by >10% between samples, investigate potential leak
+3. Distinguish between legitimate growth and unbounded leaks by tracking trends
 
 ### Right-sizing Containers
 Analyze memory utilization:
-```go
-if stats.UsagePercent < 50 && stats.FailCount == 0 {
-    // Container may be over-provisioned
-}
-```
+
+**Analysis Approach:**
+- Containers using <50% of limit with zero fail counts may be over-provisioned
+- Containers frequently hitting limits need more memory
+- Monitor peak usage (MaxUsageBytes) for accurate sizing
 
 ### OOM Prevention
 Proactive alerting before OOM:
-```go
-if stats.UsagePercent > 90 || stats.FailCount > previous.FailCount {
-    // Container at risk of OOM
-}
-```
+
+**Warning Signals:**
+- Memory usage exceeding 90% of limit
+- Increasing fail count indicates memory pressure
+- Swap usage in containers suggests impending OOM
+- Monitor trends to predict OOM before it occurs
 
 ## Understanding Memory Metrics
 
@@ -143,23 +140,10 @@ if stats.UsagePercent > 90 || stats.FailCount > previous.FailCount {
 ## Deployment
 
 ### Kubernetes DaemonSet
-```yaml
-spec:
-  containers:
-  - name: antimetal-agent
-    volumeMounts:
-    - name: cgroup
-      mountPath: /host/sys/fs/cgroup
-      readOnly: true
-    env:
-    - name: HOST_CGROUP
-      value: /host/sys/fs/cgroup
-  volumes:
-  - name: cgroup
-    hostPath:
-      path: /sys/fs/cgroup
-      type: Directory
-```
+The agent must be deployed with:
+- **Volume mount**: Host's `/sys` directory mounted read-only
+- **Environment variable**: `HOST_SYS` pointing to the mounted path
+- **Security context**: Read access to cgroup files (typically world-readable)
 
 ## Troubleshooting
 
