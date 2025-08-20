@@ -154,12 +154,12 @@ The agent must be deployed with:
 
 ### Missing OOM Information
 - OOM kills may be logged in kernel logs
-- Check `dmesg` or `/var/log/kern.log`
+- Check system logs for OOM killer messages
 - Container runtime may restart containers after OOM
 
 ### Memory Limits Not Enforced
 - Verify cgroup memory controller is enabled
-- Check for swap accounting: `swapaccount=1`
+- Check that swap accounting is enabled in kernel parameters
 - Some systems disable memory limits by default
 
 ## Best Practices

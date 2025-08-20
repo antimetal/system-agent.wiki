@@ -12,60 +12,38 @@ The project includes automated test scripts that validate:
 ## Manual Testing Steps
 
 ### 1. Verify Cgroup Version
-```bash
-# Check cgroup version
-mount | grep cgroup
 
-# For v2, check unified hierarchy
-ls /sys/fs/cgroup/cgroup.controllers
-
-# For v1, check subsystems
-ls /sys/fs/cgroup/
-```
+**Steps to verify:**
+- Check mount points to identify cgroup version
+- For v2: Look for the presence of `cgroup.controllers` file in the root
+- For v1: Check for separate controller directories (cpu, memory, etc.)
 
 ### 2. Test Container Discovery
-```bash
-# List running containers
-docker ps
 
-# Verify cgroup paths exist
-ls /sys/fs/cgroup/*/docker/
-ls /sys/fs/cgroup/*/containerd/
-```
+**Validation process:**
+- List running containers using your container runtime
+- Verify corresponding cgroup directories exist for each container
+- Check both systemd scope units and direct runtime directories
 
 ### 3. Validate Metrics Collection
 
-Start a test container:
-```bash
-docker run -d --name test-container \
-  --memory="256m" \
-  --cpus="0.5" \
-  nginx
-```
+**Test setup:**
+- Start a test container with specific resource limits (e.g., 256MB memory, 0.5 CPUs)
+- Verify metrics files are created in the container's cgroup directory
+- Confirm CPU and memory statistics are being populated
 
-Verify metrics are available:
-```bash
-# CPU metrics
-cat /sys/fs/cgroup/cpu.stat
-
-# Memory metrics  
-cat /sys/fs/cgroup/memory.current
-cat /sys/fs/cgroup/memory.max
-```
+**Key metrics to verify:**
+- CPU usage and throttling statistics
+- Memory current usage and limits
+- Container identification in cgroup paths
 
 ### 4. KIND Cluster Testing
 
-Test in a local Kubernetes environment:
-```bash
-# Create KIND cluster
-make cluster
-
-# Deploy agent
-make deploy
-
-# Check agent logs
-kubectl logs -n antimetal-system deployment/agent
-```
+**Local testing workflow:**
+- Create a local Kubernetes cluster using KIND
+- Deploy the agent to the cluster
+- Monitor agent logs for successful container discovery
+- Verify metrics collection across multiple containers
 
 ## Test Scenarios
 

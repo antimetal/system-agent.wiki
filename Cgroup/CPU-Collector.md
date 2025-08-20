@@ -121,8 +121,8 @@ When running in Docker:
 ## Troubleshooting
 
 ### No Containers Found
-- Verify cgroup mount: `mount | grep cgroup`
-- Check container runtime: `docker ps` or `crictl ps`
+- Verify cgroup filesystems are properly mounted
+- Check that containers are actually running
 - Ensure proper permissions to read cgroup files
 
 ### Missing Metrics
