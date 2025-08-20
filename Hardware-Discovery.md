@@ -141,15 +141,15 @@ graph TB
     class ETH0,ETH1 networkNode
 ```
 
-### Relationship Legend
+### Relationship Types in the Diagram
 
-| Symbol | Relationship Type | Description |
-|--------|------------------|-------------|
-| `-->` | **Contains** | Hierarchical containment (physical, logical, partition) |
-| `-.->` | **NUMAAffinity** | Memory/CPU affinity to NUMA nodes |
-| `<-.->` | **SharesSocket** | CPU cores sharing physical sockets |
-| `<-.->` | **NUMADistance** | Distance metrics between NUMA nodes |
-| `-.->` | **ConnectedTo** | Hardware bus connections (NVMe, SATA, PCI) |
+| Relationship Type | Visual Style | Description | Examples |
+|------------------|--------------|-------------|----------|
+| **Contains** | Solid arrow | Hierarchical containment relationships | System → CPU Package → CPU Core<br/>Disk Device → Partition |
+| **NUMAAffinity** | Dotted arrow | Memory/CPU affinity to NUMA nodes | Memory Module → NUMA Node |
+| **SharesSocket** | Bidirectional dotted | CPU cores sharing physical sockets | Core-0 ↔ Core-1 (same socket) |
+| **NUMADistance** | Bidirectional dotted | Distance metrics between NUMA nodes | NUMA-0 ↔ NUMA-1 (distance: 20) |
+| **ConnectedTo** | Dotted arrow | Hardware bus connections | Disk → System (via NVMe bus)<br/>Network → System (via PCI bus) |
 
 ### Node Types
 
