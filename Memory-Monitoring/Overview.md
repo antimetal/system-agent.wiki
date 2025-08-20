@@ -12,9 +12,9 @@ The Antimetal Agent's Memory Growth Monitoring system is an advanced eBPF-based 
 
 ## Quick Links
 
-- [Architecture Whitepaper](https://github.com/antimetal/system-agent/blob/mem_monitor/docs/memory-growth-monitor-whitepaper.md) (in repo)
-- [[Implementation Guide]] (this wiki)
-- [[Testing Methodology]] (this wiki)
+- [[Whitepaper|Memory-Monitoring/Whitepaper-Full]] - Executive overview and Linear Regression deep dive
+- [[Implementation Guide]] - Build and deployment instructions
+- [[Testing Methodology]] - Validation procedures and test suite
 
 ## System Architecture
 

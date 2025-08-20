@@ -6,8 +6,8 @@
 
 ### Overview & Architecture
 - [[Memory Monitoring Overview|Memory-Monitoring/Overview]] - Start here
-- [Whitepaper (in repo)](https://github.com/antimetal/system-agent/blob/mem_monitor/docs/memory-growth-monitor-whitepaper.md) - Executive summary and linear regression focus
-- [Architecture (in repo)](https://github.com/antimetal/system-agent/blob/mem_monitor/docs/memory-monitor-architecture.md) - High-level system design
+- [[Whitepaper|Memory-Monitoring/Whitepaper-Full]] - Executive summary and linear regression focus
+- [[Architecture|Memory-Monitoring/Architecture]] - High-level system design (to be created)
 
 ### Detector Documentation
 - [[Linear Regression Detector|Memory-Monitoring/Detectors/Linear-Regression-Detector]] - Statistical trend analysis
