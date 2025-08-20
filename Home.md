@@ -14,7 +14,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Architecture Overview](Architecture-Overview) - High-level system design
 - [Component Diagram](Component-Diagram) - Visual architecture representation
 - [Data Flow](Data-Flow) - How data moves through the system
-- [Hardware Discovery](Hardware-Discovery-WIP) 🚧 - Hardware graph topology (Work in Progress)
+- [Hardware Discovery](Hardware-Discovery) - Hardware graph topology
 - [Collection Bus](Architecture-Collection-Bus-PROPOSAL) 📝 - Proposed collection coordination (Proposal)
 
 ### Core Components
@@ -48,13 +48,18 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 #### Container Metrics
 
-- [Cgroup Collectors](Cgroup/Overview) - Container-level resource monitoring
+- [Cgroup Collectors](Cgroup) - Container-level resource monitoring
   - [CPU Collector](Cgroup/CPU-Collector) - Container CPU metrics
   - [Memory Collector](Cgroup/Memory-Collector) - Container memory metrics
 
 #### eBPF Collectors
 
 - [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
+- [Profiler Collector](Profiler-Collector) - CPU profiling with eBPF
+
+#### Advanced Monitoring
+
+- [Memory Monitoring](Memory-Monitoring) - Memory pressure detection and analysis
 
 ### Integration
 
@@ -77,7 +82,8 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 ### Development & Testing
 
-- [Hardware Development Guide](Hardware-Development-Guide-WIP) 🚧 - Extend hardware discovery (Work in Progress)
+- [Hardware Development Guide](Hardware-Development-Guide) - Extend hardware discovery
+- [eBPF Development](eBPF-Development) - eBPF programming guide
 - [Hardware Testing Guide](Hardware-Testing-Guide) - Testing hardware collectors
 - [Kernel Testing Guide](Kernel-Testing-Guide) - Testing across kernel versions
 - [Local CI Testing](Local-CI-Testing) - Test GitHub Actions locally
@@ -88,6 +94,11 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Troubleshooting](Troubleshooting) - Common issues and solutions
 - [FAQ](FAQ) - Frequently asked questions
 - [Contributing](Contributing) - How to contribute
+
+### Documentation
+
+- [Documentation Tools](README-DOCS) - Wiki maintenance and quality tools
+- [Documentation Status](DOCUMENTATION-STATUS) - Current documentation health
 
 ## 🎯 What is the Antimetal System Agent?
 

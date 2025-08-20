@@ -709,6 +709,10 @@ kubectl logs -n antimetal-system -l app.kubernetes.io/name=agent --tail=10
 echo "🎉 Done! Check pod status with: kubectl get pods -n antimetal-system"
 ```
 
+## Troubleshooting
+
+Having issues? See [Getting Started Issues](Getting-Started-Issues) for common deployment problems and solutions.
+
 ---
 
 *Ready to dive deeper? Check out the [Architecture Overview](Architecture-Overview) →*
