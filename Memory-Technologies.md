@@ -156,9 +156,9 @@ Low Overhead, Lower Accuracy:
 
 ## References
 
-- [[memory-leak-detection-comparison-matrix]] - Complete comparison matrix
-- [[memory-leak-detection-findings-summary]] - Research findings summary
-- [[PMC-research-papers-bibliography]] - Academic papers and references
+- [[Memory-Technologies-Comparison-Matrix]] - Complete comparison matrix
+- [[Memory-Technologies-Findings-Summary]] - Research findings summary
+- [[Memory-Technologies-PMC-Research-Papers-Bibliography]] - Academic papers and references
 
 ## Contributing
 
