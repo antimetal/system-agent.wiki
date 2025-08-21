@@ -5,37 +5,37 @@ This directory contains comprehensive documentation for 23 different memory leak
 ## Quick Navigation
 
 ### 🟢 Production-Ready (Low Overhead)
-- [[page-fault-tracing]] - <1% overhead, eBPF-based page fault monitoring
-- [[psi-metrics]] - 0% overhead, Pressure Stall Information monitoring
-- [[brk-mmap-tracing]] - <1% overhead, system call tracing
-- [[jemalloc-profiling]] - ~4% overhead, statistical sampling profiler
-- [[tcmalloc-profiling]] - ~5% overhead, Google's allocator profiler
-- [[mimalloc-profiling]] - ~2% overhead, Microsoft's lightweight allocator
-- [[hardware-pmc]] - 0% overhead, CPU performance counters
+- [[Memory-Technologies-Production-Ready-Page-Fault-Tracing]] - <1% overhead, eBPF-based page fault monitoring
+- [[Memory-Technologies-Production-Ready-PSI-Metrics]] - 0% overhead, Pressure Stall Information monitoring
+- [[Memory-Technologies-Production-Ready-Brk-Mmap-Tracing]] - <1% overhead, system call tracing
+- [[Memory-Technologies-Production-Ready-Jemalloc-Profiling]] - ~4% overhead, statistical sampling profiler
+- [[Memory-Technologies-Production-Ready-TCMalloc-Profiling]] - ~5% overhead, Google's allocator profiler
+- [[Memory-Technologies-Production-Ready-Mimalloc-Profiling]] - ~2% overhead, Microsoft's lightweight allocator
+- [[Memory-Technologies-Production-Ready-Hardware-PMC]] - 0% overhead, CPU performance counters
 
 ### 🟡 Production-Limited (Moderate Overhead)
-- [[swat-statistical]] - <5% overhead, Microsoft's stale object detection
-- [[precog-ml]] - ~1% overhead, machine learning detection
-- [[bcc-memleak-sampled]] - 10-30% overhead, sampled eBPF tracing
-- [[bytehound]] - ~20% overhead, Rust-based complete tracking
-- [[time-series-analysis]] - 0-5% overhead, statistical analysis
+- [[Memory-Technologies-Production-Limited-SWAT-Statistical]] - <5% overhead, Microsoft's stale object detection
+- [[Memory-Technologies-Production-Limited-PRECOG-ML]] - ~1% overhead, machine learning detection
+- [[Memory-Technologies-Production-Limited-BCC-Memleak-Sampled]] - 10-30% overhead, sampled eBPF tracing
+- [[Memory-Technologies-Production-Limited-Bytehound]] - ~20% overhead, Rust-based complete tracking
+- [[Memory-Technologies-Production-Limited-Time-Series-Analysis]] - 0-5% overhead, statistical analysis
 
 ### 🔴 Development-Only (High Overhead)
-- [[valgrind-massif]] - 2000% overhead, comprehensive heap profiling
-- [[heaptrack]] - 50-100% overhead, heap memory profiler
-- [[asan]] - 200-300% overhead, AddressSanitizer
-- [[lsan]] - 150-200% overhead, LeakSanitizer
-- [[bcc-memleak-full]] - 30-400% overhead, complete malloc/free tracing
+- [[Memory-Technologies-Development-Only-Valgrind-Massif]] - 2000% overhead, comprehensive heap profiling
+- [[Memory-Technologies-Development-Only-Heaptrack]] - 50-100% overhead, heap memory profiler
+- [[Memory-Technologies-Development-Only-ASan]] - 200-300% overhead, AddressSanitizer
+- [[Memory-Technologies-Development-Only-LSan]] - 150-200% overhead, LeakSanitizer
+- [[Memory-Technologies-Development-Only-BCC-Memleak-Full]] - 30-400% overhead, complete malloc/free tracing
 
 ### 🔬 Research Prototypes
-- [[leakguard]] - 5-10% overhead, zero false positives
-- [[gencount]] - 5-15% overhead, age distribution analysis
-- [[sleigh]] - 10-20% overhead, stale object detection
+- [[Memory-Technologies-Research-Prototypes-LeakGuard]] - 5-10% overhead, zero false positives
+- [[Memory-Technologies-Research-Prototypes-Gencount]] - 5-15% overhead, age distribution analysis
+- [[Memory-Technologies-Research-Prototypes-Sleigh]] - 10-20% overhead, stale object detection
 
 ### ☁️ Platform-Specific
-- [[parca]] - Kubernetes continuous profiling platform
-- [[pixie]] - Kubernetes-native observability
-- [[pyroscope]] - Multi-language continuous profiling
+- [[Memory-Technologies-Platform-Specific-Parca]] - Kubernetes continuous profiling platform
+- [[Memory-Technologies-Platform-Specific-Pixie]] - Kubernetes-native observability
+- [[Memory-Technologies-Platform-Specific-Pyroscope]] - Multi-language continuous profiling
 
 ## Technology Categories
 
@@ -95,18 +95,18 @@ This directory contains comprehensive documentation for 23 different memory leak
 Based on the research, the optimal approach combines multiple technologies:
 
 ### Layer 1: Continuous Monitoring (Always On)
-- **Primary:** [[psi-metrics]] + [[page-fault-tracing]]
+- **Primary:** [[Memory-Technologies-Production-Ready-PSI-Metrics]] + [[Memory-Technologies-Production-Ready-Page-Fault-Tracing]]
 - **Overhead:** <1%
 - **Purpose:** Early warning and anomaly detection
 
 ### Layer 2: Triggered Investigation (On Anomaly)
-- **Primary:** [[jemalloc-profiling]] or [[tcmalloc-profiling]]
+- **Primary:** [[Memory-Technologies-Production-Ready-Jemalloc-Profiling]] or [[Memory-Technologies-Production-Ready-TCMalloc-Profiling]]
 - **Overhead:** 4-5%
 - **Duration:** 5-10 minutes
 - **Purpose:** Identify leak sources with stack traces
 
 ### Layer 3: Deep Analysis (Critical Issues)
-- **Primary:** [[bytehound]] or [[bcc-memleak-sampled]]
+- **Primary:** [[Memory-Technologies-Production-Limited-Bytehound]] or [[Memory-Technologies-Production-Limited-BCC-Memleak-Sampled]]
 - **Overhead:** 20-30%
 - **Duration:** Brief periods
 - **Purpose:** Complete tracking for root cause analysis
@@ -117,13 +117,13 @@ Based on the research, the optimal approach combines multiple technologies:
 
 | If you need... | Use this technology | Why |
 |----------------|---------------------|-----|
-| Zero overhead monitoring | [[hardware-pmc]] or [[psi-metrics]] | Hardware-native or kernel tracking |
-| Production profiling | [[jemalloc-profiling]] | Best overhead/accuracy trade-off |
-| Kubernetes monitoring | [[pixie]] or [[parca]] | Native K8s integration |
-| Development debugging | [[valgrind-massif]] | Most comprehensive |
-| Quick leak check | [[page-fault-tracing]] | Low overhead, good signals |
-| Statistical analysis | [[swat-statistical]] | Proven at Microsoft |
-| Complete tracking | [[bytehound]] | 100% allocation coverage |
+| Zero overhead monitoring | [[Memory-Technologies-Production-Ready-Hardware-PMC]] or [[Memory-Technologies-Production-Ready-PSI-Metrics]] | Hardware-native or kernel tracking |
+| Production profiling | [[Memory-Technologies-Production-Ready-Jemalloc-Profiling]] | Best overhead/accuracy trade-off |
+| Kubernetes monitoring | [[Memory-Technologies-Platform-Specific-Pixie]] or [[Memory-Technologies-Platform-Specific-Parca]] | Native K8s integration |
+| Development debugging | [[Memory-Technologies-Development-Only-Valgrind-Massif]] | Most comprehensive |
+| Quick leak check | [[Memory-Technologies-Production-Ready-Page-Fault-Tracing]] | Low overhead, good signals |
+| Statistical analysis | [[Memory-Technologies-Production-Limited-SWAT-Statistical]] | Proven at Microsoft |
+| Complete tracking | [[Memory-Technologies-Production-Limited-Bytehound]] | 100% allocation coverage |
 
 ### Performance vs Accuracy Trade-offs
 
