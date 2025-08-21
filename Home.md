@@ -15,6 +15,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Component Diagram](Component-Diagram) - Visual architecture representation
 - [Data Flow](Data-Flow) - How data moves through the system
 - [Hardware Discovery](Hardware-Discovery) - Hardware graph topology
+- [Runtime Discovery](Runtime-Discovery) - Container and process graph topology
 - [Collection Bus](Architecture-Collection-Bus-PROPOSAL) 📝 - Proposed collection coordination (Proposal)
 
 ### Core Components

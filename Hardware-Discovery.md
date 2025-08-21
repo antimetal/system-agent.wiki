@@ -364,12 +364,16 @@ The approach scales with the number of unique hardware configurations, not the n
 
 ## Future Enhancements
 
-### Cross-Linking with Kubernetes
-Link hardware nodes to Kubernetes nodes:
+### Cross-Linking with Runtime and Kubernetes
+Link hardware nodes to runtime and Kubernetes nodes:
 ```
 K8s Node → [RunsOn] → SystemNode
 K8s Pod → [ScheduledOn] → CPUCoreNode
+ContainerNode → [RunsOn] → CPUCoreNode (via cpuset.cpus)
+ContainerNode → [AllocatedTo] → NUMANode (via cpuset.mems)
 ```
+
+See [Runtime Discovery](Runtime-Discovery) for complete container and process topology integration.
 
 ### Extended Hardware Support
 - GPU devices and topology

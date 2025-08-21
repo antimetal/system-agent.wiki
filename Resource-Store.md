@@ -637,6 +637,8 @@ var (
 ## Next Steps
 
 - [Architecture Overview](Architecture-Overview) - System design
+- [Hardware Discovery](Hardware-Discovery) - Hardware graph topology
+- [Runtime Discovery](Runtime-Discovery) - Container and process graph topology
 - [Kubernetes Controller](Kubernetes-Controller) - K8s integration
 - [gRPC API](gRPC-API) - Intake service protocol
 
