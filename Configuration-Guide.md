@@ -1,264 +1,164 @@
 # Configuration Guide
 
-The System Agent provides comprehensive configuration options through command-line flags, environment variables, and configuration files. This guide covers all available settings and common configuration scenarios.
+The Antimetal System Agent is configured exclusively through command-line flags and a limited set of environment variables. This guide covers all available configuration options and common deployment scenarios.
 
 ## Configuration Methods
 
-Configuration follows this precedence order (highest to lowest):
+The System Agent uses the following configuration methods:
 
-1. Command-line flags
-2. Environment variables
-3. Configuration file
-4. Default values
+1. **Command-line flags** - Primary configuration method
+2. **Environment variables** - Limited set for container path mapping and node identification
+3. **Default values** - Built-in defaults for all flags
+
+> **Note**: The System Agent does **not** support YAML configuration files. All configuration is done through CLI flags.
 
 ## Command-Line Flags
 
-### Core Flags
+### Core Configuration
 
 ```bash
 # Intake Service Configuration
---intake-endpoint string        Intake service endpoint (default: "intake.antimetal.com:443")
---intake-api-key string         API key for authentication
---intake-batch-size int         Max items per batch (default: 100)
---intake-batch-interval duration Batch interval (default: 10s)
---intake-buffer-size int        Event buffer size (default: 1000)
+--intake-address string         # Address of the intake service (default: "intake.antimetal.com:443")
+--intake-api-key string         # API key for authentication (REQUIRED)
+--intake-secure                 # Use TLS for intake connection (default: true)
 
-# Kubernetes Configuration
---kubeconfig string             Path to kubeconfig file
---cluster-name string           Override cluster name
---cloud-provider string         Force cloud provider (eks, gke, aks, kind)
---namespace string              Namespace to watch (empty = all)
+# Data Storage
+--data-directory string         # Directory for persistent data (default: "/var/lib/antimetal")
+                               # Set to empty string for in-memory mode
 
-# Performance Monitoring
---performance-enabled           Enable performance collectors (default: true)
---performance-interval duration Collection interval (default: 60s)
---collectors strings            Collectors to enable (default: all)
-
-# Operational
---leader-election              Enable leader election (default: true)
---leader-election-namespace    Namespace for leader election (default: antimetal-system)
---metrics-bind-address string  Metrics endpoint (default: ":8080")
---health-probe-bind-address    Health endpoint (default: ":8081")
---log-level string             Log level (debug, info, warn, error) (default: "info")
+# Stream Management
+--max-stream-age duration       # Maximum age before stream reset (default: 10m)
 ```
 
-### Storage Configuration
+### Kubernetes Configuration
 
 ```bash
-# Resource Store
---store-path string            BadgerDB storage path (empty = in-memory)
---store-cache-size int         LRU cache size (default: 10000)
---store-gc-interval duration   Garbage collection interval (default: 5m)
+# Kubernetes Controller
+--enable-kubernetes-controller  # Enable K8s resource collection (default: true)
+--kubeconfig string             # Path to kubeconfig (only for out-of-cluster)
+--leader-elect                  # Enable leader election (default: true)
 
-# Performance Metrics Store
---metrics-retention duration   Metrics retention period (default: 24h)
---metrics-storage-path string  Metrics storage location
+# Provider Configuration
+--kubernetes-provider string    # Provider type: eks, gke, aks, kind (default: "kind")
+
+# EKS-Specific Configuration
+--kubernetes-provider-eks-autodiscover       # Auto-discover EKS cluster name (default: true)
+--kubernetes-provider-eks-cluster-name string # EKS cluster name (override autodiscovery)
+--kubernetes-provider-eks-region string      # AWS region for EKS cluster
+--kubernetes-provider-eks-account-id string  # AWS account ID for EKS cluster
 ```
 
-### Advanced Flags
+### Performance Monitoring
 
 ```bash
-# Resource Filtering
---include-namespaces strings   Namespaces to include (default: all)
---exclude-namespaces strings   Namespaces to exclude
---include-resources strings    Resource types to include
---exclude-resources strings    Resource types to exclude
+# Hardware Discovery
+--hardware-update-interval duration  # Hardware topology update interval (default: 5m)
+```
 
-# Rate Limiting
---k8s-qps float               Kubernetes API QPS (default: 50)
---k8s-burst int               Kubernetes API burst (default: 100)
---reconcile-workers int       Concurrent reconcilers per type (default: 10)
+### Observability
 
-# TLS Configuration
---tls-cert-file string        TLS certificate file
---tls-key-file string         TLS private key file
---tls-ca-file string          TLS CA certificate file
---tls-insecure-skip-verify    Skip TLS verification (dev only)
+```bash
+# Metrics Server
+--metrics-bind-address string   # Metrics endpoint address (default: ":8080")
+                                # Set to "0" to disable
+--metrics-secure                # Serve metrics over HTTPS
+--metrics-cert-dir string       # Directory for metrics TLS certificates
+--metrics-cert-name string      # TLS certificate filename
+--metrics-key-name string       # TLS key filename
+
+# Health Probes
+--health-probe-bind-address string  # Health probe address (default: ":8081")
+                                    # Set to "0" to disable
+
+# Profiling (Development)
+--pprof-address string          # pprof server address (default: "0" - disabled)
+                               # Example: ":6060" to enable
+
+# HTTP/2
+--enable-http2                  # Enable HTTP/2 for metrics and webhooks
+```
+
+### Logging Configuration
+
+```bash
+# Zap Logger Configuration
+--zap-devel                     # Enable development mode (console output, debug level)
+--zap-encoder string            # Log encoding: 'json' or 'console'
+--zap-log-level string          # Log level: 'debug', 'info', 'error', or integer
+--zap-stacktrace-level string   # When to capture stack traces: 'info', 'error', 'panic'
+--zap-time-encoding string      # Time format: 'epoch', 'millis', 'nano', 'iso8601', 
+                               # 'rfc3339', 'rfc3339nano' (default: 'epoch')
 ```
 
 ## Environment Variables
 
-All flags can be set via environment variables with the prefix `ANTIMETAL_`:
+The System Agent uses a limited set of environment variables, primarily for container deployments:
+
+### Container Path Mapping
+
+These variables map host filesystem paths into the container:
 
 ```bash
-# Core settings
-export ANTIMETAL_INTAKE_ENDPOINT="intake.antimetal.com:443"
-export ANTIMETAL_INTAKE_API_KEY="your-api-key"
-export ANTIMETAL_CLUSTER_NAME="prod-cluster"
-export ANTIMETAL_LOG_LEVEL="debug"
-
-# Performance monitoring
-export ANTIMETAL_PERFORMANCE_ENABLED="true"
-export ANTIMETAL_PERFORMANCE_INTERVAL="30s"
-export ANTIMETAL_COLLECTORS="cpu,memory,network,disk"
-
-# Container paths (important for containerized deployments)
-export HOST_PROC="/host/proc"
-export HOST_SYS="/host/sys"
-export HOST_DEV="/host/dev"
+# Required for containerized deployments
+export HOST_PROC="/host/proc"  # Map host /proc into container
+export HOST_SYS="/host/sys"    # Map host /sys into container
+export HOST_DEV="/host/dev"    # Map host /dev into container
 ```
 
-## Configuration File
+### Node Identification
 
-YAML configuration file (specified with `--config`):
-
-```yaml
-# config.yaml
-intake:
-  endpoint: "intake.antimetal.com:443"
-  apiKey: "${ANTIMETAL_API_KEY}"  # Environment variable substitution
-  batchSize: 100
-  batchInterval: "10s"
-  bufferSize: 1000
-  
-  # TLS configuration
-  tls:
-    certFile: "/etc/antimetal/tls/tls.crt"
-    keyFile: "/etc/antimetal/tls/tls.key"
-    caFile: "/etc/antimetal/tls/ca.crt"
-    insecureSkipVerify: false
-
-kubernetes:
-  # Leave empty for in-cluster config
-  kubeconfig: ""
-  
-  # Cloud provider settings
-  cloudProvider: "auto"  # auto, eks, gke, aks, kind
-  clusterName: ""        # Auto-detected if empty
-  
-  # Resource filtering
-  namespaces:
-    include: []  # All namespaces if empty
-    exclude:
-      - "kube-system"
-      - "kube-public"
-  
-  resources:
-    include: []  # All resources if empty
-    exclude:
-      - "events"
-      - "endpoints"
-  
-  # API rate limiting
-  qps: 50
-  burst: 100
-  
-  # Reconciler settings
-  reconcilers:
-    workers: 10
-    maxRetries: 3
-
-performance:
-  enabled: true
-  interval: "60s"
-  
-  # Specific collectors
-  collectors:
-    - cpu
-    - memory
-    - network
-    - disk
-    - filesystem
-    - tcp
-    - load
-  
-  # Collector-specific settings
-  settings:
-    network:
-      interfaces:
-        exclude:
-          - "lo"
-          - "docker0"
-    
-    filesystem:
-      types:
-        include:
-          - "ext4"
-          - "xfs"
-          - "btrfs"
-
-storage:
-  # Resource store
-  resource:
-    path: ""  # In-memory if empty
-    cacheSize: 10000
-    gcInterval: "5m"
-  
-  # Metrics store
-  metrics:
-    retention: "24h"
-    path: "/var/lib/antimetal/metrics"
-
-operational:
-  # Leader election
-  leaderElection:
-    enabled: true
-    namespace: "antimetal-system"
-    leaseDuration: "15s"
-    renewDeadline: "10s"
-    retryPeriod: "2s"
-  
-  # Observability
-  metrics:
-    bindAddress: ":8080"
-    path: "/metrics"
-  
-  health:
-    bindAddress: ":8081"
-    livenessPath: "/healthz"
-    readinessPath: "/readyz"
-  
-  # Logging
-  logging:
-    level: "info"  # debug, info, warn, error
-    format: "json" # json, text
-    output: "stdout"
-    
-    # Verbose logging for specific components
-    verbosity:
-      controller: 1
-      intake: 2
-      performance: 1
+```bash
+export NODE_NAME="node-name"   # Kubernetes node name (usually set by Downward API)
 ```
 
-## Deployment Configurations
+### Development/Debug
 
-### Kubernetes Deployment
+```bash
+export ANTIMETAL_BPF_PATH="/path/to/bpf/objects"  # Override BPF object path (development only)
+```
+
+> **Important**: The System Agent does **not** use `ANTIMETAL_*` prefixed environment variables for configuration flags. Only the specific environment variables listed above are recognized.
+
+## Common Configuration Scenarios
+
+### Production Deployment (Kubernetes DaemonSet)
 
 ```yaml
 apiVersion: apps/v1
-kind: Deployment
+kind: DaemonSet
 metadata:
   name: antimetal-agent
   namespace: antimetal-system
 spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: antimetal-agent
   template:
-    metadata:
-      labels:
-        app: antimetal-agent
     spec:
-      serviceAccountName: antimetal-agent
       containers:
-      - name: agent
+      - name: system-agent
         image: antimetal/system-agent:latest
         args:
-          - --intake-api-key=$(ANTIMETAL_API_KEY)
-          - --log-level=info
-          - --leader-election=true
+          - --intake-api-key=$(INTAKE_API_KEY)
+          - --intake-address=intake.antimetal.com:443
+          - --kubernetes-provider=eks
+          - --kubernetes-provider-eks-autodiscover=true
+          - --hardware-update-interval=5m
+          - --max-stream-age=10m
+          - --zap-log-level=info
         env:
-        - name: ANTIMETAL_API_KEY
+        - name: INTAKE_API_KEY
           valueFrom:
             secretKeyRef:
               name: antimetal-credentials
               key: api-key
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
         - name: HOST_PROC
           value: "/host/proc"
         - name: HOST_SYS
           value: "/host/sys"
+        - name: HOST_DEV
+          value: "/host/dev"
         volumeMounts:
         - name: proc
           mountPath: /host/proc
@@ -266,278 +166,176 @@ spec:
         - name: sys
           mountPath: /host/sys
           readOnly: true
-        - name: config
-          mountPath: /etc/antimetal
+        - name: dev
+          mountPath: /host/dev
           readOnly: true
-        resources:
-          requests:
-            cpu: 100m
-            memory: 256Mi
-          limits:
-            cpu: 500m
-            memory: 512Mi
-      volumes:
-      - name: proc
-        hostPath:
-          path: /proc
-      - name: sys
-        hostPath:
-          path: /sys
-      - name: config
-        configMap:
-          name: antimetal-agent-config
 ```
 
-### ConfigMap
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: antimetal-agent-config
-  namespace: antimetal-system
-data:
-  config.yaml: |
-    intake:
-      endpoint: "intake.antimetal.com:443"
-      batchSize: 100
-      batchInterval: "10s"
-    
-    kubernetes:
-      namespaces:
-        exclude:
-          - "kube-system"
-          - "kube-public"
-    
-    performance:
-      enabled: true
-      interval: "60s"
-      collectors:
-        - cpu
-        - memory
-        - network
-        - disk
-```
-
-### Secret
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: antimetal-credentials
-  namespace: antimetal-system
-type: Opaque
-stringData:
-  api-key: "your-api-key-here"
-```
-
-## Common Scenarios
-
-### High-Security Environment
-
-```yaml
-# Strict TLS verification
-intake:
-  tls:
-    caFile: "/etc/ssl/certs/company-ca.crt"
-    insecureSkipVerify: false
-
-# Limit data collection
-kubernetes:
-  namespaces:
-    include:
-      - "production"
-      - "staging"
-  resources:
-    exclude:
-      - "secrets"
-      - "configmaps"
-
-# Disable specific collectors
-performance:
-  collectors:
-    - cpu
-    - memory
-    # Exclude network and disk
-```
-
-### Resource-Constrained Environment
-
-```yaml
-# Reduce memory usage
-storage:
-  resource:
-    cacheSize: 1000  # Smaller cache
-  metrics:
-    retention: "6h"  # Shorter retention
-
-# Slower collection
-performance:
-  interval: "5m"  # Less frequent
-
-# Smaller batches
-intake:
-  batchSize: 50
-  bufferSize: 500
-
-# Fewer workers
-kubernetes:
-  reconcilers:
-    workers: 5
-```
-
-### Development Environment
-
-```yaml
-# Local development settings
-intake:
-  endpoint: "localhost:50051"
-  tls:
-    insecureSkipVerify: true
-
-kubernetes:
-  cloudProvider: "kind"
-
-operational:
-  logging:
-    level: "debug"
-    format: "text"
-
-# Enable all collectors for testing
-performance:
-  interval: "10s"
-  collectors: ["all"]
-```
-
-### Multi-Cluster Setup
-
-```yaml
-# Cluster-specific configuration
-kubernetes:
-  clusterName: "prod-us-west-2"
-  
-  # Tag resources with cluster info
-  labels:
-    cluster: "prod-us-west-2"
-    region: "us-west-2"
-    environment: "production"
-
-# Different endpoints per cluster
-intake:
-  endpoint: "intake-prod.antimetal.com:443"
-```
-
-## Performance Tuning
-
-### API Rate Limiting
-
-```yaml
-kubernetes:
-  # Adjust based on cluster size
-  qps: 100        # Large clusters
-  burst: 200
-  
-  reconcilers:
-    workers: 20   # More parallel processing
-```
-
-### Memory Optimization
-
-```yaml
-storage:
-  resource:
-    path: "/var/lib/antimetal/store"  # Persistent storage
-    cacheSize: 5000                    # Balance memory/performance
-    
-intake:
-  batchSize: 200      # Larger batches
-  batchInterval: "30s" # Less frequent sends
-  bufferSize: 2000    # Larger buffer
-```
-
-### Network Optimization
-
-```yaml
-intake:
-  # Compression for slow links
-  compression: true
-  
-  # Retry configuration
-  retry:
-    maxAttempts: 5
-    initialBackoff: "1s"
-    maxBackoff: "30s"
-    multiplier: 2
-```
-
-## Monitoring Configuration
-
-### Prometheus Scrape Config
-
-```yaml
-scrape_configs:
-- job_name: 'antimetal-agent'
-  kubernetes_sd_configs:
-  - role: pod
-    namespaces:
-      names:
-      - antimetal-system
-  relabel_configs:
-  - source_labels: [__meta_kubernetes_pod_label_app]
-    action: keep
-    regex: antimetal-agent
-  - source_labels: [__meta_kubernetes_pod_container_port_name]
-    action: keep
-    regex: metrics
-```
-
-
-## Troubleshooting Configuration
-
-### Debug Logging
+### Development/Testing (KIND Cluster)
 
 ```bash
-# Enable debug logging for specific components
---log-level=info \
---log-verbosity=controller:2,intake:3,performance:1
+# Run locally against KIND cluster
+./system-agent \
+  --intake-api-key="dev-api-key" \
+  --intake-address="localhost:8443" \
+  --intake-secure=false \
+  --kubernetes-provider=kind \
+  --data-directory="" \
+  --zap-devel \
+  --pprof-address=":6060"
 ```
 
-### Dry Run Mode
-
-```yaml
-operational:
-  dryRun: true  # Don't send data to intake
-  
-intake:
-  endpoint: "logger://stdout"  # Log instead of sending
-```
-
-### Configuration Validation
+### EKS Production with Specific Configuration
 
 ```bash
-# Validate configuration file
-antimetal-agent validate --config config.yaml
-
-# Show effective configuration
-antimetal-agent config --show-effective
+./system-agent \
+  --intake-api-key="${API_KEY}" \
+  --intake-address="intake.antimetal.com:443" \
+  --kubernetes-provider=eks \
+  --kubernetes-provider-eks-region="us-west-2" \
+  --kubernetes-provider-eks-account-id="123456789012" \
+  --kubernetes-provider-eks-cluster-name="prod-cluster" \
+  --hardware-update-interval=10m \
+  --max-stream-age=15m \
+  --metrics-bind-address=":9090" \
+  --health-probe-bind-address=":8081" \
+  --zap-encoder=json \
+  --zap-log-level=info
 ```
 
-## Best Practices
+### Minimal Configuration (Testing)
 
-1. **Use Secrets**: Store API keys in Kubernetes secrets
-2. **Version Control**: Keep configuration in Git
-3. **Environment-Specific**: Use different configs per environment
-4. **Monitor Resources**: Set appropriate limits
-5. **Regular Updates**: Keep configuration current
-6. **Documentation**: Document custom settings
+```bash
+# Absolute minimum configuration
+./system-agent --intake-api-key="your-api-key"
 
-## Next Steps
+# This will use all defaults:
+# - intake-address: intake.antimetal.com:443
+# - kubernetes-provider: kind
+# - data-directory: /var/lib/antimetal
+# - metrics on :8080
+# - health on :8081
+```
 
-- [Kubernetes Deployment](Kubernetes-Deployment) - Deploy to cluster
-- [Security Considerations](Security-Considerations) - Security best practices
-- [Troubleshooting](Troubleshooting) - Common issues
+## Configuration Best Practices
 
----
+### 1. API Key Security
 
-*For the complete list of configuration options, run `antimetal-agent --help`*
+- **Never** hardcode API keys in configuration files
+- Use Kubernetes secrets or environment variables
+- Rotate API keys regularly
+
+### 2. Resource Limits
+
+- Set appropriate CPU and memory limits in Kubernetes
+- The agent typically uses:
+  - CPU: 100m-500m
+  - Memory: 128Mi-512Mi
+
+### 3. Provider Detection
+
+- Use `--kubernetes-provider-eks-autodiscover=true` for EKS
+- Let the agent auto-detect when possible
+- Only override when necessary
+
+### 4. Monitoring
+
+- Keep metrics endpoint enabled for observability
+- Use Prometheus to scrape metrics from `:8080/metrics`
+- Monitor agent health via `:8081/healthz`
+
+### 5. Logging
+
+- Use JSON encoding (`--zap-encoder=json`) in production
+- Set appropriate log level (`--zap-log-level=info`)
+- Use development mode (`--zap-devel`) only for debugging
+
+### 6. Stream Management
+
+- Default `--max-stream-age=10m` is suitable for most cases
+- Increase for more stable connections
+- Decrease for faster recovery from network issues
+
+## Troubleshooting
+
+### Common Issues
+
+#### 1. Agent Can't Connect to Intake Service
+
+```bash
+# Check connectivity
+--intake-address="intake.antimetal.com:443"
+--intake-secure=true
+
+# For testing with local intake
+--intake-address="localhost:8443"
+--intake-secure=false
+```
+
+#### 2. Missing Performance Metrics
+
+```bash
+# Ensure host paths are mounted correctly
+export HOST_PROC="/host/proc"
+export HOST_SYS="/host/sys"
+export HOST_DEV="/host/dev"
+```
+
+#### 3. Leader Election Conflicts
+
+```bash
+# Disable for single-agent deployments
+--leader-elect=false
+
+# Or ensure proper RBAC permissions
+```
+
+#### 4. High Memory Usage
+
+```bash
+# Use in-memory mode (no persistence)
+--data-directory=""
+
+# Reduce hardware update frequency
+--hardware-update-interval=30m
+```
+
+### Debug Mode
+
+Enable comprehensive debugging:
+
+```bash
+./system-agent \
+  --intake-api-key="your-api-key" \
+  --zap-devel \
+  --zap-log-level=debug \
+  --pprof-address=":6060"
+
+# Then access pprof:
+# go tool pprof http://localhost:6060/debug/pprof/heap
+# go tool pprof http://localhost:6060/debug/pprof/profile
+```
+
+## Migration Notes
+
+### From Previous Versions
+
+If migrating from older documentation or configurations:
+
+1. **Remove all YAML configuration files** - Not supported
+2. **Update flag names**:
+   - `--intake-endpoint` → `--intake-address`
+   - `--cluster-name` → Use provider-specific flags
+3. **Remove invalid environment variables**:
+   - No `ANTIMETAL_*` prefix for configuration
+   - Only use documented environment variables
+4. **Update collector configuration**:
+   - Collectors are always enabled (no `--collectors` flag)
+   - Use capabilities system for automatic detection
+
+## Related Documentation
+
+- [Architecture Overview](Architecture-Overview) - System architecture
+- [Deployment Guide](Deployment-Guide) - Deployment instructions
+- [API Reference](API-Reference) - API documentation
+- [Performance Monitoring](Performance-Monitoring) - Collector details
