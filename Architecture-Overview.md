@@ -15,12 +15,15 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 ```mermaid
 graph TB
     Platform["Antimetal Platform<br/>(Intake Service)"]
+    OTelCollector["OpenTelemetry<br/>Collector"]
+    ObservabilityBackends["Observability<br/>Backends"]
 
     subgraph SystemAgent ["System Agent"]
         subgraph MainController ["Main Controller"]
             K8sController["K8s<br/>Controller"]
             IntakeWorker["Intake<br/>Worker"]
             PerfManager["Performance<br/>Manager"]
+            MetricsRouter["Metrics<br/>Router"]
 
             subgraph ResourceStore ["Resource Store (BadgerDB)"]
                 Resources["Resources"]
@@ -45,6 +48,9 @@ graph TB
     K8sController --> ResourceStore
     ResourceStore --> IntakeWorker
     PerfManager --> ResourceStore
+    PerfManager --> MetricsRouter
+    MetricsRouter -.->|OTLP gRPC| OTelCollector
+    OTelCollector --> ObservabilityBackends
 
     SystemAgent --> K8sAPI
     SystemAgent --> LinuxKernel
@@ -134,6 +140,32 @@ graph LR
 graph LR
     Kernel["Kernel (/proc, /sys)"] --> Collector --> PerformanceManager["Performance Manager"] --> MetricsStore["Metrics Store"]
 ```
+
+### Metrics Pipeline Flow
+
+```mermaid
+graph LR
+    PerfData["Performance Data"] --> Publisher --> EventBus["Event Bus"] --> MetricsRouter["Metrics Router"] --> OTelConsumer["OpenTelemetry Consumer"] --> OTelCollector["OTel Collector"] --> Backends["Observability Backends"]
+```
+
+## Metrics Pipeline Architecture
+
+### 7. Metrics Pipeline
+
+Exports performance and system metrics using OpenTelemetry standards:
+
+- **Event Bus**: Buffered event distribution with backpressure handling
+- **Metrics Router**: Central orchestrator for consumer management and event routing
+- **OpenTelemetry Consumer**: OTLP gRPC export with semantic conventions
+- **Integration**: Kubernetes controller-runtime lifecycle management
+
+**Key Features:**
+- OTLP gRPC protocol support with compression and TLS
+- OpenTelemetry semantic conventions for system metrics
+- Configurable retry logic and exponential backoff
+- Health monitoring and graceful degradation
+
+For detailed information, see [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture.md).
 
 ## Key Design Patterns
 

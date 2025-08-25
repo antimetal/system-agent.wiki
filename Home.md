@@ -62,12 +62,18 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 - [Memory Monitoring](Memory-Monitoring) - Memory pressure detection and analysis
 
+### Metrics Pipeline
+
+- [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture) - Event-driven metrics export architecture
+- [OpenTelemetry Integration](OpenTelemetry-Integration) - OTLP gRPC export configuration and usage
+
 ### Integration
 
 - [Getting Started](Getting-Started) - Quick start guide
 - [Configuration Guide](Configuration-Guide) - All configuration options
 - [Custom Collectors](Custom-Collectors) - Build your own collectors
 - [Cloud Providers](Cloud-Providers) - Multi-cloud support and provider abstractions
+- [OpenTelemetry Integration](OpenTelemetry-Integration) - Export metrics to OpenTelemetry Collector
 
 ### API Reference
 
@@ -107,6 +113,7 @@ The Antimetal System Agent is a sophisticated Kubernetes controller that bridges
 
 - **Real-time Kubernetes resource monitoring** - Tracks pods, nodes, deployments, and more
 - **Comprehensive performance monitoring** - CPU, memory, network, disk metrics
+- **OpenTelemetry metrics export** - Native OTLP gRPC support for modern observability stacks
 - **Multi-cloud support** - Works with EKS, GKE, AKS, and local clusters
 - **Efficient data streaming** - Batched gRPC uploads with automatic recovery
 - **Extensible architecture** - Add custom collectors and providers
@@ -118,7 +125,7 @@ The Antimetal System Agent is a sophisticated Kubernetes controller that bridges
 - Zero-downtime deployment with leader election
 - Minimal resource footprint
 - Automatic recovery from failures
-- Comprehensive observability
+- Comprehensive observability with OpenTelemetry integration
 
 ### For Developers
 
