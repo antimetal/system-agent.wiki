@@ -82,6 +82,37 @@ The collector returns `[]performance.NetworkStats`, an array containing statisti
 
 **Source Code**: [`pkg/performance/collectors/network.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/network.go)
 
+## Delta Calculation Support
+
+> **Note**: Delta calculation functionality is currently under development in the `feature/delta-rate-calculation-infrastructure` branch.
+
+### Future Capabilities
+
+The Network Collector will support automatic delta calculations to provide:
+
+- **Bandwidth Utilization**: Real-time network throughput in bytes/sec and packets/sec
+- **Error Rates**: Per-second error and drop rates for monitoring network health
+- **Interface Efficiency**: Calculate error-to-packet ratios and retransmission rates
+- **Traffic Patterns**: Identify traffic bursts and anomalies
+- **Link Saturation**: Calculate percentage of link capacity being used
+
+### Planned Delta Fields
+
+When delta support is enabled, the collector will provide additional calculated fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| RxBytesPerSec | float64 | Receive throughput in bytes per second |
+| TxBytesPerSec | float64 | Transmit throughput in bytes per second |
+| RxPacketsPerSec | float64 | Receive packet rate per second |
+| TxPacketsPerSec | float64 | Transmit packet rate per second |
+| RxErrorRate | float64 | Receive errors per second |
+| TxErrorRate | float64 | Transmit errors per second |
+| RxDropRate | float64 | Receive drops per second |
+| TxDropRate | float64 | Transmit drops per second |
+| LinkUtilization | float64 | Percentage of link speed being used |
+| ErrorRatio | float64 | Ratio of errors to total packets |
+
 ## Configuration
 
 The Network Collector is configured through the `performance.CollectionConfig`:

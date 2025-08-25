@@ -84,6 +84,33 @@ The collector returns a `performance.MemoryStats` struct. See the implementation
 - [pkg/performance/collectors/memory.go](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/memory.go)
 - [pkg/performance/types.go](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L103) (MemoryStats definition)
 
+## Delta Calculation Support
+
+> **Note**: Delta calculation functionality is currently under development in the `feature/delta-rate-calculation-infrastructure` branch.
+
+### Future Capabilities
+
+The Memory Collector will support automatic delta calculations to provide:
+
+- **Swap Activity Rates**: Per-second swap in/out rates from cumulative counters
+- **Memory Pressure Trends**: Track changes in memory availability over time
+- **Page Fault Rates**: Calculate major/minor page fault rates
+- **Cache Hit Ratios**: Derive cache effectiveness metrics
+- **Memory Allocation Velocity**: Track the rate of memory allocation/deallocation
+
+### Planned Delta Fields
+
+When delta support is enabled, the collector will provide additional calculated fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| DeltaSwapIn | float64 | Pages swapped in per second |
+| DeltaSwapOut | float64 | Pages swapped out per second |
+| DeltaPageFaultsMajor | float64 | Major page faults per second |
+| DeltaPageFaultsMinor | float64 | Minor page faults per second |
+| MemoryPressure | float64 | Rate of change in available memory |
+| CacheGrowthRate | float64 | Cache size change per second |
+
 ## Configuration
 
 The Memory Collector is configured through the `performance.CollectionConfig`:

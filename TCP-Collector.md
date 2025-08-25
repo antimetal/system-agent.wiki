@@ -92,6 +92,36 @@ The collector reads from multiple `/proc` filesystem files:
 | `LISTEN` | Listening for incoming connections |
 | `CLOSING` | Both sides simultaneously closed |
 
+## Delta Calculation Support
+
+> **Note**: Delta calculation functionality is currently under development in the `feature/delta-rate-calculation-infrastructure` branch.
+
+### Future Capabilities
+
+The TCP Collector will support automatic delta calculations to provide:
+
+- **Connection Rate Metrics**: New connections, closures, and resets per second
+- **Retransmission Analysis**: Calculate retransmission rates and patterns
+- **Error Rates**: Per-second error rates for various TCP error conditions
+- **Performance Indicators**: Track TCP efficiency and congestion events
+- **Attack Detection**: Identify potential SYN flood or other TCP-based attacks
+
+### Planned Delta Fields
+
+When delta support is enabled, the collector will provide additional calculated fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| ActiveOpensPerSec | float64 | Active connection attempts per second |
+| PassiveOpensPerSec | float64 | Passive connection accepts per second |
+| RetransRate | float64 | Retransmission rate (retrans/total segments) |
+| ErrorRate | float64 | Total TCP errors per second |
+| ResetRate | float64 | RST segments sent per second |
+| ConnectionChurn | float64 | Connection turnover rate |
+| SynFloodIndicator | float64 | Potential SYN flood detection metric |
+| ListenDropRate | float64 | Listen queue drops per second |
+| TimeoutRate | float64 | TCP timeouts per second |
+
 ## Data Structure
 
 The collector returns a `performance.TCPStats` struct containing all metrics:

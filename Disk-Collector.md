@@ -67,9 +67,9 @@ The collector returns an array of `[]*performance.DiskStats` with the following 
 | **IOTime** | uint64 | Total time spent doing I/Os | milliseconds |
 | **WeightedIOTime** | uint64 | Weighted time spent doing I/Os | milliseconds |
 
-### Calculated Fields (Not Populated by Point Collector)
+### Calculated Fields (Reserved for Delta Calculation)
 
-The following fields exist in the DiskStats structure but are set to zero by this collector:
+The following fields exist in the DiskStats structure but are currently set to zero by this point collector:
 
 - `IOPS` - I/O operations per second
 - `ReadBytesPerSec` - Read throughput
@@ -79,7 +79,37 @@ The following fields exist in the DiskStats structure but are set to zero by thi
 - `AvgReadLatency` - Average read latency
 - `AvgWriteLatency` - Average write latency
 
-These fields are intended for rate calculation by continuous collectors or downstream processors.
+These fields are reserved for the delta calculation feature currently under development.
+
+## Delta Calculation Support
+
+> **Note**: Delta calculation functionality is currently under development in the `feature/delta-rate-calculation-infrastructure` branch.
+
+### Future Capabilities
+
+The Disk Collector will support automatic delta calculations to provide:
+
+- **I/O Performance Metrics**: Real-time IOPS, throughput, and latency calculations
+- **Utilization Tracking**: Accurate disk busy percentage based on I/O time deltas
+- **Queue Analysis**: Average queue size and wait time calculations
+- **Merge Efficiency**: Calculate merge ratios for read/write optimization analysis
+- **Performance Anomaly Detection**: Identify sudden changes in I/O patterns
+
+### How Delta Calculation Will Work
+
+When enabled, the delta calculator will:
+
+1. Store previous collection state for each disk
+2. Calculate differences between consecutive collections
+3. Convert cumulative counters to per-second rates
+4. Populate the calculated fields with actual values:
+   - `IOPS` = (delta reads + delta writes) / time interval
+   - `ReadBytesPerSec` = (delta sectors read × 512) / time interval
+   - `WriteBytesPerSec` = (delta sectors written × 512) / time interval
+   - `Utilization` = (delta I/O time / time interval) × 100
+   - `AvgReadLatency` = delta read time / delta reads completed
+   - `AvgWriteLatency` = delta write time / delta writes completed
+   - `AvgQueueSize` = delta weighted I/O time / time interval
 
 ## Data Structure
 

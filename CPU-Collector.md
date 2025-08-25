@@ -73,6 +73,32 @@ The collector implementation can be found at:
 - **Tests**: [`pkg/performance/collectors/cpu_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu_test.go)
 - **Type Definition**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go) (see `CPUStats`)
 
+## Delta Calculation Support
+
+> **Note**: Delta calculation functionality is currently under development in the `feature/delta-rate-calculation-infrastructure` branch.
+
+### Future Capabilities
+
+The CPU Collector will support automatic delta calculations to provide:
+
+- **CPU Utilization Percentages**: Automatic calculation of CPU usage percentages between collection intervals
+- **Per-Second Rates**: Conversion of cumulative counters to per-second rates
+- **State Transitions**: Track changes in CPU state distribution over time
+- **Counter Reset Detection**: Handle counter overflows and system reboots gracefully
+
+### Planned Delta Fields
+
+When delta support is enabled, the collector will provide additional calculated fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| DeltaUser | float64 | User CPU percentage since last collection |
+| DeltaSystem | float64 | System CPU percentage since last collection |
+| DeltaIdle | float64 | Idle CPU percentage since last collection |
+| DeltaIOWait | float64 | I/O wait percentage since last collection |
+| DeltaSteal | float64 | Steal time percentage (virtualized environments) |
+| TotalUtilization | float64 | Total CPU utilization (100 - idle percentage) |
+
 ## Configuration
 
 The CPU Collector is configured through the `CollectionConfig` structure:

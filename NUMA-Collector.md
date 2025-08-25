@@ -81,6 +81,45 @@ Primary implementation: [`pkg/performance/collectors/numa.go`](https://github.co
 - **High `NumaForeign`**: Suggests memory pressure causing cross-node allocations
 - **High `OtherNode`**: Processes frequently accessing memory from remote nodes
 
+## Delta Calculation Support
+
+> **Note**: Delta calculation functionality is currently under development in the `feature/delta-rate-calculation-infrastructure` branch.
+
+### Future Capabilities
+
+The NUMA Collector will support automatic delta calculations to provide:
+
+- **NUMA Allocation Rates**: Per-second allocation rates for each NUMA node
+- **Memory Migration Patterns**: Track inter-node memory movement over time
+- **Locality Efficiency**: Calculate NUMA hit/miss ratios and trends
+- **Memory Pressure Indicators**: Identify nodes under memory pressure
+- **Performance Impact Analysis**: Quantify the performance cost of remote memory access
+
+### Planned Delta Fields
+
+When delta support is enabled, the collector will provide additional calculated fields per NUMA node:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| NumaHitRate | float64 | Successful local allocations per second |
+| NumaMissRate | float64 | Failed local allocations per second |
+| NumaForeignRate | float64 | Remote allocations per second |
+| LocalityRatio | float64 | Ratio of local to total allocations |
+| MemoryPressure | float64 | Rate of memory allocation failures |
+| InterleaveRate | float64 | Interleaved allocations per second |
+| RemoteAccessRate | float64 | Cross-node memory accesses per second |
+| MigrationRate | float64 | Page migrations between nodes per second |
+
+### How Delta Calculation Will Work
+
+The delta calculator will:
+
+1. Track cumulative NUMA statistics from `/sys/devices/system/node/node*/numastat`
+2. Calculate differences between consecutive collections
+3. Convert to per-second rates based on collection interval
+4. Compute efficiency ratios: `LocalityRatio = NumaHit / (NumaHit + NumaMiss)`
+5. Identify performance degradation from increasing remote access patterns
+
 ## Data Structure
 
 ```go
