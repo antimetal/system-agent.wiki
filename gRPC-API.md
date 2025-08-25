@@ -1,509 +1,509 @@
-# gRPC API Reference
+# gRPC API
 
-The Antimetal System Agent communicates with the intake service using gRPC streaming. This page documents the protocol, messages, and integration patterns.
+## Overview
 
-## Protocol Overview
+The Antimetal System Agent uses gRPC for high-performance, bidirectional streaming communication with the Antimetal platform. This document provides detailed information about the gRPC protocols, message formats, and integration patterns.
 
-- **Transport**: gRPC over HTTP/2
-- **Encoding**: Protocol Buffers (proto3)
-- **Pattern**: Bidirectional streaming
-- **Security**: TLS with API key authentication
+## Architecture
 
-## Service Definition
+The agent acts as a gRPC **client** that:
+- Streams infrastructure data to the platform via `IntakeService`
+- Receives configuration updates via `AgentManagementService`
+- Maintains persistent connections with automatic reconnection
+- Implements efficient batching and compression
+
+## IntakeService - Data Streaming
+
+### Service Definition
 
 ```protobuf
 service IntakeService {
-  // Bidirectional streaming for resource updates
-  rpc StreamDeltas(stream DeltaBatch) returns (stream DeltaResponse);
-  
-  // Health check endpoint
-  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+  // Client streaming RPC for sending infrastructure graph deltas
+  rpc Delta(stream DeltaRequest) returns (DeltaResponse);
 }
 ```
 
-## Core Messages
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
 
-### DeltaBatch
+### Core Concepts
 
-The primary message for sending resource updates:
+#### Delta Operations
+
+The agent streams changes to the infrastructure graph using delta operations:
+
+- **CREATE**: Add new objects to the graph
+- **UPDATE**: Modify existing objects
+- **DELETE**: Remove objects from the graph
+- **HEARTBEAT**: Keep objects with TTL alive
+
+#### Object Model
+
+Objects in the graph use a flexible structure:
 
 ```protobuf
-message DeltaBatch {
-  // Unique batch identifier
-  string batch_id = 1;
-  
-  // Timestamp when batch was created
-  google.protobuf.Timestamp timestamp = 2;
-  
-  // Agent metadata
-  AgentInfo agent_info = 3;
-  
-  // Resource deltas in this batch
-  repeated Delta deltas = 4;
-  
-  // Batch sequence number for ordering
-  uint64 sequence = 5;
+message Object {
+  TypeDescriptor type = 1;        // Type information
+  google.protobuf.Any object = 2; // Actual data (polymorphic)
+  Duration ttl = 3;                // Time-to-live
+  string delta_version = 4;        // Version tracking
 }
+```
 
-message AgentInfo {
-  // Agent version
-  string version = 1;
-  
-  // Cluster information
-  string cluster_name = 2;
-  string cloud_provider = 3;
-  string region = 4;
-  
-  // Node information
-  string node_name = 5;
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/resource/v1/object.proto)
+
+#### TTL Management
+
+Objects can have a Time-To-Live (TTL) which enables:
+- Automatic cleanup of stale data
+- Reduced network traffic (heartbeats instead of full updates)
+- Graceful handling of agent disconnections
+
+[Default TTL: 5 minutes](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L35)  
+[Heartbeat interval: 1 minute](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L36)
+
+### Message Formats
+
+#### DeltaRequest
+
+```protobuf
+message DeltaRequest {
+  string client_id = 1;      // Unique agent identifier
+  repeated Delta deltas = 2; // Batch of operations
 }
+```
 
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+
+#### Delta
+
+```protobuf
 message Delta {
-  // Operation type
-  enum Operation {
-    ADD = 0;
-    UPDATE = 1;
-    DELETE = 2;
-  }
-  
-  Operation operation = 1;
-  
-  // Resource that changed
-  Resource resource = 2;
-  
-  // Previous resource state (for updates)
-  Resource previous = 3;
-  
-  // Change timestamp
-  google.protobuf.Timestamp timestamp = 4;
+  DeltaOperation op = 1;       // Operation type
+  repeated Object objects = 2; // Affected objects
+}
+
+enum DeltaOperation {
+  DELTA_OPERATION_CREATE = 0;
+  DELTA_OPERATION_UPDATE = 1;
+  DELTA_OPERATION_DELETE = 2;
+  DELTA_OPERATION_HEARTBEAT = 3;
 }
 ```
 
-### Resource
+[View Delta source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)  
+[View DeltaOperation source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
 
-Generic resource representation:
-
-```protobuf
-message Resource {
-  // Resource identifier
-  ResourceRef ref = 1;
-  
-  // Resource data (varies by type)
-  google.protobuf.Any data = 2;
-  
-  // Resource metadata
-  map<string, string> labels = 3;
-  map<string, string> annotations = 4;
-  
-  // Timestamps
-  google.protobuf.Timestamp created_at = 5;
-  google.protobuf.Timestamp updated_at = 6;
-  
-  // Relationships to other resources
-  repeated Relationship relationships = 7;
-}
-
-message ResourceRef {
-  // Kubernetes-style reference
-  string group = 1;
-  string version = 2;
-  string kind = 3;
-  string namespace = 4;
-  string name = 5;
-  
-  // Unique identifier
-  string uid = 6;
-}
-
-message Relationship {
-  // RDF-style triplet
-  ResourceRef subject = 1;
-  string predicate = 2;
-  ResourceRef object = 3;
-}
-```
-
-### DeltaResponse
-
-Server acknowledgment:
+#### DeltaResponse
 
 ```protobuf
 message DeltaResponse {
-  // Batch ID being acknowledged
-  string batch_id = 1;
-  
-  // Processing status
-  enum Status {
-    SUCCESS = 0;
-    PARTIAL_SUCCESS = 1;
-    FAILURE = 2;
-  }
-  
-  Status status = 2;
-  
-  // Error details if any
-  string error_message = 3;
-  
-  // Successfully processed delta count
-  int32 processed_count = 4;
-  
-  // Server timestamp
-  google.protobuf.Timestamp timestamp = 5;
+  // Empty - serves as acknowledgment
 }
 ```
 
-## Resource Types
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
 
-### Kubernetes Resources
+### Streaming Flow
 
-Common Kubernetes resources collected:
+```mermaid
+sequenceDiagram
+    participant Agent
+    participant Platform
+    
+    Agent->>Platform: Connect with TLS
+    Agent->>Platform: Send auth metadata
+    Agent->>Platform: Open Delta stream
+    
+    loop Continuous Streaming
+        Agent->>Agent: Batch deltas
+        Agent->>Platform: Send DeltaRequest
+        Note over Platform: Process deltas
+    end
+    
+    Agent->>Platform: Close stream
+    Platform-->>Agent: DeltaResponse (ACK)
+```
 
-```protobuf
-// Node information
-message NodeInfo {
-  string provider_id = 1;
-  string kernel_version = 2;
-  string os_image = 3;
-  string container_runtime = 4;
-  string kubelet_version = 5;
-  
-  // Capacity and allocatable
-  map<string, string> capacity = 6;
-  map<string, string> allocatable = 7;
-  
-  // Conditions
-  repeated NodeCondition conditions = 8;
-  
-  // Addresses
-  repeated NodeAddress addresses = 9;
-}
+### Implementation Example
 
-// Pod information
-message PodInfo {
-  string node_name = 1;
-  string phase = 2;
-  string qos_class = 3;
-  
-  // Container statuses
-  repeated ContainerStatus containers = 4;
-  
-  // Resource requests/limits
-  map<string, string> requests = 5;
-  map<string, string> limits = 6;
+```go
+func (w *worker) streamDeltas(ctx context.Context) error {
+    // Add authentication to context
+    authCtx := metadata.NewOutgoingContext(
+        ctx,
+        metadata.Pairs("authorization", fmt.Sprintf("bearer %s", w.apiKey)),
+    )
+    
+    // Open stream
+    stream, err := w.client.Delta(authCtx)
+    if err != nil {
+        return fmt.Errorf("failed to open stream: %w", err)
+    }
+    
+    // Send batched deltas
+    for batch := range w.queue {
+        req := &intakev1.DeltaRequest{
+            ClientId: w.clientID,
+            Deltas:   batch.deltas,
+        }
+        
+        if err := stream.Send(req); err != nil {
+            return fmt.Errorf("failed to send batch: %w", err)
+        }
+    }
+    
+    // Close and receive acknowledgment
+    _, err = stream.CloseAndRecv()
+    return err
 }
 ```
 
-### Performance Metrics
+## AgentManagementService - Configuration Management
+
+### Service Definition
 
 ```protobuf
-message PerformanceMetrics {
-  // Metric type
-  string type = 1;
-  
-  // Collection timestamp
-  google.protobuf.Timestamp timestamp = 2;
-  
-  // Node/container association
-  string node_name = 3;
-  string container_id = 4;
-  
-  // Metric data (type-specific)
-  google.protobuf.Any data = 5;
+service AgentManagementService {
+  // Bidirectional streaming for configuration updates
+  rpc WatchConfig(stream WatchConfigRequest) returns (stream WatchConfigResponse);
 }
+```
 
-// Example: CPU metrics
-message CPUMetrics {
-  double usage_percent = 1;
-  uint64 user_time = 2;
-  uint64 system_time = 3;
-  uint64 idle_time = 4;
-  uint32 core_count = 5;
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+
+### Request Types
+
+```protobuf
+enum WatchConfigRequestType {
+  WATCH_CONFIG_REQUEST_TYPE_INITIAL = 0;  // Initial connection
+  WATCH_CONFIG_REQUEST_TYPE_ACK = 1;      // Acknowledge config
+  WATCH_CONFIG_REQUEST_TYPE_NACK = 2;     // Reject config
 }
+```
+
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+
+### Configuration Flow
+
+```mermaid
+sequenceDiagram
+    participant Agent
+    participant Platform
+    
+    Agent->>Platform: INITIAL request (capabilities)
+    Platform-->>Agent: Configuration response
+    
+    alt Config Valid
+        Agent->>Platform: ACK (sequence number)
+        Agent->>Agent: Apply configuration
+    else Config Invalid
+        Agent->>Platform: NACK (error details)
+        Platform-->>Agent: Alternative config
+    end
+    
+    loop Real-time Updates
+        Platform-->>Agent: Config updates
+        Agent->>Platform: ACK/NACK
+    end
+```
+
+### Message Structures
+
+#### WatchConfigRequest
+
+```protobuf
+message WatchConfigRequest {
+  WatchConfigRequestType type = 1;
+  
+  // For INITIAL requests
+  AgentInstance instance = 2;           // Agent information
+  repeated string capabilities = 3;     // Supported collectors
+  
+  // For ACK/NACK requests
+  uint64 sequence = 4;                  // Response sequence
+  google.rpc.Status error = 5;          // Error for NACK
+}
+```
+
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+
+#### WatchConfigResponse
+
+```protobuf
+message WatchConfigResponse {
+  uint64 sequence = 1;                  // For correlation
+  AgentConfig config = 2;               // Configuration data
+}
+```
+
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+
+## Authentication
+
+### Bearer Token Authentication
+
+```go
+// Create metadata with bearer token
+md := metadata.Pairs("authorization", fmt.Sprintf("bearer %s", apiKey))
+
+// Add to outgoing context
+ctx := metadata.NewOutgoingContext(context.Background(), md)
+```
+
+[View implementation](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L287)
+
+### TLS Configuration
+
+```go
+// Create TLS credentials
+creds := credentials.NewTLS(&tls.Config{
+    ServerName: "api.antimetal.com",
+})
+
+// Dial with credentials
+conn, err := grpc.Dial(
+    address,
+    grpc.WithTransportCredentials(creds),
+)
 ```
 
 ## Connection Management
 
-### Authentication
+### Connection Options
 
 ```go
-// Client setup with API key
-creds := credentials.NewTLS(&tls.Config{})
+// Recommended connection options
 opts := []grpc.DialOption{
     grpc.WithTransportCredentials(creds),
-    grpc.WithPerRPCCredentials(&apiKeyAuth{
-        apiKey: "YOUR_API_KEY",
+    grpc.WithKeepaliveParams(keepalive.ClientParameters{
+        Time:                10 * time.Second,
+        Timeout:             5 * time.Second,
+        PermitWithoutStream: true,
     }),
+    grpc.WithDefaultCallOptions(
+        grpc.MaxCallRecvMsgSize(10 * 1024 * 1024), // 10MB
+        grpc.MaxCallSendMsgSize(10 * 1024 * 1024), // 10MB
+    ),
 }
-
-conn, err := grpc.Dial("intake.antimetal.com:443", opts...)
 ```
 
-### Stream Lifecycle
+### Retry and Backoff
 
 ```go
-// 1. Create client and stream
-client := intake.NewIntakeServiceClient(conn)
-stream, err := client.StreamDeltas(ctx)
-
-// 2. Send agent info on connect
-err = stream.Send(&DeltaBatch{
-    BatchId:   uuid.New().String(),
-    Timestamp: timestamppb.Now(),
-    AgentInfo: &AgentInfo{
-        Version:      version,
-        ClusterName:  clusterName,
-        CloudProvider: provider,
-        Region:       region,
-        NodeName:     nodeName,
-    },
-})
-
-// 3. Stream deltas
-for batch := range batchChannel {
-    err = stream.Send(batch)
-    if err != nil {
-        // Handle reconnection
-    }
+// Exponential backoff configuration
+backoffConfig := backoff.Config{
+    BaseDelay:  1.0 * time.Second,
+    Multiplier: 1.6,
+    Jitter:     0.2,
+    MaxDelay:   120 * time.Second,
 }
+```
 
-// 4. Receive acknowledgments
+### Stream Lifecycle Management
+
+```go
+const maxStreamAge = 10 * time.Minute  // [View source](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L141)
+
+// Recreate streams periodically
+ticker := time.NewTicker(maxStreamAge)
+defer ticker.Stop()
+
 for {
-    resp, err := stream.Recv()
-    if err != nil {
-        // Handle errors
+    select {
+    case <-ticker.C:
+        // Close old stream
+        stream.CloseSend()
+        // Create new stream
+        stream = createNewStream()
     }
-    // Process response
 }
 ```
 
-### Error Handling
+## Performance Optimization
+
+### Batching Strategy
 
 ```go
-// Exponential backoff for reconnection
-backoff := backoff.NewExponentialBackOff()
-backoff.MaxElapsedTime = 0 // Infinite retries
-
-operation := func() error {
-    stream, err = client.StreamDeltas(ctx)
-    if err != nil {
-        return err
-    }
-    return streamLoop(stream)
-}
-
-err = backoff.Retry(operation, backoff)
+const (
+    maxBatchSize = 100              // Maximum deltas per batch
+    flushPeriod  = 1 * time.Second  // Maximum time before flush
+)
 ```
 
-## Batching Strategy
-
-### Batch Configuration
+[View constants](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L37-L38)
 
 ```go
-type BatchConfig struct {
-    MaxSize       int           // Max deltas per batch
-    MaxWait       time.Duration // Max time before sending
-    MaxBytes      int           // Max batch size in bytes
-}
 
-// Default configuration
-config := BatchConfig{
-    MaxSize:  100,
-    MaxWait:  10 * time.Second,
-    MaxBytes: 1 * 1024 * 1024, // 1MB
-}
-```
+// Batch deltas for efficiency
+batch := make([]*Delta, 0, maxBatchSize)
+timer := time.NewTimer(flushPeriod)
 
-### Batching Logic
-
-```go
-func (b *Batcher) Run(ctx context.Context) {
-    ticker := time.NewTicker(b.config.MaxWait)
-    defer ticker.Stop()
-    
-    var batch []*Delta
-    
-    for {
-        select {
-        case delta := <-b.input:
-            batch = append(batch, delta)
-            
-            if b.shouldSend(batch) {
-                b.send(batch)
-                batch = nil
-            }
-            
-        case <-ticker.C:
-            if len(batch) > 0 {
-                b.send(batch)
-                batch = nil
-            }
-            
-        case <-ctx.Done():
-            return
+for {
+    select {
+    case delta := <-deltaChan:
+        batch = append(batch, delta)
+        if len(batch) >= maxBatchSize {
+            sendBatch(batch)
+            batch = batch[:0]
+            timer.Reset(flushPeriod)
         }
+    case <-timer.C:
+        if len(batch) > 0 {
+            sendBatch(batch)
+            batch = batch[:0]
+        }
+        timer.Reset(flushPeriod)
     }
 }
 ```
 
-## Best Practices
+### Compression
 
-### 1. Connection Management
-
-- Use exponential backoff for reconnections
-- Implement heartbeat/keepalive
-- Handle stream termination gracefully
-- Monitor connection health metrics
-
-### 2. Batching
-
-- Balance between latency and throughput
-- Consider message size limits (4MB default)
-- Group related changes in same batch
-- Maintain order for dependent resources
-
-### 3. Error Handling
-
-- Implement circuit breakers
-- Queue messages during outages
-- Log failed batches for debugging
-- Monitor acknowledgment rates
-
-### 4. Performance
-
-- Use connection pooling for multiple streams
-- Compress large payloads
-- Implement client-side rate limiting
-- Monitor memory usage of queues
-
-## Integration Examples
-
-### Basic Client
+gRPC automatically applies gzip compression when beneficial:
 
 ```go
-package main
+// Enable compression
+import _ "google.golang.org/grpc/encoding/gzip"
 
-import (
-    "context"
-    "log"
-    
-    "google.golang.org/grpc"
-    "github.com/antimetal/system-agent/api/intake"
-)
-
-func main() {
-    // Connect to intake service
-    conn, err := grpc.Dial("intake.antimetal.com:443",
-        grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{})),
-    )
-    if err != nil {
-        log.Fatal(err)
-    }
-    defer conn.Close()
-    
-    // Create client
-    client := intake.NewIntakeServiceClient(conn)
-    
-    // Start streaming
-    stream, err := client.StreamDeltas(context.Background())
-    if err != nil {
-        log.Fatal(err)
-    }
-    
-    // Send updates
-    // ... your integration logic ...
-}
+// Use in calls
+grpc.UseCompressor(gzip.Name)
 ```
 
-### Custom Resource Integration
+## Error Handling
+
+### Error Categories
+
+| Error Type | Handling Strategy |
+|------------|-------------------|
+| Network failures | Exponential backoff retry |
+| Authentication errors | Refresh token and retry |
+| Invalid data | Log and skip item |
+| Rate limiting | Slow down with backoff |
+| Stream age exceeded | Recreate stream |
+
+### Error Recovery Example
 
 ```go
-// Define your resource type
-type CustomResource struct {
-    Name   string
-    Status string
-    Metrics map[string]float64
-}
-
-// Convert to Resource message
-func (c *CustomResource) ToResource() *Resource {
-    data, _ := anypb.New(&CustomResourceProto{
-        Name:    c.Name,
-        Status:  c.Status,
-        Metrics: c.Metrics,
-    })
+func (w *worker) handleStreamError(err error) {
+    status, ok := status.FromError(err)
+    if !ok {
+        // Non-gRPC error
+        w.logger.Error(err, "stream error")
+        return
+    }
     
-    return &Resource{
-        Ref: &ResourceRef{
-            Group:   "custom.io",
-            Version: "v1",
-            Kind:    "CustomResource",
-            Name:    c.Name,
-        },
-        Data: data,
-        UpdatedAt: timestamppb.Now(),
+    switch status.Code() {
+    case codes.Unavailable:
+        // Network issue - retry with backoff
+        w.reconnectWithBackoff()
+    case codes.Unauthenticated:
+        // Auth failure - refresh token
+        w.refreshAuthentication()
+    case codes.ResourceExhausted:
+        // Rate limit - slow down
+        w.increaseDelay()
+    default:
+        w.logger.Error(err, "unexpected error", "code", status.Code())
     }
 }
 ```
 
-## Monitoring Integration
+## Monitoring and Observability
 
-### Metrics to Track
+### Metrics
+
+Key metrics to monitor:
+
+- Stream duration and age
+- Batch size and frequency
+- Delta operation counts by type
+- Error rates by category
+- Latency percentiles
+
+### Logging
 
 ```go
-var (
-    batchesSent = prometheus.NewCounterVec(
-        prometheus.CounterOpts{
-            Name: "intake_batches_sent_total",
-            Help: "Total number of batches sent",
-        },
-        []string{"status"},
-    )
-    
-    deltasQueued = prometheus.NewGauge(
-        prometheus.GaugeOpts{
-            Name: "intake_deltas_queued",
-            Help: "Number of deltas waiting to be sent",
-        },
-    )
-    
-    streamDuration = prometheus.NewHistogram(
-        prometheus.HistogramOpts{
-            Name: "intake_stream_duration_seconds",
-            Help: "Duration of stream connections",
-        },
-    )
+// Structured logging for debugging
+logger.Info("stream metrics",
+    "stream_id", streamID,
+    "duration", time.Since(startTime),
+    "deltas_sent", deltaCount,
+    "batches_sent", batchCount,
+    "errors", errorCount,
 )
 ```
 
-### Health Checks
+## Protocol Buffer Schema
 
-```go
-func (c *IntakeClient) IsHealthy() bool {
-    ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-    defer cancel()
-    
-    resp, err := c.client.HealthCheck(ctx, &HealthRequest{})
-    if err != nil {
-        return false
-    }
-    
-    return resp.Status == HealthResponse_HEALTHY
-}
+### Generated Go Code
+
+The protobuf-generated Go code is located at:
+
+- [IntakeService](https://github.com/antimetal/system-agent/blob/main/pkg/api/service/resource/v1/intake.pb.go) - Intake service and messages
+- [AgentManagementService](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/service/agent/v1/service.pb.go) - Config management service
+- [Object Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/resource/v1/object.pb.go) - Core object definitions
+- [Agent Config](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/agent/v1/config.pb.go) - Configuration structures
+- [Agent Instance](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/agent/v1/instance.pb.go) - Agent instance data
+- [Hardware Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/hardware/v1/hardware.pb.go) - Hardware metrics
+- [Linux Runtime](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/runtime/v1/linux.pb.go) - Linux-specific types
+
+### Protobuf Generation
+
+The Go code is generated from `.proto` files using:
+
+```bash
+protoc --go_out=. --go-grpc_out=. \
+    --go_opt=paths=source_relative \
+    --go-grpc_opt=paths=source_relative \
+    *.proto
 ```
 
-## Protobuf Files
+Note: The actual `.proto` source files are not included in the public repository.
 
-The complete protobuf definitions are available in:
+## Security Considerations
 
-- [`api/intake/v1/intake.proto`](https://github.com/antimetal/system-agent/blob/main/api/intake/v1/intake.proto)
-- [`api/common/v1/resource.proto`](https://github.com/antimetal/system-agent/blob/main/api/common/v1/resource.proto)
+### TLS Requirements
 
-## Next Steps
+- Minimum TLS version: 1.2
+- Strong cipher suites only
+- Certificate validation required
+- Server name verification
 
-- [Resource Types](Resource-Types) - Detailed resource schemas
-- [Performance Metrics](Performance-Metrics) - Available metric types
-- [Integration Guide](Integration-Guide) - Step-by-step integration
+### Token Management
 
----
+- Tokens should be stored securely
+- Implement token rotation
+- Never log tokens
+- Use short-lived tokens when possible
 
-*Need help? Contact support@antimetal.com*
+## Troubleshooting
+
+### Common Issues
+
+| Issue | Cause | Solution |
+|-------|-------|----------|
+| Connection refused | Wrong address/port | Verify intake address configuration |
+| Authentication failed | Invalid/expired token | Check API key validity |
+| Stream closes immediately | Protocol mismatch | Verify protobuf versions |
+| High memory usage | Large batch sizes | Reduce maxBatchSize |
+| Missing data | TTL expiration | Decrease heartbeat interval |
+
+### Debug Logging
+
+Enable verbose gRPC logging:
+
+```go
+import "google.golang.org/grpc/grpclog"
+
+// Enable debug logging
+grpclog.SetLoggerV2(grpclog.NewLoggerV2(
+    os.Stdout, os.Stdout, os.Stderr,
+))
+```
+
+## Related Documentation
+
+- [API Reference](API-Reference) - Complete API documentation
+- [Architecture Overview](Architecture-Overview) - System architecture
+- [Performance Monitoring](Performance-Monitoring) - Collector details
+- [Configuration Guide](Configuration-Guide) - Agent configuration

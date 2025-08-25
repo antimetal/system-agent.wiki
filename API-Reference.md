@@ -1,507 +1,310 @@
 # API Reference
 
-> **⚠️ Work in Progress**: This documentation is currently being developed and may be incomplete or subject to change.
-
 ## Overview
 
-This document provides a complete reference for the Antimetal System Agent APIs, including the gRPC intake protocol, REST API endpoints, and client libraries.
+The Antimetal System Agent uses gRPC APIs to stream infrastructure data to the platform and receive configuration updates. This document describes the agent-side implementation of these APIs.
 
-## gRPC Intake API
+> **Note**: The System Agent is a data collector and streamer, not an API server. It connects to the Antimetal platform and streams data using the protocols described here.
 
-The System Agent communicates with the Antimetal platform using gRPC with Protocol Buffers.
+## gRPC Services
 
-### Service Definition
+The System Agent implements two primary gRPC services for communication with the Antimetal platform:
+
+### 1. IntakeService - Data Streaming
+
+The IntakeService handles streaming infrastructure graph changes to the platform using delta operations.
+
+#### Service Definition
 
 ```protobuf
 service IntakeService {
-  // Stream Kubernetes resources
-  rpc StreamResources(stream ResourceBatch) returns (stream ResourceResponse);
-  
-  // Send performance metrics
-  rpc SendMetrics(MetricsBatch) returns (MetricsResponse);
-  
-  // Agent health check
-  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+  // Stream infrastructure graph changes using delta operations
+  // Client streaming: agent sends stream of DeltaRequest, receives single DeltaResponse
+  rpc Delta(stream DeltaRequest) returns (DeltaResponse);
 }
 ```
 
-### Message Types
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
 
-#### ResourceBatch
+#### Message Types
+
+##### DeltaRequest
 
 ```protobuf
-message ResourceBatch {
-  string cluster_name = 1;
-  string agent_version = 2;
-  google.protobuf.Timestamp timestamp = 3;
-  repeated Resource resources = 4;
-}
-
-message Resource {
-  string api_version = 1;
-  string kind = 2;
-  ObjectMeta metadata = 3;
-  google.protobuf.Any spec = 4;
-  google.protobuf.Any status = 5;
+message DeltaRequest {
+  string client_id = 1;      // Unique identifier for the agent
+  repeated Delta deltas = 2; // Batch of delta operations
 }
 ```
 
-#### MetricsBatch
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+
+##### Delta
 
 ```protobuf
-message MetricsBatch {
-  string cluster_name = 1;
-  string node_name = 2;
-  google.protobuf.Timestamp timestamp = 3;
-  repeated Metric metrics = 4;
-}
-
-message Metric {
-  string type = 1;
-  google.protobuf.Any data = 2;
+message Delta {
+  DeltaOperation op = 1;        // Operation type (CREATE, UPDATE, DELETE, HEARTBEAT)
+  repeated Object objects = 2;  // Objects affected by this delta
 }
 ```
 
-### Connection Management
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+
+##### DeltaOperation
+
+```protobuf
+enum DeltaOperation {
+  DELTA_OPERATION_CREATE = 0;    // Create new object in graph
+  DELTA_OPERATION_UPDATE = 1;    // Update existing object
+  DELTA_OPERATION_DELETE = 2;    // Remove object from graph
+  DELTA_OPERATION_HEARTBEAT = 3; // Keep object with TTL alive
+}
+```
+
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+
+##### Object
+
+Objects use a flexible structure with TTL support:
+
+```protobuf
+message Object {
+  TypeDescriptor type = 1;     // Object type information
+  google.protobuf.Any object = 2; // Actual object data
+  Duration ttl = 3;             // Time-to-live for the object
+  string delta_version = 4;     // Version for state tracking
+}
+```
+
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/resource/v1/object.proto)
+
+##### DeltaResponse
+
+```protobuf
+message DeltaResponse {
+  // Empty - acknowledgment only
+}
+```
+
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+
+#### Key Concepts
+
+**TTL (Time-to-Live)**: Objects can have a TTL, after which they're automatically removed from the graph unless kept alive by heartbeat operations. [Default: 5 minutes](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L35)
+
+**Heartbeat Operations**: Special delta operations that refresh an object's TTL without modifying its data. [Interval: 1 minute](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L36)
+
+**Delta Versioning**: Each object includes a `delta_version` for state tracking and consistency. [Implementation](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L46-L56)
+
+**Batching**: Multiple deltas are batched together for efficient transmission. [Default batch size: 100](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L37)
+
+### 2. AgentManagementService - Configuration Management
+
+The AgentManagementService handles bidirectional streaming for agent configuration updates.
+
+#### Service Definition
+
+```protobuf
+service AgentManagementService {
+  // Bidirectional streaming for agent configuration management
+  rpc WatchConfig(stream WatchConfigRequest) returns (stream WatchConfigResponse);
+}
+```
+
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+
+#### Request Types
+
+```protobuf
+enum WatchConfigRequestType {
+  WATCH_CONFIG_REQUEST_TYPE_INITIAL = 0;  // Initial connection with capabilities
+  WATCH_CONFIG_REQUEST_TYPE_ACK = 1;      // Acknowledge successful config application
+  WATCH_CONFIG_REQUEST_TYPE_NACK = 2;     // Reject config with error details
+}
+```
+
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+
+#### Message Flow
+
+1. **Initial Request**: Agent sends capabilities and current configuration
+2. **Config Response**: Server sends configuration updates
+3. **ACK/NACK**: Agent acknowledges or rejects configuration
+4. **Continuous Updates**: Stream remains open for real-time updates
+
+## Authentication
+
+The System Agent authenticates using bearer tokens in gRPC metadata:
 
 ```go
-// Example connection setup
-conn, err := grpc.Dial(
-    "grpc.antimetal.com:443",
-    grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{})),
-    grpc.WithPerRPCCredentials(tokenAuth{token: apiKey}),
-)
-
-client := pb.NewIntakeServiceClient(conn)
+// Authentication header format
+metadata.Pairs("authorization", fmt.Sprintf("bearer %s", apiKey))
 ```
 
-## REST API
+[View implementation](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L287)
 
-The Antimetal platform provides REST APIs for querying collected data.
+## Connection Management
 
-### Authentication
-
-All API requests require authentication:
-
-```bash
-curl -H "Authorization: Bearer YOUR_API_KEY" \
-  https://api.antimetal.com/v1/clusters
-```
-
-### Base URL
-
-```
-https://api.antimetal.com/v1
-```
-
-### Endpoints
-
-#### List Clusters
-
-```http
-GET /clusters
-```
-
-Response:
-
-```json
-{
-  "clusters": [
-    {
-      "name": "production-eks",
-      "provider": "aws",
-      "region": "us-west-2",
-      "node_count": 50,
-      "created_at": "2024-01-01T00:00:00Z"
-    }
-  ]
-}
-```
-
-#### Get Cluster Details
-
-```http
-GET /clusters/{cluster_name}
-```
-
-Response:
-
-```json
-{
-  "name": "production-eks",
-  "provider": "aws",
-  "region": "us-west-2",
-  "version": "1.28",
-  "node_count": 50,
-  "pod_count": 523,
-  "status": "healthy"
-}
-```
-
-#### Get Cluster Metrics
-
-```http
-GET /clusters/{cluster_name}/metrics
-```
-
-Query Parameters:
-
-- `start_time` - ISO 8601 timestamp
-- `end_time` - ISO 8601 timestamp
-- `resolution` - Data resolution (1m, 5m, 1h, 1d)
-- `metrics` - Comma-separated metric types
-
-Response:
-
-```json
-{
-  "cluster_name": "production-eks",
-  "time_range": {
-    "start": "2024-01-15T00:00:00Z",
-    "end": "2024-01-15T12:00:00Z"
-  },
-  "metrics": {
-    "cpu": {
-      "datapoints": [
-        {"timestamp": "2024-01-15T00:00:00Z", "value": 45.2},
-        {"timestamp": "2024-01-15T00:05:00Z", "value": 46.8}
-      ]
-    },
-    "memory": {
-      "datapoints": [
-        {"timestamp": "2024-01-15T00:00:00Z", "value": 68.5},
-        {"timestamp": "2024-01-15T00:05:00Z", "value": 69.1}
-      ]
-    }
-  }
-}
-```
-
-#### Get Resources
-
-```http
-GET /clusters/{cluster_name}/resources
-```
-
-Query Parameters:
-
-- `type` - Resource type (pods, nodes, deployments)
-- `namespace` - Kubernetes namespace
-- `labels` - Label selector (key=value)
-
-Response:
-
-```json
-{
-  "resources": [
-    {
-      "type": "Pod",
-      "namespace": "default",
-      "name": "nginx-7c5d7df5c8-xkz9w",
-      "labels": {
-        "app": "nginx"
-      },
-      "cpu_request": 0.1,
-      "cpu_limit": 0.5,
-      "memory_request": 134217728,
-      "memory_limit": 536870912
-    }
-  ]
-}
-```
-
-#### Get Cost Analysis
-
-```http
-GET /clusters/{cluster_name}/costs
-```
-
-Query Parameters:
-
-- `period` - Time period (hour, day, week, month)
-- `group_by` - Grouping (namespace, label, resource_type)
-
-Response:
-
-```json
-{
-  "total_cost": 1234.56,
-  "currency": "USD",
-  "period": "day",
-  "breakdown": [
-    {
-      "category": "compute",
-      "cost": 890.12,
-      "percentage": 72.1
-    },
-    {
-      "category": "storage",
-      "cost": 234.44,
-      "percentage": 19.0
-    },
-    {
-      "category": "network",
-      "cost": 110.00,
-      "percentage": 8.9
-    }
-  ]
-}
-```
-
-#### Get Recommendations
-
-```http
-GET /clusters/{cluster_name}/recommendations
-```
-
-Response:
-
-```json
-{
-  "recommendations": [
-    {
-      "id": "rec-12345",
-      "type": "right_sizing",
-      "resource": "deployment/api-server",
-      "namespace": "production",
-      "current_cost": 150.00,
-      "recommended_cost": 75.00,
-      "monthly_savings": 2250.00,
-      "confidence": 0.95,
-      "actions": [
-        {
-          "type": "update_resource",
-          "field": "spec.containers[0].resources.requests.cpu",
-          "current_value": "1000m",
-          "recommended_value": "500m"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### Error Responses
-
-All errors follow a consistent format:
-
-```json
-{
-  "error": {
-    "code": "RESOURCE_NOT_FOUND",
-    "message": "Cluster 'unknown-cluster' not found",
-    "details": {
-      "cluster_name": "unknown-cluster"
-    }
-  }
-}
-```
-
-Error Codes:
-
-- `UNAUTHORIZED` - Invalid or missing API key
-- `FORBIDDEN` - Insufficient permissions
-- `RESOURCE_NOT_FOUND` - Resource doesn't exist
-- `INVALID_REQUEST` - Malformed request
-- `RATE_LIMITED` - Too many requests
-- `INTERNAL_ERROR` - Server error
-
-## Client Libraries
-
-### Go Client
-
-Installation:
-
-```bash
-go get github.com/antimetal/go-client
-```
-
-Usage:
+### gRPC Connection Setup
 
 ```go
 import (
-    "github.com/antimetal/go-client"
-    "context"
+    "google.golang.org/grpc"
+    "google.golang.org/grpc/credentials"
+    "google.golang.org/grpc/metadata"
 )
 
-client := antimetal.NewClient("YOUR_API_KEY")
+// Create secure connection
+conn, err := grpc.Dial(
+    intakeAddress,
+    grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{})),
+)
 
-// Get cluster metrics
-metrics, err := client.GetClusterMetrics(ctx, "production-eks", 
-    antimetal.MetricsOptions{
-        StartTime: time.Now().Add(-1 * time.Hour),
-        EndTime:   time.Now(),
-        Resolution: "5m",
+// Create client
+client := intakev1.NewIntakeServiceClient(conn)
+```
+
+### Streaming Pattern
+
+```go
+// Create streaming context with authentication
+ctx := metadata.NewOutgoingContext(
+    context.Background(),
+    metadata.Pairs("authorization", fmt.Sprintf("bearer %s", apiKey)),
+)
+
+// Open stream
+stream, err := client.Delta(ctx)
+
+// Send delta batches
+for _, batch := range batches {
+    err := stream.Send(&intakev1.DeltaRequest{
+        ClientId: clientID,
+        Deltas:   batch,
     })
+}
 
-// Get recommendations
-recommendations, err := client.GetRecommendations(ctx, "production-eks")
+// Close stream and receive response
+response, err := stream.CloseAndRecv()
 ```
 
-### Python Client
+## Data Types
 
-Installation:
+The System Agent streams various infrastructure data types:
 
-```bash
-pip install antimetal
+### Hardware Metrics
+- CPU information and statistics
+- Memory utilization
+- Disk I/O and capacity
+- Network interface statistics
+- NUMA topology
+
+### Kubernetes Resources
+- Pods, Services, Deployments
+- ConfigMaps, Secrets
+- Nodes, Namespaces
+- Custom Resources
+
+### Runtime Information
+- Process statistics
+- Container metrics
+- eBPF events (execsnoop)
+- System load and kernel messages
+
+## Error Handling
+
+### Retry Logic
+
+The agent implements exponential backoff for connection failures:
+
+```go
+backoff := backoff.NewExponentialBackOff()
+backoff.MaxElapsedTime = 5 * time.Minute
 ```
 
-Usage:
+### Stream Management
 
-```python
-from antimetal import Client
-from datetime import datetime, timedelta
+- Streams are recreated after `maxStreamAge` (default: 10 minutes)
+- Automatic reconnection on stream failures
+- Graceful shutdown with context cancellation
 
-client = Client(api_key="YOUR_API_KEY")
+## Performance Considerations
 
-# Get cluster metrics
-metrics = client.get_cluster_metrics(
-    "production-eks",
-    start_time=datetime.now() - timedelta(hours=1),
-    end_time=datetime.now(),
-    resolution="5m"
+### Batching
+- Default batch size: 100 deltas
+- Flush period: 1 second
+- Automatic flush on batch size or timeout
+
+### Rate Limiting
+- Workqueue with rate limiting for batch processing
+- Prevents overwhelming the platform with data
+
+### Resource Efficiency
+- Heartbeat interval: 1 minute (reduces unnecessary updates)
+- Delta compression through batching
+- Efficient protobuf encoding
+
+## Integration Example
+
+Complete example of agent integration:
+
+```go
+package main
+
+import (
+    "context"
+    "time"
+    
+    intakev1 "github.com/antimetal/agent/pkg/api/service/resource/v1"
+    resourcev1 "github.com/antimetal/agent/pkg/api/resource/v1"
 )
 
-# Get recommendations
-recommendations = client.get_recommendations("production-eks")
-for rec in recommendations:
-    print(f"{rec.resource}: Save ${rec.monthly_savings}/month")
-```
-
-### Node.js Client
-
-Installation:
-
-```bash
-npm install @antimetal/client
-```
-
-Usage:
-
-```javascript
-const { AntimetalClient } = require('@antimetal/client');
-
-const client = new AntimetalClient({ apiKey: 'YOUR_API_KEY' });
-
-// Get cluster metrics
-const metrics = await client.getClusterMetrics('production-eks', {
-    startTime: new Date(Date.now() - 3600000),
-    endTime: new Date(),
-    resolution: '5m'
-});
-
-// Get recommendations
-const recommendations = await client.getRecommendations('production-eks');
-```
-
-## Rate Limiting
-
-API requests are rate limited:
-
-- **Default**: 1000 requests/hour
-- **Burst**: 100 requests/minute
-- **Per-cluster metrics**: 10 requests/minute
-
-Rate limit information is included in response headers:
-
-```
-X-RateLimit-Limit: 1000
-X-RateLimit-Remaining: 950
-X-RateLimit-Reset: 1705325400
-```
-
-## Pagination
-
-List endpoints support pagination:
-
-```http
-GET /clusters/{cluster_name}/resources?page=2&per_page=100
-```
-
-Response includes pagination metadata:
-
-```json
-{
-  "resources": [...],
-  "pagination": {
-    "page": 2,
-    "per_page": 100,
-    "total": 523,
-    "total_pages": 6
-  }
+func streamDeltas(client intakev1.IntakeServiceClient, apiKey string) error {
+    // Create context with auth
+    ctx := metadata.NewOutgoingContext(
+        context.Background(),
+        metadata.Pairs("authorization", fmt.Sprintf("bearer %s", apiKey)),
+    )
+    
+    // Open stream
+    stream, err := client.Delta(ctx)
+    if err != nil {
+        return err
+    }
+    
+    // Create delta batch
+    delta := &intakev1.Delta{
+        Op: intakev1.DeltaOperation_DELTA_OPERATION_CREATE,
+        Objects: []*resourcev1.Object{
+            // Your objects here
+        },
+    }
+    
+    // Send request
+    err = stream.Send(&intakev1.DeltaRequest{
+        ClientId: "agent-123",
+        Deltas:   []*intakev1.Delta{delta},
+    })
+    
+    // Close and receive response
+    _, err = stream.CloseAndRecv()
+    return err
 }
 ```
 
-## Webhooks
+## Protocol Buffer Definitions
 
-Configure webhooks for real-time notifications:
+The generated Go code from protobuf definitions can be found at:
 
-```http
-POST /webhooks
-```
+- [IntakeService](https://github.com/antimetal/system-agent/blob/main/pkg/api/service/resource/v1/intake.pb.go) - Data streaming service
+- [AgentManagementService](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/service/agent/v1/service.pb.go) - Configuration management
+- [Object & TypeDescriptor](https://github.com/antimetal/system-agent/blob/main/pkg/api/resource/v1/object.pb.go) - Core data types
+- [Agent Config Types](https://github.com/antimetal/system-agent/tree/main/pkg/api/antimetal/agent/v1) - Configuration structures
+- [Hardware Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/hardware/v1/hardware.pb.go) - Hardware metrics
+- [Runtime Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/runtime/v1/linux.pb.go) - Linux runtime info
 
-Request:
+## Related Documentation
 
-```json
-{
-  "url": "https://your-domain.com/webhook",
-  "events": ["cost.anomaly", "resource.optimization"],
-  "secret": "your-webhook-secret"
-}
-```
-
-Webhook payload:
-
-```json
-{
-  "event": "cost.anomaly",
-  "timestamp": "2024-01-15T10:30:00Z",
-  "cluster": "production-eks",
-  "data": {
-    "current_cost": 5000,
-    "expected_cost": 3000,
-    "anomaly_score": 0.92
-  }
-}
-```
-
-## API Versioning
-
-The API uses URL versioning:
-
-- Current version: `v1`
-- Version in URL: `https://api.antimetal.com/v1/...`
-
-Deprecated features include:
-
-- `Sunset` header with deprecation date
-- `Deprecation` header with deprecation notice
-
-## SDK Configuration
-
-### Environment Variables
-
-```bash
-export ANTIMETAL_API_KEY="your-api-key"
-export ANTIMETAL_API_URL="https://api.antimetal.com/v1"
-export ANTIMETAL_TIMEOUT="30s"
-```
-
-### Configuration File
-
-```yaml
-# .antimetal.yml
-api_key: ${ANTIMETAL_API_KEY}
-api_url: https://api.antimetal.com/v1
-timeout: 30s
-retry:
-  max_attempts: 3
-  backoff: exponential
-```
-
-## See Also
-
-- [gRPC API](gRPC-API) - Detailed gRPC protocol
-- [Integration Guide](Integration-Guide) - Integration examples
-- [Resource Types](Resource-Types) - Data models
-- [Configuration Guide](Configuration-Guide) - Client configuration
+- [Architecture Overview](Architecture-Overview) - System architecture and components
+- [Performance Monitoring](Performance-Monitoring) - Collector implementations
+- [Configuration Guide](Configuration-Guide) - Agent configuration options
