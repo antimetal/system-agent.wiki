@@ -23,7 +23,7 @@ service IntakeService {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto#L27-L29)
 
 ### Core Concepts
 
@@ -49,7 +49,7 @@ message Object {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/resource/v1/object.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/resource/v1/object.proto#L27-L54)
 
 #### TTL Management
 
@@ -72,7 +72,7 @@ message DeltaRequest {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto#L31-L34)
 
 #### Delta
 
@@ -90,8 +90,8 @@ enum DeltaOperation {
 }
 ```
 
-[View Delta source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)  
-[View DeltaOperation source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+[View Delta source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto#L39-L42)  
+[View DeltaOperation source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto#L45-L55)
 
 #### DeltaResponse
 
@@ -101,7 +101,7 @@ message DeltaResponse {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/resource/v1/intake.proto#L36)
 
 ### Streaming Flow
 
@@ -169,7 +169,7 @@ service AgentManagementService {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto#L313-L320)
 
 ### Request Types
 
@@ -181,7 +181,7 @@ enum WatchConfigRequestType {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto#L324-L340)
 
 ### Configuration Flow
 
@@ -225,7 +225,7 @@ message WatchConfigRequest {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto#L345-L372)
 
 #### WatchConfigResponse
 
@@ -236,7 +236,7 @@ message WatchConfigResponse {
 }
 ```
 
-[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto)
+[View source](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto#L376-L386)
 
 ## Authentication
 
