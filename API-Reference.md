@@ -111,7 +111,7 @@ service AgentManagementService {
 }
 ```
 
-[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto)
 
 #### Request Types
 
@@ -123,7 +123,7 @@ enum WatchConfigRequestType {
 }
 ```
 
-[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/service/agent/v1/service.proto)
+[View in GitHub](https://github.com/antimetal/apis/blob/817bb5cba5b07b4ce7e9c6b73f9fc7b9c4bd9478/api/antimetal/service/agent/v1/service.proto)
 
 #### Message Flow
 
