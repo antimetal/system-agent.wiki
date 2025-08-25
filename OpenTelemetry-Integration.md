@@ -424,6 +424,20 @@ Check semantic conventions mapping in transformer logic.
 - Set up alerts for consumer failures
 - Track export success rates
 
+## Extensible Architecture
+
+The OpenTelemetry integration is part of a broader extensible metrics pipeline. While OpenTelemetry provides standardized export capabilities, the architecture supports multiple concurrent consumers:
+
+### Current Implementation
+- **OpenTelemetry Consumer**: OTLP gRPC export with semantic conventions
+
+### Future Extensions
+- **Prometheus Consumer**: Direct remote write without OpenTelemetry Collector overhead  
+- **Custom HTTP Consumer**: Integration with proprietary monitoring systems
+- **Message Queue Consumer**: Export to Kafka, RabbitMQ, or other message brokers
+
+The event-driven pipeline allows multiple consumers to operate simultaneously, enabling hybrid observability strategies where different metrics can be exported to different backends based on organizational needs.
+
 ## Related Documentation
 
 - [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture.md)

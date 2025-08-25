@@ -14,8 +14,14 @@ graph TD
     B --> C[Event Bus]
     C --> D[Metrics Router]
     D --> E[OpenTelemetry Consumer]
+    D --> I[Prometheus Consumer]
+    D --> J[Custom HTTP Consumer]
     E --> F[OTLP gRPC Exporter]
+    I --> K[Prometheus Remote Write]
+    J --> L[Custom HTTP Endpoint]
     F --> G[OpenTelemetry Collector]
+    K --> M[Prometheus Server]
+    L --> N[Custom Backend]
     G --> H[Observability Backends]
     
     subgraph "Performance Layer"
@@ -30,12 +36,18 @@ graph TD
     
     subgraph "Export Layer"
         E
+        I
+        J
         F
+        K
+        L
     end
     
     subgraph "External"
         G
         H
+        M
+        N
     end
 ```
 
@@ -76,6 +88,24 @@ graph TD
   - `transformer.go` - Semantic conventions mapping
   - `config.go` - Configuration management
   - `types.go` - Local type definitions
+
+#### Alternative Consumers (Future Extensions)
+
+**Prometheus Consumer (`pkg/metrics/consumers/prometheus/`)**
+- **Purpose**: Direct Prometheus remote write export
+- **Features**: 
+  - Native Prometheus metric format conversion
+  - Remote write protocol support
+  - Label optimization for Prometheus time series
+- **Use Case**: Direct integration without OpenTelemetry Collector overhead
+
+**Custom HTTP Consumer (`pkg/metrics/consumers/http/`)**
+- **Purpose**: Generic HTTP endpoint export
+- **Features**:
+  - Configurable HTTP endpoints and authentication
+  - JSON/protobuf payload formats
+  - Custom metric transformation plugins
+- **Use Case**: Integration with proprietary monitoring systems or custom dashboards
 
 ## Data Flow
 
@@ -326,14 +356,62 @@ exporters:
 ## Future Enhancements
 
 ### Planned Features
+- [ ] Prometheus Consumer with direct remote write support
+- [ ] Custom HTTP Consumer for proprietary monitoring systems  
 - [ ] Trace correlation with distributed tracing
 - [ ] Custom metric definitions via configuration
 - [ ] Sampling strategies for high-volume metrics
 - [ ] Additional semantic conventions for Kubernetes metrics
 
 ### Extension Points
-- **Custom Consumers**: Implement `metrics.Consumer` interface
-- **Custom Transformers**: Extend semantic conventions mapping
+
+#### Adding Custom Consumers
+
+The metrics pipeline is designed for extensibility. New consumers can be added by implementing the `metrics.Consumer` interface:
+
+```go
+// Consumer interface for metrics export
+type Consumer interface {
+    Name() string
+    ProcessEvent(event MetricEvent) error
+    Start(ctx context.Context) error
+    Stop(ctx context.Context) error
+    Health() ConsumerHealth
+}
+```
+
+**Example: Prometheus Consumer Implementation**
+```go
+// pkg/metrics/consumers/prometheus/consumer.go
+type Consumer struct {
+    config     Config
+    logger     logr.Logger
+    client     *http.Client
+    transformer *PrometheusTransformer
+}
+
+func (c *Consumer) ProcessEvent(event MetricEvent) error {
+    // Transform to Prometheus format
+    samples := c.transformer.Transform(event)
+    
+    // Send via remote write
+    return c.sendRemoteWrite(samples)
+}
+```
+
+**Registration Pattern**
+```go
+// Register consumer in main.go
+if config.Metrics.Prometheus.Enabled {
+    prometheusConsumer := prometheus.NewConsumer(config.Metrics.Prometheus, logger)
+    router.RegisterConsumer(prometheusConsumer)
+}
+```
+
+#### Custom Export Formats
+
+- **Custom Transformers**: Extend semantic conventions mapping for domain-specific formats
+- **Protocol Support**: Add new export protocols (HTTP, TCP, UDP, message queues)
 - **Custom Publishers**: Alternative data sources beyond performance collectors
 
 ## Troubleshooting
