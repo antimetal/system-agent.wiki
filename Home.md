@@ -56,7 +56,6 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 #### eBPF Collectors
 
 - [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
-- [Profiler Collector](Profiler-Collector) - CPU profiling with eBPF
 
 #### Advanced Monitoring
 

@@ -373,9 +373,8 @@ The metrics pipeline is designed for extensibility. New consumers can be added b
 // Consumer interface for metrics export
 type Consumer interface {
     Name() string
-    ProcessEvent(event MetricEvent) error
-    Start(ctx context.Context) error
-    Stop(ctx context.Context) error
+    Start(events <-chan MetricEvent) error  // Channel-based event consumption
+    Stop() error                           // Graceful shutdown
     Health() ConsumerHealth
 }
 ```
@@ -388,14 +387,25 @@ type Consumer struct {
     logger     logr.Logger
     client     *http.Client
     transformer *PrometheusTransformer
+    events     <-chan MetricEvent
 }
 
-func (c *Consumer) ProcessEvent(event MetricEvent) error {
-    // Transform to Prometheus format
-    samples := c.transformer.Transform(event)
-    
-    // Send via remote write
-    return c.sendRemoteWrite(samples)
+func (c *Consumer) Start(events <-chan MetricEvent) error {
+    c.events = events
+    go c.eventLoop()
+    return nil
+}
+
+func (c *Consumer) eventLoop() {
+    for event := range c.events {
+        // Transform to Prometheus format
+        samples := c.transformer.Transform(event)
+        
+        // Send via remote write
+        if err := c.sendRemoteWrite(samples); err != nil {
+            c.logger.Error(err, "Failed to send metrics")
+        }
+    }
 }
 ```
 
