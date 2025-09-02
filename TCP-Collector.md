@@ -41,8 +41,8 @@ The collector reads from multiple `/proc` filesystem files:
 
 ### Source Code
 
-- Implementation: [`pkg/performance/collectors/tcp.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/tcp.go)
-- Tests: [`pkg/performance/collectors/tcp_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/tcp_test.go)
+- Implementation: [`pkg/performance/collectors/tcp.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/tcp.go)
+- Tests: [`pkg/performance/collectors/tcp_test.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/tcp_test.go)
 
 ## Collected Metrics
 

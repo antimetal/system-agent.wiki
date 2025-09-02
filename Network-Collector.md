@@ -80,7 +80,7 @@ This collector is essential for:
 
 The collector returns `[]performance.NetworkStats`, an array containing statistics for each network interface. Each `NetworkStats` struct contains all the metrics listed above.
 
-**Source Code**: [`pkg/performance/collectors/network.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/network.go)
+**Source Code**: [`pkg/performance/collectors/network.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/network.go)
 
 ## Delta Calculation Support
 

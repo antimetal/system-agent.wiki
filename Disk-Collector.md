@@ -113,9 +113,9 @@ When enabled, the delta calculator will:
 
 ## Data Structure
 
-The implementation is located at: [`pkg/performance/collectors/disk.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/disk.go)
+The implementation is located at: [`pkg/performance/collectors/disk.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/disk.go)
 
-The data structure is defined in: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L199)
+The data structure is defined in: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L199)
 
 ## Configuration
 

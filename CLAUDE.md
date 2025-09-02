@@ -83,6 +83,81 @@ Use proper language tags for syntax highlighting:
 - `bash` for shell commands
 - `protobuf` for Protocol Buffer definitions
 
+### Code Link Policy
+
+When referencing code from the system-agent repository:
+
+#### **For Code Example Blocks**
+
+When including actual code snippets in documentation:
+
+1. **Always Include Source Links**: Every code block showing real implementation code MUST include a link to the original source
+2. **Use Permalinks with Commit Hash**: Links MUST use a specific commit hash, not `main` or `master` branches
+3. **Include Line Ranges**: Links MUST specify the exact line range being referenced
+
+**Format:**
+```markdown
+```go
+// Source: https://github.com/antimetal/system-agent/blob/COMMIT_HASH/path/to/file.go#L10-L25
+type Example struct {
+    Field string
+}
+```
+```
+
+#### **For File References**
+
+When simply referencing source files without showing code:
+
+1. **Use Permalinks**: Links MUST use a specific commit hash
+2. **Line Numbers Optional**: Line numbers are NOT required when linking to entire files
+3. **Descriptive Text**: Use clear link text describing what the file contains
+
+**Format:**
+```markdown
+- **Source**: [`pkg/performance/collectors/cpu.go`](https://github.com/antimetal/system-agent/blob/COMMIT_HASH/pkg/performance/collectors/cpu.go)
+- **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/COMMIT_HASH/pkg/performance/types.go)
+```
+
+#### **Examples**
+
+✅ **CORRECT** - Code block with line numbers:
+```markdown
+// Source: https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L846-L868
+```
+
+✅ **CORRECT** - File reference without line numbers:
+```markdown
+Source: [`pkg/performance/collectors/cpu.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cpu.go)
+```
+
+❌ **INCORRECT** - Using main branch (links will break):
+```markdown
+// Source: https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go
+```
+
+❌ **INCORRECT** - Code block without line numbers:
+```markdown
+```go
+// Source: https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go
+type Example struct { ... }
+```
+```
+
+#### **Getting the Commit Hash**
+
+From the system-agent repository:
+```bash
+cd ~/am/system-agent
+git rev-parse HEAD
+```
+
+#### **Rationale**
+
+- **Stability**: Code evolves, but documentation should reference the exact version it describes
+- **Accuracy**: Line numbers change; permalinks ensure readers see the correct code
+- **Traceability**: Readers can verify documentation matches a specific implementation version
+
 ### Cross-References
 
 - Link to specific sections: `[Custom Collectors](Custom-Collectors)`
@@ -157,6 +232,7 @@ The following tools are configured and ready to use:
 2. **markdownlint** - Enforces consistent formatting
 3. **Vale** - Style guide and terminology checking (requires initial setup)
 4. **Custom Wiki Analyzer** - Structure validation and broken link detection (see details below)
+5. **Code Link Checker** - Validates and updates source code permalinks (see details below)
 
 ### Wiki Analyzer Tool
 
@@ -175,6 +251,42 @@ The custom wiki analyzer (`scripts/analyze-wiki.js`) provides comprehensive wiki
 - List of broken links with source locations
 - Orphaned files that need linking
 - Specific recommendations for improvements
+
+### Code Link Checker Tool
+
+The code link checker (`scripts/update-code-links.sh`) helps maintain accurate source code references:
+
+**Features:**
+
+- Scans all markdown files for GitHub links to system-agent repository
+- Identifies outdated commit hashes
+- Generates update commands for Claude
+- Validates line number ranges
+
+**Usage:**
+
+```bash
+# Check status of code links
+npm run check:code-links
+
+# Get instructions to update links
+npm run update:code-links
+```
+
+**When to Use:**
+
+- After pulling latest system-agent changes
+- Before major documentation releases
+- When updating code examples
+- During periodic documentation maintenance
+
+**Update Process:**
+
+1. Run `npm run check:code-links` to identify outdated links
+2. Use the generated Claude prompt to update all links
+3. Verify line numbers still point to correct code
+4. Update code examples if implementation changed
+5. Run `npm run check:links` to validate
 
 ### Best Practices for Tool Usage
 

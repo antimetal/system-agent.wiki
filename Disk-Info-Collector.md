@@ -76,9 +76,9 @@ The collector reads from various sysfs files under `/sys/block/[device]/`:
 
 The collector implementation can be found at:
 
-- **Source**: [`pkg/performance/collectors/disk_info.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/disk_info.go)
-- **Tests**: [`pkg/performance/collectors/disk_info_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/disk_info_test.go)
-- **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go) (search for `DiskInfo`)
+- **Source**: [`pkg/performance/collectors/disk_info.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/disk_info.go)
+- **Tests**: [`pkg/performance/collectors/disk_info_test.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/disk_info_test.go)
+- **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go) (search for `DiskInfo`)
 
 ## Configuration
 

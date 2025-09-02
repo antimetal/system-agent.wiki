@@ -64,7 +64,7 @@ A load average of 1.0 means:
 
 ## Data Structure
 
-The collector returns a `LoadStats` struct defined in [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go):
+The collector returns a `LoadStats` struct defined in [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go):
 
 ```go
 type LoadStats struct {
@@ -82,7 +82,7 @@ type LoadStats struct {
 }
 ```
 
-Source code: [`pkg/performance/collectors/load.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/load.go)
+Source code: [`pkg/performance/collectors/load.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/load.go)
 
 ## Configuration
 

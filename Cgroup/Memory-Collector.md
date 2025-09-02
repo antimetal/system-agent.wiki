@@ -2,10 +2,12 @@
 
 The Cgroup Memory Collector monitors memory usage, limits, and pressure for containers by reading metrics from the Linux cgroup filesystem.
 
+**Source Code:** [`pkg/performance/collectors/cgroup_memory.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_memory.go)
+
 ## Overview
 
 - **Metric Type**: `cgroup_memory`
-- **Data Type**: `[]CgroupMemoryStats`
+- **Data Type**: [`[]CgroupMemoryStats`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L871-L902)
 - **Collection Mode**: Point collection (periodic snapshots)
 - **Supported Platforms**: Linux only
 - **Minimum Kernel**: 2.6.24 (when cgroups were introduced)

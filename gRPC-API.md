@@ -58,8 +58,8 @@ Objects can have a Time-To-Live (TTL) which enables:
 - Reduced network traffic (heartbeats instead of full updates)
 - Graceful handling of agent disconnections
 
-[Default TTL: 5 minutes](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L35)  
-[Heartbeat interval: 1 minute](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L36)
+[Default TTL: 5 minutes](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L35)  
+[Heartbeat interval: 1 minute](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L36)
 
 ### Message Formats
 
@@ -250,7 +250,7 @@ md := metadata.Pairs("authorization", fmt.Sprintf("bearer %s", apiKey))
 ctx := metadata.NewOutgoingContext(context.Background(), md)
 ```
 
-[View implementation](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L287)
+[View implementation](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L287)
 
 ### TLS Configuration
 
@@ -302,7 +302,7 @@ backoffConfig := backoff.Config{
 ### Stream Lifecycle Management
 
 ```go
-const maxStreamAge = 10 * time.Minute  // [View source](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L141)
+const maxStreamAge = 10 * time.Minute  // [View source](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L141)
 
 // Recreate streams periodically
 ticker := time.NewTicker(maxStreamAge)
@@ -330,7 +330,7 @@ const (
 )
 ```
 
-[View constants](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L37-L38)
+[View constants](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L37-L38)
 
 ```go
 
@@ -439,13 +439,13 @@ logger.Info("stream metrics",
 
 The protobuf-generated Go code is located at:
 
-- [IntakeService](https://github.com/antimetal/system-agent/blob/main/pkg/api/service/resource/v1/intake.pb.go) - Intake service and messages
-- [AgentManagementService](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/service/agent/v1/service.pb.go) - Config management service
-- [Object Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/resource/v1/object.pb.go) - Core object definitions
-- [Agent Config](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/agent/v1/config.pb.go) - Configuration structures
-- [Agent Instance](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/agent/v1/instance.pb.go) - Agent instance data
-- [Hardware Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/hardware/v1/hardware.pb.go) - Hardware metrics
-- [Linux Runtime](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/runtime/v1/linux.pb.go) - Linux-specific types
+- [IntakeService](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/service/resource/v1/intake.pb.go) - Intake service and messages
+- [AgentManagementService](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/service/agent/v1/service.pb.go) - Config management service
+- [Object Types](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/resource/v1/object.pb.go) - Core object definitions
+- [Agent Config](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/agent/v1/config.pb.go) - Configuration structures
+- [Agent Instance](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/agent/v1/instance.pb.go) - Agent instance data
+- [Hardware Types](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/hardware/v1/hardware.pb.go) - Hardware metrics
+- [Linux Runtime](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/runtime/v1/linux.pb.go) - Linux-specific types
 
 ### Protobuf Generation
 

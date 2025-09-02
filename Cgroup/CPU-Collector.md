@@ -2,10 +2,12 @@
 
 The Cgroup CPU Collector monitors CPU usage and throttling for containers by reading metrics from the Linux cgroup filesystem.
 
+**Source Code:** [`pkg/performance/collectors/cgroup_cpu.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_cpu.go)
+
 ## Overview
 
 - **Metric Type**: `cgroup_cpu`
-- **Data Type**: `[]CgroupCPUStats`
+- **Data Type**: [`[]CgroupCPUStats`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L846-L868)
 - **Collection Mode**: Point collection (periodic snapshots)
 - **Supported Platforms**: Linux only
 - **Minimum Kernel**: 2.6.24 (when cgroups were introduced)

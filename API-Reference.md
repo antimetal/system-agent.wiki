@@ -90,13 +90,13 @@ message DeltaResponse {
 
 #### Key Concepts
 
-**TTL (Time-to-Live)**: Objects can have a TTL, after which they're automatically removed from the graph unless kept alive by heartbeat operations. [Default: 5 minutes](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L35)
+**TTL (Time-to-Live)**: Objects can have a TTL, after which they're automatically removed from the graph unless kept alive by heartbeat operations. [Default: 5 minutes](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L35)
 
-**Heartbeat Operations**: Special delta operations that refresh an object's TTL without modifying its data. [Interval: 1 minute](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L36)
+**Heartbeat Operations**: Special delta operations that refresh an object's TTL without modifying its data. [Interval: 1 minute](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L36)
 
-**Delta Versioning**: Each object includes a `delta_version` for state tracking and consistency. [Implementation](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L46-L56)
+**Delta Versioning**: Each object includes a `delta_version` for state tracking and consistency. [Implementation](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L46-L56)
 
-**Batching**: Multiple deltas are batched together for efficient transmission. [Default batch size: 100](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L37)
+**Batching**: Multiple deltas are batched together for efficient transmission. [Default batch size: 100](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L37)
 
 ### 2. AgentManagementService - Configuration Management
 
@@ -141,7 +141,7 @@ The System Agent authenticates using bearer tokens in gRPC metadata:
 metadata.Pairs("authorization", fmt.Sprintf("bearer %s", apiKey))
 ```
 
-[View implementation](https://github.com/antimetal/system-agent/blob/main/internal/intake/worker.go#L287)
+[View implementation](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/internal/intake/worker.go#L287)
 
 ## Connection Management
 
@@ -296,12 +296,12 @@ func streamDeltas(client intakev1.IntakeServiceClient, apiKey string) error {
 
 The generated Go code from protobuf definitions can be found at:
 
-- [IntakeService](https://github.com/antimetal/system-agent/blob/main/pkg/api/service/resource/v1/intake.pb.go) - Data streaming service
-- [AgentManagementService](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/service/agent/v1/service.pb.go) - Configuration management
-- [Object & TypeDescriptor](https://github.com/antimetal/system-agent/blob/main/pkg/api/resource/v1/object.pb.go) - Core data types
+- [IntakeService](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/service/resource/v1/intake.pb.go) - Data streaming service
+- [AgentManagementService](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/service/agent/v1/service.pb.go) - Configuration management
+- [Object & TypeDescriptor](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/resource/v1/object.pb.go) - Core data types
 - [Agent Config Types](https://github.com/antimetal/system-agent/tree/main/pkg/api/antimetal/agent/v1) - Configuration structures
-- [Hardware Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/hardware/v1/hardware.pb.go) - Hardware metrics
-- [Runtime Types](https://github.com/antimetal/system-agent/blob/main/pkg/api/antimetal/runtime/v1/linux.pb.go) - Linux runtime info
+- [Hardware Types](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/hardware/v1/hardware.pb.go) - Hardware metrics
+- [Runtime Types](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/api/antimetal/runtime/v1/linux.pb.go) - Linux runtime info
 
 ## Related Documentation
 

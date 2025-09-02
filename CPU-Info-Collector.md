@@ -73,9 +73,9 @@ MinKernelVersion:   2.6.0
 
 The collector implementation is located at:
 
-- **Source**: [`pkg/performance/collectors/cpu_info.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu_info.go)
-- **Tests**: [`pkg/performance/collectors/cpu_info_test.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/cpu_info_test.go)
-- **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go#L408-L447)
+- **Source**: [`pkg/performance/collectors/cpu_info.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cpu_info.go)
+- **Tests**: [`pkg/performance/collectors/cpu_info_test.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cpu_info_test.go)
+- **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L408-L447)
 
 ## Configuration
 

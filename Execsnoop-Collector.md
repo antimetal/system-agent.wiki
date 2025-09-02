@@ -60,12 +60,12 @@ The collector captures the following information for each process execution:
 
 - **Source**: `ebpf/src/execsnoop.bpf.c` ([View in branch](https://github.com/antimetal/system-agent/tree/jallen/ebpf-execsnoop))
 - **Compiled objects**: `execsnoop-5.15.bpf.o`, `execsnoop-6.8.bpf.o`
-- **Type definitions**: [`ebpf/include/execsnoop_types.h`](https://github.com/antimetal/system-agent/blob/jallen/ebpf-execsnoop/ebpf/include/execsnoop_types.h)
+- **Type definitions**: [`ebpf/include/execsnoop_types.h`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/ebpf/include/execsnoop_types.h)
 
 ### Go Implementation
 
-- **Collector**: [`pkg/performance/collectors/execsnoop.go`](https://github.com/antimetal/system-agent/blob/jallen/ebpf-execsnoop/pkg/performance/collectors/execsnoop.go)
-- **Generated types**: [`pkg/performance/collectors/execsnoop_types.go`](https://github.com/antimetal/system-agent/blob/main/pkg/performance/collectors/execsnoop_types.go)
+- **Collector**: [`pkg/performance/collectors/execsnoop.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/execsnoop.go)
+- **Generated types**: [`pkg/performance/collectors/execsnoop_types.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/execsnoop_types.go)
 
 ### Event Structure (C/eBPF)
 
