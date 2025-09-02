@@ -55,74 +55,208 @@ docker run -v $(pwd)/collector.yaml:/etc/collector.yaml \
 
 ## Configuration Options
 
+### Configuration Structure
+
+The OpenTelemetry consumer uses a comprehensive configuration structure defined in `pkg/metrics/consumers/otel/config.go`:
+
+```go
+// Config configures the OpenTelemetry metrics consumer
+type Config struct {
+    // Core settings
+    Enabled bool // Enable/disable the consumer
+    
+    // OTLP gRPC configuration
+    Endpoint    string            // OTLP gRPC endpoint (default: localhost:4317)
+    Insecure    bool             // Disable TLS (default: false)
+    Headers     map[string]string // gRPC metadata headers
+    Compression string            // Compression: "gzip" or "none"
+    Timeout     time.Duration     // Export timeout (default: 30s)
+    
+    // Retry configuration
+    RetryConfig RetryConfig
+    
+    // Resource attributes
+    ServiceName    string   // Service name (default: antimetal-agent)
+    ServiceVersion string   // Service version
+    GlobalTags     []string // Global tags for all metrics
+    
+    // Advanced batching options
+    BatchTimeout time.Duration // Max time between batches (default: 10s)
+    MaxBatchSize int           // Maximum metrics per batch (default: 500)
+    MaxQueueSize int           // Maximum queued metrics (default: 10000)
+}
+
+// RetryConfig configures retry behavior for failed exports
+type RetryConfig struct {
+    Enabled        bool          // Enable retry logic (default: true)
+    MaxRetries     int           // Maximum retries (default: 3)
+    InitialBackoff time.Duration // Initial backoff (default: 1s)
+    MaxBackoff     time.Duration // Maximum backoff (default: 30s)
+    BackoffFactor  float64       // Backoff multiplier (default: 2.0)
+}
+```
+
 ### Command Line Flags
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--enable-otel` | `false` | Enable OpenTelemetry consumer |
-| `--otel-endpoint` | `localhost:4317` | OTLP gRPC endpoint |
-| `--otel-insecure` | `false` | Disable TLS (for development) |
-| `--otel-compression` | `gzip` | Compression: `gzip` or `none` |
-| `--otel-timeout` | `30s` | Export timeout |
-| `--otel-service-name` | `antimetal-agent` | Service name |
-| `--otel-service-version` | `""` | Service version |
+| `--enable-metrics` | `false` | Enable metrics pipeline for external monitoring systems |
+| `--enable-otel` | `false` | Enable OpenTelemetry metrics consumer |
+| `--otel-endpoint` | `localhost:4317` | OpenTelemetry OTLP gRPC endpoint |
+| `--otel-insecure` | `false` | Disable TLS for OpenTelemetry connection |
+| `--otel-compression` | `gzip` | OpenTelemetry compression: gzip or none |
+| `--otel-timeout` | `30s` | OpenTelemetry export timeout |
+| `--otel-service-name` | `antimetal-agent` | OpenTelemetry service name |
+| `--otel-service-version` | `""` | OpenTelemetry service version |
+| `--metrics-publish-interval` | `30s` | Interval for publishing performance metrics |
 
 ### Environment Variables
 
-Standard OTLP environment variables are supported:
+Environment variables override CLI flags with the following precedence:
 
 ```bash
+# Enable metrics pipeline
+export ENABLE_METRICS=true
+export ENABLE_OTEL=true
+
+# OpenTelemetry-specific OTLP configuration
 export OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://collector:4317
+export OTEL_EXPORTER_OTLP_METRICS_INSECURE=true
+export OTEL_EXPORTER_OTLP_METRICS_COMPRESSION=gzip
+
+# Service identification
 export OTEL_SERVICE_NAME=antimetal-agent
 export OTEL_SERVICE_VERSION=v1.0.0
-export ENABLE_OTEL=true
 ```
+
+**Note**: The agent uses metrics-specific OTLP environment variables (`OTEL_EXPORTER_OTLP_METRICS_*`) rather than generic OTLP variables, following OpenTelemetry specification for signal-specific configuration.
 
 ## Exported Metrics
 
 ### System Performance Metrics
 
-The agent exports comprehensive system metrics following OpenTelemetry semantic conventions:
+The agent exports comprehensive system metrics following OpenTelemetry semantic conventions. Metrics are generated from the following collector types defined in `pkg/performance/types.go`:
 
-#### CPU Metrics
-- `system.cpu.utilization` - CPU usage percentage per core and state
-  - Labels: `cpu`, `state` (user, system, idle, iowait, etc.)
+#### Load Metrics (MetricTypeLoad)
+- `system.cpu.load_average.1m` - System load average over 1 minute
+- `system.cpu.load_average.5m` - System load average over 5 minutes  
+- `system.cpu.load_average.15m` - System load average over 15 minutes
+- `system.processes.count` - Number of running processes
+  - Labels: `state=running`
+- `system.uptime` - System uptime in seconds
 
-#### Memory Metrics  
+#### Memory Metrics (MetricTypeMemory)
 - `system.memory.usage` - Memory usage in bytes
-  - Labels: `state` (used, free, available, cached, etc.)
-- `system.memory.utilization` - Memory usage percentage
+  - Labels: `state` (free, used, available, buffers, cached)
+- `system.memory.swap_usage` - Swap usage in bytes (if swap enabled)
+  - Labels: `state` (free, used)
 
-#### Disk Metrics
-- `system.disk.io` - Disk I/O operations and bytes
+#### CPU Metrics (MetricTypeCPU)
+- `system.cpu.utilization` - CPU utilization by state and core
+  - Labels: `cpu` (core number), `state` (user, system, idle, iowait, steal)
+
+#### Process Metrics (MetricTypeProcess)
+- `system.processes.count` - Total number of processes
+- `system.memory.usage` - Memory usage by processes
+  - Labels: `state=processes`
+
+#### Disk Metrics (MetricTypeDisk)
+- `system.disk.operations` - Disk I/O operations count
   - Labels: `device`, `direction` (read, write)
-- `system.disk.time` - Disk operation time
-- `system.disk.utilization` - Disk utilization percentage
+- `system.disk.io` - Disk I/O bytes transferred
+  - Labels: `device`, `direction` (read, write)
 
-#### Network Metrics
-- `system.network.io` - Network I/O packets and bytes
-  - Labels: `interface`, `direction` (receive, transmit)
+#### Network Metrics (MetricTypeNetwork)
+- `system.network.io` - Network I/O bytes
+  - Labels: `device` (interface), `direction` (receive, transmit)
+- `system.network.packets` - Network packet counts
+  - Labels: `device` (interface), `direction` (receive, transmit)
 - `system.network.errors` - Network error counts
-- `system.network.dropped` - Dropped packet counts
+  - Labels: `device` (interface), `direction` (receive, transmit)
 
-#### Process Metrics
-- `system.processes.count` - Total process count
-- `system.processes.created` - Process creation rate
+#### TCP Metrics (MetricTypeTCP)
+- `system.network.connections` - TCP connections by state
+  - Labels: `protocol=tcp`, `state` (ESTABLISHED, TIME_WAIT, etc.)
 
-#### Load Metrics
-- `system.cpu.load_average` - System load average
-  - Labels: `period` (1m, 5m, 15m)
+#### System Metrics (MetricTypeSystem)
+- `system.interrupts` - System interrupts counter
+- `system.context_switches` - System context switches counter
+
+#### Kernel Metrics (MetricTypeKernel)
+- `system.kernel.messages` - Kernel messages by severity
+  - Labels: `severity` (severity_0 through severity_7)
+
+#### Hardware Info Metrics (MetricType*Info)
+- `MetricTypeCPUInfo` - CPU hardware information (resource attributes)
+- `MetricTypeMemoryInfo` - Memory hardware information (resource attributes)
+- `MetricTypeDiskInfo` - Disk hardware information (resource attributes)
+- `MetricTypeNetworkInfo` - Network hardware information (resource attributes)
+
+#### NUMA Metrics (MetricTypeNUMAStats)
+- `system.memory.usage` - NUMA node memory usage
+  - Labels: `numa_node` (node ID), `state=free`
 
 ### Resource Attributes
 
-All metrics include standard resource attributes:
+All metrics include standard OpenTelemetry resource attributes automatically applied by the transformer:
 
 ```yaml
 resource:
-  service.name: "antimetal-agent"
-  service.version: "v1.0.0"
-  service.instance.id: "antimetal-agent"
+  service.name: "antimetal-agent"        # From --otel-service-name or OTEL_SERVICE_NAME
+  service.version: "v1.0.0"              # From --otel-service-version or OTEL_SERVICE_VERSION
+  service.instance.id: "antimetal-agent" # From event.Source field
+  host.name: "node-name"                 # From NODE_NAME environment variable
+  k8s.cluster.name: "cluster-name"       # From cluster provider discovery
 ```
+
+Additional attributes are dynamically added based on the metric event context:
+- Custom tags from `event.Tags` map are included as attributes
+- Hardware-specific attributes for device-level metrics (CPU core, disk device, network interface)
+- State-based attributes for metrics with multiple states (memory usage, TCP connections)
+
+### Integration Architecture
+
+The OpenTelemetry integration uses a layered architecture connecting the metrics pipeline to OTLP export:
+
+#### OtelConsumerAdapter Bridge
+```go
+// Located in cmd/main.go
+type OtelConsumerAdapter struct {
+    consumer *otel.Consumer
+}
+```
+
+The adapter bridges between the generic `metrics.Consumer` interface and the OpenTelemetry-specific `otel.Consumer`, providing:
+- Event channel conversion from `metrics.MetricEvent` to `otel.MetricEvent`
+- Health status mapping between interface types
+- Lifecycle management (Start/Stop) coordination
+
+#### MetricsPublisher Integration
+The OpenTelemetry consumer integrates with the performance monitoring system via:
+
+1. **Performance Manager** - Collects system metrics from /proc and /sys
+2. **MetricsPublisher** - Routes events to registered consumers 
+3. **Router** - Manages consumer registration and event distribution
+4. **OtelConsumer** - Transforms events to OTLP format and exports via gRPC
+
+#### Event Enrichment Pipeline
+```go
+// Event flow: Performance Collectors -> Publisher -> Router -> Consumer -> OTLP
+MetricEvent {
+    Timestamp:   time.Time
+    Source:      string       // Service instance identifier
+    NodeName:    string       // Kubernetes node name
+    ClusterName: string       // Kubernetes cluster name
+    MetricType:  MetricType   // Collector type (load, memory, cpu, etc.)
+    EventType:   EventType    // Event classification
+    Data:        interface{}  // Typed metric data
+    Tags:        map[string]string // Custom enrichment tags
+}
+```
+
+Global tags are applied during configuration build:
+- `service:antimetal-agent` - Service identification
+- `version:<build-version>` - Agent version from build-time ldflags
 
 ## Integration Patterns
 
@@ -303,15 +437,33 @@ service:
 
 ## Monitoring and Observability
 
-### Health Checks
+### Consumer Health Monitoring
 
-The agent exposes health information:
+The agent provides comprehensive health monitoring for the OpenTelemetry consumer via the ConsumerHealth system defined in `pkg/metrics/consumers/otel/consumer.go`:
 
+#### Health Data Structure
+```go
+type ConsumerHealth struct {
+    Healthy     bool          // Overall health status
+    LastError   error         // Most recent error (if any)
+    EventsCount uint64        // Total events processed successfully
+    ErrorsCount uint64        // Total error count
+}
+```
+
+#### Health Status Tracking
+The consumer tracks health metrics using atomic operations for thread-safe access:
+- `eventsProcessed` - Incremented for each successfully processed event
+- `errorsCount` - Incremented for each processing or export error
+- `healthy` - Atomic boolean updated based on export success/failure
+- `lastError` - Atomic pointer to most recent error for debugging
+
+#### Health Endpoint Access
 ```bash
 curl http://localhost:8081/healthz
 ```
 
-Response includes consumer health:
+Response includes detailed consumer health information:
 ```json
 {
   "status": "healthy",
@@ -319,11 +471,94 @@ Response includes consumer health:
     "opentelemetry": {
       "healthy": true,
       "events_processed": 1250,
-      "errors": 0
+      "errors": 2,
+      "last_error": null
     }
   }
 }
 ```
+
+#### Health Integration with Metrics Router
+The health status integrates with the router's consumer management:
+1. Router calls `consumer.Health()` for status reports
+2. Adapter maps between `otel.ConsumerHealth` and `metrics.ConsumerHealth` types
+3. Health endpoint aggregates all consumer statuses for monitoring
+4. Unhealthy consumers are logged with error details for troubleshooting
+
+#### Health Monitoring Best Practices
+- Monitor the `ErrorsCount` field for increasing error rates
+- Check `LastError` field for specific failure reasons  
+- Track `EventsCount` to verify metric flow
+- Set up alerts when `Healthy` status becomes false
+
+### Retry and Error Handling
+
+The OpenTelemetry consumer implements comprehensive retry and error handling based on the `RetryConfig` structure:
+
+#### Retry Configuration Options
+```go
+type RetryConfig struct {
+    Enabled        bool          // Enable retry logic (default: true)
+    MaxRetries     int           // Maximum retries (default: 3)  
+    InitialBackoff time.Duration // Initial backoff (default: 1s)
+    MaxBackoff     time.Duration // Maximum backoff (default: 30s)
+    BackoffFactor  float64       // Backoff multiplier (default: 2.0)
+}
+```
+
+#### Exponential Backoff Algorithm
+The retry system implements exponential backoff with jitter:
+1. **Initial Attempt** - Immediate export attempt
+2. **First Retry** - Wait `InitialBackoff` (1s) then retry
+3. **Subsequent Retries** - Wait `backoff * BackoffFactor` up to `MaxBackoff`
+4. **Max Attempts** - Stop after `MaxRetries` attempts (3 by default)
+
+#### Error Handling Strategy
+The consumer handles different error types appropriately:
+
+**Transient Errors** (retried):
+- Network connection failures
+- gRPC UNAVAILABLE status
+- Temporary collector overload
+- TLS handshake timeouts
+
+**Permanent Errors** (not retried):
+- Invalid OTLP data format
+- Authentication failures  
+- gRPC INVALID_ARGUMENT status
+- Configuration errors
+
+**Recovery Behavior**:
+- Failed events are logged with error details
+- Consumer health status updates to reflect failures
+- Successful retry resets error counters
+- Circuit breaker prevents cascade failures
+
+#### Error Recovery and Circuit Breaker
+```go
+// Pseudo-code for error recovery logic
+if err := exportBatch(batch); err != nil {
+    if isRetryableError(err) && attempt < maxRetries {
+        backoff := min(initialBackoff * math.Pow(backoffFactor, attempt), maxBackoff)
+        time.Sleep(backoff)
+        return retry(batch, attempt+1)
+    }
+    
+    // Update health status and metrics
+    consumer.errorsCount.Add(1)
+    consumer.lastError.Store(&err)
+    consumer.healthy.Store(false)
+    
+    return err
+}
+```
+
+#### Error Monitoring and Alerts
+Monitor these error patterns:
+- High `ErrorsCount` indicating persistent failures
+- Specific error types in `LastError` field
+- Consumer `Healthy` status flipping frequently
+- Export timeout increases indicating collector issues
 
 ### Metrics Collection Rate
 

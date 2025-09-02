@@ -49,6 +49,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 #### Container Metrics
 
+- [Container Monitoring Guide](Container-Monitoring) - Comprehensive container monitoring guide
 - [Cgroup Collectors](Cgroup) - Container-level resource monitoring
   - [CPU Collector](Cgroup/CPU-Collector) - Container CPU metrics
   - [Memory Collector](Cgroup/Memory-Collector) - Container memory metrics

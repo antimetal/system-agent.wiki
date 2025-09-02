@@ -13,7 +13,9 @@
     "check:mermaid:single": "node scripts/validate-mermaid.js",
     "check:all": "npm run lint:markdown && npm run check:links && npm run check:style && npm run check:mermaid",
     "analyze:structure": "node scripts/analyze-wiki.js",
-    "fix:all": "npm run lint:markdown:fix"
+    "fix:all": "npm run lint:markdown:fix",
+    "check:code-links": "./scripts/update-code-links.sh",
+    "update:code-links": "echo 'Use the prompt in scripts/update-code-links-prompt.md with Claude to update code links'"
   },
   "devDependencies": {
     "@mermaid-js/mermaid-cli": "^11.9.0",
