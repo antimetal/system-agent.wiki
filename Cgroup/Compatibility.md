@@ -58,6 +58,7 @@ The cgroup-based approach is inherently Linux-specific as cgroups are a Linux ke
 ## Detection Strategy
 
 The collectors automatically detect the cgroup version by:
+
 1. Checking for `/sys/fs/cgroup/cgroup.controllers` (v2 indicator)
 2. Examining the mount type of `/sys/fs/cgroup`
 3. Falling back to v1 if v2 detection fails
@@ -65,11 +66,13 @@ The collectors automatically detect the cgroup version by:
 ## Known Limitations
 
 ### Path Stability
+
 - Cgroup paths may change across container runtime versions
 - Container IDs in paths are typically the actual container ID, but could theoretically be internal mappings
 - We rely on "mostly stable" path patterns that have proven consistent in practice
 
 ### Mount Point Discovery
+
 - We assume the standard `/sys/fs/cgroup` mount location
 - For non-standard mount points, the `HOST_SYS` environment variable can be adjusted
 - Future enhancement: Parse `/etc/mtab` for dynamic mount discovery
@@ -77,15 +80,19 @@ The collectors automatically detect the cgroup version by:
 ## Common Issues
 
 ### Permission Denied
+
 - Ensure the agent has read access to `/sys/fs/cgroup`
 - Some metrics may require CAP_SYS_ADMIN capability
 
 ### Missing Metrics
+
 - PSI (Pressure Stall Information) requires kernel 4.20+
 - Some v2 controllers may be disabled by default
 
 ### Path Variations
+
 Different distributions may mount cgroups at:
+
 - `/sys/fs/cgroup` (standard)
 - `/cgroup` (older systems)
 - Custom locations (check `/proc/mounts`)

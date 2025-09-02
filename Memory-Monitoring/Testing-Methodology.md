@@ -122,18 +122,21 @@ watch -n 1 'sudo bpftool map dump name process_states | head -20'
 ### Per-Detector Validation
 
 #### Linear Regression
+
 - R² value matches expected range
 - Slope calculation within 10% of actual
 - History buffer doesn't overflow
 - Coalescing works correctly
 
 #### RSS Ratio
+
 - Anonymous ratio calculated correctly
 - Growth rates track accurately
 - Swap detection functions
 - Component separation works
 
 #### Threshold
+
 - VSZ/RSS ratio accurate
 - Monotonic timer resets properly
 - Weights sum correctly

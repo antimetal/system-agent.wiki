@@ -1,7 +1,7 @@
 # Memory Growth Monitoring System
 
 > ⚠️ **DRAFT/WIP**: This documentation describes features currently in development on the `mem_monitor` branch. These features are not yet available in the main branch.
-> 
+>
 > **Status**: Implementation in progress  
 > **Target Branch**: `mem_monitor`  
 > **Expected Merge**: TBD
@@ -21,16 +21,19 @@ The Antimetal Agent's Memory Growth Monitoring system is an advanced eBPF-based 
 The monitoring system consists of three independent eBPF programs that attach to the `kmem:rss_stat` tracepoint:
 
 ### 1. [[Linear Regression Detector]]
+
 - Statistical trend analysis using in-kernel linear regression
 - MB-resolution storage with event coalescing
 - Ideal for detecting slow, steady memory leaks
 
 ### 2. [[RSS Ratio Detector]]  
+
 - Analyzes memory composition (anonymous vs file-backed)
 - Distinguishes heap leaks from normal cache growth
 - Tracks growth rates by memory type
 
 ### 3. [[Threshold Detector]]
+
 - Implements scientifically-backed heuristics from industry research
 - Monitors VSZ/RSS divergence, monotonic growth, and page fault rates
 - Provides high-confidence detection with weighted scoring
@@ -58,16 +61,19 @@ The monitoring system consists of three independent eBPF programs that attach to
 ## Development Status
 
 ### Completed ✅
+
 - [x] eBPF detector implementations (3 programs)
 - [x] Test simulators for validation
 - [x] Documentation and architecture design
 
 ### In Progress 🚧
+
 - [ ] Go collector implementation
 - [ ] Integration with intake service
 - [ ] Kubernetes deployment manifests
 
 ### Planned 📋
+
 - [ ] Container ID extraction from cgroups
 - [ ] Pod-level aggregation
 - [ ] Machine learning enhancements
@@ -94,6 +100,7 @@ This feature is being developed on the `mem_monitor` branch. To contribute:
 ## Questions?
 
 For questions about this WIP feature, please:
+
 - Open an issue with the `[WIP] Memory Monitor` prefix
 - Tag @jra3 for review
 - Reference this wiki page for context

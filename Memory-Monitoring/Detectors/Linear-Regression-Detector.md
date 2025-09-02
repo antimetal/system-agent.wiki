@@ -23,6 +23,7 @@ if (time_since_last < COALESCE_THRESHOLD_DS) {
 ```
 
 ### Benefits
+
 - 16 slots × 5 seconds = **80+ seconds minimum coverage**
 - Handles kernel RSS batching gracefully
 - **95% reduction** in regression calculations
@@ -46,6 +47,7 @@ struct process_memory_state {
 ### MB Resolution Storage
 
 Why megabyte resolution?
+
 - **Natural noise filtering** - ignores <1MB changes
 - **Smaller integers** - avoids arithmetic overflow
 - **Meaningful threshold** - 1MB matters in production
@@ -85,6 +87,7 @@ state->trend_slope = slope_mb_per_s * 1024 * 1024;
 ### R² Correlation Quality
 
 The detector calculates R² to measure trend quality:
+
 - **R² > 0.95**: Strong linear correlation (high confidence)
 - **R² > 0.90**: Good correlation (medium confidence)
 - **R² < 0.80**: Poor correlation (low confidence)
@@ -183,6 +186,7 @@ Expected detection: 30-60 seconds, R² > 0.90, Confidence 70-85
 ## Integration with Other Detectors
 
 The Linear Regression Detector provides:
+
 - **Trend validation** for threshold-based detections
 - **Long-term perspective** complementing short-term spikes
 - **Statistical confidence** for decision making

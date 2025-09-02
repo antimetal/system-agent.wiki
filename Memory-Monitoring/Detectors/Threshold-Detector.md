@@ -36,6 +36,7 @@ if (vsz_rss_ratio > VSZ_RSS_RATIO_THRESHOLD) {
 ```
 
 **Real-World Patterns**:
+
 - ✅ Normal: VSZ/RSS = 1.1 to 1.8
 - ⚠️ Suspicious: VSZ/RSS = 2.0 to 3.0
 - 🚨 Critical: VSZ/RSS > 3.0
@@ -59,6 +60,7 @@ if (current_rss < last_rss) {
 ```
 
 **Google's Findings**:
+
 - 95% of legitimate growth stabilizes within 3 minutes
 - 99% stabilizes within 5 minutes
 - Continuous growth >5 minutes = 94% leak probability
@@ -78,6 +80,7 @@ if (anon_ratio > ANON_RATIO_THRESHOLD) {
 ```
 
 **Facebook Production Data**:
+
 - Web servers: 45-65% anonymous
 - Databases: 30-50% anonymous
 - Leaking services: 85-95% anonymous
@@ -99,6 +102,7 @@ int monitor_page_faults(ctx) {
 ```
 
 **Intel's Analysis**:
+
 - Normal: <100 faults/sec
 - Pressure: 100-1000 faults/sec
 - Thrashing: >1000 faults/sec
@@ -247,6 +251,7 @@ Test simulators for each threshold:
 ## Integration with Other Detectors
 
 Provides complementary detection:
+
 - **Linear Regression**: Trend validation
 - **RSS Ratio**: Composition analysis
 - **Threshold**: Proven heuristics ← This detector

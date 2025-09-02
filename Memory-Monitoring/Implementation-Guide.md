@@ -33,6 +33,7 @@ sudo ls /sys/kernel/debug/tracing/events/kmem/rss_stat/
 ### Required Capabilities
 
 For Kubernetes deployment:
+
 ```yaml
 securityContext:
   capabilities:
@@ -221,6 +222,7 @@ sudo bpftool map dump name events | grep -i drop
 #### High False Positive Rate
 
 Adjust thresholds in configuration:
+
 - Increase `confidenceThreshold` from 60 to 80
 - Increase `linearRegression.r2Threshold` from 900 to 950
 - Increase `rssRatio.anonThreshold` from 800 to 850
@@ -271,6 +273,7 @@ cat /proc/$(pgrep antimetal-agent)/status | grep VmRSS
 ## Questions?
 
 For implementation questions:
+
 - Check the `mem_monitor` branch code
 - Open an issue with `[WIP]` prefix
 - Contact the development team

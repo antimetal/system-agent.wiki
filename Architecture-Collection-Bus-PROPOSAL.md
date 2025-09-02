@@ -5,10 +5,12 @@
 ## Problem Statement
 
 Currently, performance collectors are being used by two separate managers:
+
 - **Performance Manager**: Streams metrics for monitoring (seconds/milliseconds)
 - **Hardware Manager**: Builds hardware graph topology (5 minutes)
 
 Both managers trigger the same collectors independently, leading to:
+
 - Duplicate file reads from `/proc` and `/sys`
 - No coordination of collection timing
 - Potential race conditions on shared resources
@@ -19,6 +21,7 @@ Both managers trigger the same collectors independently, leading to:
 ### Core Concept
 
 A single collection coordinator that:
+
 1. Owns all performance collectors
 2. Runs collection on a unified schedule
 3. Publishes snapshots to multiple consumers
@@ -77,6 +80,7 @@ func (bus *CollectionBus) Subscribe(metricType MetricType, interval time.Duratio
 ### Collection Strategy
 
 #### Option 1: Unified Snapshots
+
 ```go
 type Snapshot struct {
     Timestamp   time.Time
@@ -90,6 +94,7 @@ type Snapshot struct {
 ```
 
 #### Option 2: Tiered Collection (Recommended)
+
 ```go
 // Tier 1: Hardware (5 minutes) - Immutable
 tier1 := []MetricType{
@@ -145,6 +150,7 @@ func (bus *CollectionBus) Collect(metricType MetricType) (interface{}, error) {
 ### Subscription Patterns
 
 #### Hardware Manager (Batch Subscriber)
+
 ```go
 // Wants everything at once, infrequently
 func (hw *HardwareManager) Subscribe(bus *CollectionBus) {
@@ -160,6 +166,7 @@ func (hw *HardwareManager) Subscribe(bus *CollectionBus) {
 ```
 
 #### Metrics Manager (Stream Subscriber)
+
 ```go
 // Wants specific metrics at different rates
 func (m *MetricsManager) Subscribe(bus *CollectionBus) {
@@ -211,6 +218,7 @@ perfManager.Collect(CPUStats) // Publishes to bus
 ## Recommendation
 
 Start simple:
+
 1. Keep managers separate (as is)
 2. Add optional shared cache for expensive operations
 3. Monitor for actual duplicate collection problems
@@ -221,6 +229,7 @@ The full collection bus is elegant but might be premature optimization. The curr
 ## Next Steps
 
 If we proceed with collection bus:
+
 1. Define clear ownership (who triggers collection?)
 2. Implement backpressure handling
 3. Add metrics to measure actual duplicate collection

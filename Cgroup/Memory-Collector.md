@@ -63,11 +63,13 @@ The Cgroup Memory Collector monitors memory usage, limits, and pressure for cont
 The collector requires access to the host's cgroup filesystem.
 
 Configuration is handled via environment variables:
+
 - `HOST_SYS`: Path to the host's /sys directory (default: `/sys`)
 
 ## Cgroup Support
 
 ### Cgroup v1
+
 - Reads from: `/sys/fs/cgroup/memory/`
 - Files used:
   - `memory.stat` - Detailed memory statistics
@@ -78,6 +80,7 @@ Configuration is handled via environment variables:
   - `memory.oom_control` - OOM kill information
 
 ### Cgroup v2
+
 - Reads from unified hierarchy: `/sys/fs/cgroup/`
 - Files used:
   - `memory.stat` - Memory statistics (different format)
@@ -98,25 +101,31 @@ The collector identifies memory pressure through several indicators:
 ## Use Cases
 
 ### Memory Leak Detection
+
 Monitor memory growth over time:
 
 **Detection Algorithm:**
+
 1. Compare current usage with previous samples
 2. If memory grows by >10% between samples, investigate potential leak
 3. Distinguish between legitimate growth and unbounded leaks by tracking trends
 
 ### Right-sizing Containers
+
 Analyze memory utilization:
 
 **Analysis Approach:**
+
 - Containers using <50% of limit with zero fail counts may be over-provisioned
 - Containers frequently hitting limits need more memory
 - Monitor peak usage (MaxUsageBytes) for accurate sizing
 
 ### OOM Prevention
+
 Proactive alerting before OOM:
 
 **Warning Signals:**
+
 - Memory usage exceeding 90% of limit
 - Increasing fail count indicates memory pressure
 - Swap usage in containers suggests impending OOM
@@ -125,16 +134,19 @@ Proactive alerting before OOM:
 ## Understanding Memory Metrics
 
 ### RSS vs Cache
+
 - **RSS**: Memory that cannot be reclaimed without swapping
 - **Cache**: Can be reclaimed under pressure
 - Total Usage = RSS + Cache + other categories
 
 ### Active vs Inactive
+
 - **Active**: Recently accessed pages
 - **Inactive**: Candidates for reclamation
 - Kernel moves pages between these states
 
 ### Memory Limit Values
+
 - `9223372036854771712`: Default "unlimited" value in cgroup v1
 - `max`: Unlimited in cgroup v2
 - Actual limits are typically much smaller
@@ -142,7 +154,9 @@ Proactive alerting before OOM:
 ## Deployment
 
 ### Kubernetes DaemonSet
+
 The agent must be deployed with:
+
 - **Volume mount**: Host's `/sys` directory mounted read-only
 - **Environment variable**: `HOST_SYS` pointing to the mounted path
 - **Security context**: Read access to cgroup files (typically world-readable)
@@ -150,16 +164,19 @@ The agent must be deployed with:
 ## Troubleshooting
 
 ### Inaccurate Memory Usage
+
 - Cache is included in usage but can be reclaimed
 - Check RSS for "real" memory pressure
 - Some applications (databases) use cache heavily
 
 ### Missing OOM Information
+
 - OOM kills may be logged in kernel logs
 - Check system logs for OOM killer messages
 - Container runtime may restart containers after OOM
 
 ### Memory Limits Not Enforced
+
 - Verify cgroup memory controller is enabled
 - Check that swap accounting is enabled in kernel parameters
 - Some systems disable memory limits by default
@@ -173,6 +190,7 @@ The agent must be deployed with:
 5. **Test Under Load**: Memory behavior changes with load
 
 ## Related Collectors
+
 - [Cgroup CPU Collector](Cgroup-CPU-Collector.md) - CPU metrics for containers
 - [Memory Collector](Memory-Collector.md) - Host memory metrics
 - [Process Collector](Process-Collector.md) - Per-process memory usage

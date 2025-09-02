@@ -5,16 +5,19 @@
 ## Quick Navigation
 
 ### Overview & Architecture
+
 - [[Memory Monitoring Overview|Memory-Monitoring/Overview]] - Start here
 - [[Whitepaper|Memory-Monitoring/Whitepaper-Full]] - Executive summary and linear regression focus
 - [[Architecture|Memory-Monitoring/Architecture]] - High-level system design (to be created)
 
 ### Detector Documentation
+
 - [[Linear Regression Detector|Memory-Monitoring/Detectors/Linear-Regression-Detector]] - Statistical trend analysis
 - [[RSS Ratio Detector|Memory-Monitoring/Detectors/RSS-Ratio-Detector]] - Memory composition analysis
 - [[Threshold Detector|Memory-Monitoring/Detectors/Threshold-Detector]] - Industry-proven heuristics
 
 ### Implementation & Testing
+
 - [[Implementation Guide|Memory-Monitoring/Implementation-Guide]] - Build and deployment
 - [[Testing Methodology|Memory-Monitoring/Testing-Methodology]] - Validation procedures
 

@@ -33,6 +33,7 @@ This whitepaper focuses primarily on the Linear Regression Detector, one of thre
 Despite the critical impact of OOM kills in production systems, predictive memory leak detection remains surprisingly uncommon in modern monitoring stacks. While established APM vendors have sophisticated memory monitoring capabilities, true on-device OOM prediction with minimal overhead is largely absent from the landscape:
 
 **Current Industry State:**
+
 - **Datadog**: Uses eBPF for OOM kill detection (reactive), tracks RSS for memory analysis, but focuses on post-mortem investigation rather than prediction
 - **Dynatrace**: Employs AI-driven analytics for anomaly detection but requires significant telemetry overhead
 - **New Relic**: Provides memory alerting and baseline monitoring, primarily reactive rather than predictive
@@ -52,10 +53,12 @@ The ability to predict OOM events directly on the host, before they occur, repre
 ### The Technical Gap
 
 Most monitoring solutions follow one of two patterns:
+
 - **Sampling-based**: Periodic collection of `/proc` metrics (high overhead, incomplete picture)
 - **Event-based**: React to OOM kills after they happen (too late for prevention)
 
 What's missing is **continuous, low-overhead trend analysis** that can identify memory leaks while there's still time to act. This requires:
+
 - Direct kernel integration for accurate RSS tracking
 - In-kernel statistical analysis to minimize overhead
 - Adaptive sampling that responds to process behavior
@@ -64,6 +67,7 @@ What's missing is **continuous, low-overhead trend analysis** that can identify 
 ### Our Approach: eBPF-Powered Predictive Monitoring
 
 By leveraging the kernel's `rss_stat` tracepoint with eBPF, we can implement sophisticated memory leak detection entirely in-kernel, achieving:
+
 - **<0.1% CPU overhead** with complete RSS visibility
 - **2-10 minute advance warning** before OOM events
 - **No network traffic** for core detection logic
@@ -91,6 +95,7 @@ The `rss_stat` tracepoint was introduced in Linux 5.5 (January 2020) by Joel Fer
 
 **Historical Context:**
 Prior to `rss_stat`, monitoring accurate RSS required either:
+
 - Expensive `/proc/[pid]/status` parsing (high overhead, sampling-based)
 - Page fault tracing (only captures growth, extremely noisy)
 - Custom kernel modules (maintenance burden, stability risks)
@@ -134,6 +139,7 @@ sync_mm_rss() → add_mm_counter() → trace_rss_stat()
 
 **Integration with Memory Management Subsystem:**
 The tracepoint sits at the convergence of several kernel subsystems:
+
 - **Page allocator**: Tracks physical page assignments
 - **Virtual memory**: Monitors address space changes
 - **Memory cgroups**: Provides per-cgroup accounting
@@ -147,12 +153,14 @@ This positioning gives `rss_stat` complete visibility into all RSS changes, maki
 #### 1. eBPF Program (`ebpf/src/memgrowth.bpf.c`)
 
 **Attachment Point**: `tp/mm/rss_stat`
+
 - Fires on actual RSS counter changes
 - Provides exact RSS values in pages
 - Includes memory type information (file/anon/swap/shmem)
 - Built-in batching via SPLIT_RSS_ACCOUNTING (64 operations)
 
 **Key Features**:
+
 - 10,000 concurrent process tracking
 - MB-resolution ring buffer (16 samples)
 - Integer-only linear regression
@@ -173,8 +181,8 @@ Kernel RSS Update → rss_stat tracepoint → eBPF Program → Circular Buffer (
 
 We capture measurements, but we don't need to record everything in order to characterize RSS over time. The system dynamically adjusts sampling based on process behavior:
 
-* Deltas that are too small can safely be ignored, the current value effectively becomes representative of a longer timescale
-* Multiple larger updates in a short time can be coalesced, we only need to save the largest value seen to tell if the RSS is growing
+- Deltas that are too small can safely be ignored, the current value effectively becomes representative of a longer timescale
+- Multiple larger updates in a short time can be coalesced, we only need to save the largest value seen to tell if the RSS is growing
 
 ```c
 // Natural MB threshold eliminates noise
@@ -231,6 +239,7 @@ state->history_head = (state->history_head + 1) & RING_BUFFER_MASK;
 #### Real-World Impact
 
 **Without Coalescing (Problem):**
+
 ```
 Time:  0s   0.5s  1s   1.5s  2s   2.5s  3s   3.5s  4s ...
 RSS:   100  101   102  103   104  105   106  107   108
@@ -238,6 +247,7 @@ Buffer fills in 8 seconds with rapid updates!
 ```
 
 **With 5-Second Coalescing (Solution):**
+
 ```
 Time:  0s   [0.5-4.5s coalesced]  5s   [5.5-9.5s coalesced]  10s ...
 RSS:   100  →updates to 108→      109  →updates to 118→       119
@@ -258,6 +268,7 @@ Each slot represents 5+ seconds of activity
 #### Why 5 Seconds?
 
 The 5-second threshold balances:
+
 - **Long enough** to coalesce bursts from SPLIT_RSS_ACCOUNTING flushes
 - **Short enough** to capture meaningful growth patterns
 - **Aligned** with our 5-second slow-growth sampling interval
@@ -285,6 +296,7 @@ calculate_trend(state);  // Only called when ring buffer advances
 ```
 
 **Performance Impact:**
+
 - Without optimization: Regression on every RSS update (potentially 100/sec with `rss_stat`)
 - With optimization: Regression only every 5+ seconds (when buffer advances)
 - **Result**: 95%+ reduction in regression calculations
@@ -487,6 +499,7 @@ void* leak_thread(void* arg) {
 ## Success Metrics
 
 **Primary KPIs:**
+
 - Detection rate: >95% of leaks >1MB/min before OOM
 - False positive rate: <5% on normal workloads
 - Ring buffer utilization: <50% average
@@ -520,12 +533,14 @@ void* leak_thread(void* arg) {
 While this whitepaper has focused on the Linear Regression Detector, the complete Memory Growth Monitor system includes two additional detection methods:
 
 ### RSS Component Ratio Detector
+
 - Analyzes memory composition (anonymous vs file-backed)
 - Distinguishes heap leaks from cache growth
 - Detects when anonymous memory exceeds 80% of RSS
 - See [RSS Ratio Detector Documentation](detectors/rss-ratio-detector.md)
 
 ### Multi-Factor Threshold Detector  
+
 - Implements scientifically-backed thresholds from industry research
 - Monitors VSZ/RSS divergence, monotonic growth duration, and page fault rates
 - Uses weighted confidence scoring for high-accuracy detection
@@ -534,6 +549,7 @@ While this whitepaper has focused on the Linear Regression Detector, the complet
 ### Combined Detection Capabilities
 
 The three-detector system provides:
+
 - **Multiple validation signals** for high-confidence leak detection
 - **Complementary coverage** of different leak patterns
 - **Robust false positive prevention** through cross-validation
@@ -623,6 +639,7 @@ The `rss_stat` tracepoint has been extensively used by Android teams for memory 
 > "This is useful to track how RSS is changing per TGID to detect spikes in RSS and memory hogs. Several Android teams have been using this patch in various kernel trees for half a year now. Many have reported to me it is really useful."
 
 Android's usage includes:
+
 - **LMKD (Low Memory Killer Daemon)**: Uses RSS tracking for intelligent process killing
 - **System Health Monitoring**: Tracks per-app memory usage patterns
 - **Memory Pressure Detection**: Early warning for system-wide memory issues
@@ -654,6 +671,7 @@ Popular tracing tools that leverage `rss_stat`:
 - **ftrace**: Direct access through `/sys/kernel/debug/tracing/events/mm/rss_stat`
 
 Example bpftrace usage in production:
+
 ```bash
 # Track RSS changes per process
 bpftrace -e 'tracepoint:mm:rss_stat {

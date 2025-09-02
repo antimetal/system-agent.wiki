@@ -143,6 +143,7 @@ Use `bpf2go` to generate Go bindings:
 ```
 
 This generates:
+
 - `profiler_bpfel.go` - eBPF bytecode and loading functions
 - `profiler_bpfel.o` - Compiled eBPF object file
 
@@ -213,25 +214,25 @@ Key targets in the main `Makefile`:
 # Build eBPF programs
 .PHONY: build-ebpf
 build-ebpf:
-	@echo "Building eBPF programs..."
-	go generate ./pkg/performance/collectors/...
+ @echo "Building eBPF programs..."
+ go generate ./pkg/performance/collectors/...
 
 # Generate eBPF bindings
 .PHONY: generate-ebpf-bindings
 generate-ebpf-bindings:
-	@echo "Generating eBPF Go bindings..."
-	go generate -x ./pkg/performance/collectors/
+ @echo "Generating eBPF Go bindings..."
+ go generate -x ./pkg/performance/collectors/
 
 # Format eBPF C code
 .PHONY: fmt.clang
 fmt.clang:
-	find ebpf -name "*.c" -o -name "*.h" | xargs clang-format -i
+ find ebpf -name "*.c" -o -name "*.h" | xargs clang-format -i
 
 # Clean eBPF artifacts
 .PHONY: clean-ebpf
 clean-ebpf:
-	rm -f pkg/performance/collectors/*_bpfel.go
-	rm -f pkg/performance/collectors/*_bpfel.o
+ rm -f pkg/performance/collectors/*_bpfel.go
+ rm -f pkg/performance/collectors/*_bpfel.o
 ```
 
 ### Dependencies
@@ -350,6 +351,7 @@ func TestProfilerHardwarePMU(t *testing.T) {
 ### Error Handling
 
 1. **Graceful Degradation**
+
    ```c
    event = bpf_ringbuf_reserve(&events, sizeof(*event), 0);
    if (!event) {
@@ -363,6 +365,7 @@ func TestProfilerHardwarePMU(t *testing.T) {
    - Suggest alternatives for common failures
 
 3. **Resource Cleanup**
+
    ```go
    defer func() {
        for _, link := range p.links {
@@ -396,16 +399,19 @@ func TestProfilerHardwarePMU(t *testing.T) {
 ### Common Issues
 
 #### Compilation Errors
+
 - **Missing headers**: Install `linux-headers-$(uname -r)`
 - **Clang version**: Use clang 10+ for full CO-RE support
 - **BTF missing**: Enable BTF in kernel config or install BTF data
 
 #### Runtime Errors
+
 - **Permission denied**: Check capabilities (`CAP_BPF`, `CAP_SYS_ADMIN`)
 - **Program load failed**: Check kernel version (4.18+ required)
 - **Ring buffer full**: Increase buffer size or improve processing speed
 
 #### Performance Issues
+
 - **High overhead**: Reduce sampling frequency or optimize event processing
 - **Lost events**: Increase ring buffer size or use non-blocking operations
 - **Memory usage**: Monitor map sizes and implement appropriate limits

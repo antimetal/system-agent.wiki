@@ -160,6 +160,7 @@ Exports performance and system metrics using OpenTelemetry standards:
 - **Integration**: Kubernetes controller-runtime lifecycle management
 
 **Key Features:**
+
 - OTLP gRPC protocol support with compression and TLS
 - OpenTelemetry semantic conventions for system metrics
 - Configurable retry logic and exponential backoff

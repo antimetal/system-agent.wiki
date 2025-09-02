@@ -7,16 +7,19 @@ This guide explains how to test GitHub Actions workflows locally without pushing
 ## Installation
 
 ### macOS (recommended)
+
 ```bash
 brew install act
 ```
 
 ### Linux
+
 ```bash
 curl -sSf https://raw.githubusercontent.com/nektos/act/master/install.sh | sudo bash
 ```
 
 ### Windows
+
 ```bash
 scoop install act
 # or
@@ -31,6 +34,7 @@ winget install nektos.act
 ## Basic Usage
 
 ### List available workflows and jobs
+
 ```bash
 # List all actions for all events
 act -l
@@ -65,6 +69,7 @@ act -v
 ## Testing Specific Workflows in This Project
 
 ### 1. Testing Claude Code Review Workflow
+
 ```bash
 # Simulate a pull request event
 act pull_request -j claude-review
@@ -74,6 +79,7 @@ act pull_request -j claude-review --secret-file .secrets
 ```
 
 ### 2. Testing Claude Code Workflow
+
 ```bash
 # Simulate an issue comment event
 act issue_comment -j claude
@@ -83,6 +89,7 @@ act pull_request_review_comment -j claude
 ```
 
 ### 3. Testing Linear Sync Workflow
+
 ```bash
 # Simulate issue opened event
 act issues -j create-linear-issue --eventpath test-events/issue-opened.json
@@ -94,6 +101,7 @@ act issues -j update-linear-issue --eventpath test-events/issue-closed.json
 ## Configuration
 
 ### 1. Create `.actrc` file for default settings
+
 ```bash
 # .actrc
 -P ubuntu-latest=catthehacker/ubuntu:act-latest
@@ -103,6 +111,7 @@ act issues -j update-linear-issue --eventpath test-events/issue-closed.json
 ```
 
 ### 2. Create `.secrets` file for API keys
+
 ```bash
 # .secrets (add to .gitignore!)
 ANTHROPIC_API_KEY=your-api-key-here
@@ -110,6 +119,7 @@ LINEAR_API_TOKEN=your-linear-token-here
 ```
 
 ### 3. Create test event payloads
+
 ```bash
 mkdir -p test-events
 
@@ -130,15 +140,19 @@ EOF
 ## Tips for Testing
 
 ### 1. Use Medium-sized Docker Images
+
 When first running `act`, choose the medium-sized image (~500MB) for faster downloads and sufficient functionality.
 
 ### 2. Test Individual Jobs
+
 Instead of running entire workflows, test specific jobs:
+
 ```bash
 act -j job-name
 ```
 
 ### 3. Use Environment Variables
+
 ```bash
 # Pass environment variables
 act -e MY_VAR=value
@@ -148,12 +162,15 @@ act --env-file .env.test
 ```
 
 ### 4. Debug with Verbose Output
+
 ```bash
 act -v pull_request
 ```
 
 ### 5. Skip Specific Steps
+
 Use conditional expressions in your workflow:
+
 ```yaml
 - name: Deploy
   if: ${{ !env.ACT }}  # Skip when running locally with act
@@ -190,16 +207,16 @@ Consider adding these commands to your Makefile:
 ```makefile
 .PHONY: test-actions
 test-actions: ## Test GitHub Actions locally with act
-	@command -v act >/dev/null 2>&1 || { echo "act is not installed. Run: brew install act"; exit 1; }
-	act -l
+ @command -v act >/dev/null 2>&1 || { echo "act is not installed. Run: brew install act"; exit 1; }
+ act -l
 
 .PHONY: test-claude-review
 test-claude-review: ## Test Claude code review workflow
-	act pull_request -j claude-review --secret-file .secrets
+ act pull_request -j claude-review --secret-file .secrets
 
 .PHONY: test-linear-sync
 test-linear-sync: ## Test Linear sync workflow
-	act issues -j create-linear-issue --secret-file .secrets
+ act issues -j create-linear-issue --secret-file .secrets
 ```
 
 ## Best Practices

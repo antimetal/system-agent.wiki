@@ -193,6 +193,7 @@ response, err := stream.CloseAndRecv()
 The System Agent streams various infrastructure data types:
 
 ### Hardware Metrics
+
 - CPU information and statistics
 - Memory utilization
 - Disk I/O and capacity
@@ -200,12 +201,14 @@ The System Agent streams various infrastructure data types:
 - NUMA topology
 
 ### Kubernetes Resources
+
 - Pods, Services, Deployments
 - ConfigMaps, Secrets
 - Nodes, Namespaces
 - Custom Resources
 
 ### Runtime Information
+
 - Process statistics
 - Container metrics
 - eBPF events (execsnoop)
@@ -231,15 +234,18 @@ backoff.MaxElapsedTime = 5 * time.Minute
 ## Performance Considerations
 
 ### Batching
+
 - Default batch size: 100 deltas
 - Flush period: 1 second
 - Automatic flush on batch size or timeout
 
 ### Rate Limiting
+
 - Workqueue with rate limiting for batch processing
 - Prevents overwhelming the platform with data
 
 ### Resource Efficiency
+
 - Heartbeat interval: 1 minute (reduces unnecessary updates)
 - Delta compression through batching
 - Efficient protobuf encoding

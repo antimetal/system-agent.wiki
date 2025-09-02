@@ -206,6 +206,7 @@ The detector includes safeguards:
 ## Integration with Other Detectors
 
 RSS Ratio provides unique insights:
+
 - **WHAT is growing** (heap vs cache) - This detector
 - **HOW it's growing** (trend) - Linear Regression
 - **WHETHER it matches patterns** - Threshold Detector

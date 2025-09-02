@@ -66,12 +66,14 @@ graph TD
 ### 1. Performance Collectors
 
 **Direct Publishing Pattern:**
+
 - Each collector implements `PointCollector` or `ContinuousCollector` interfaces
 - Collectors create `MetricEvent` objects and publish directly to the bus
 - No intermediate snapshot aggregation or publisher layer
 - Collectors run independently at their own optimal intervals
 
 **Example Collector Publishing:**
+
 ```go
 func (c *CPUCollector) Collect(ctx context.Context) (any, error) {
     cpuData, err := c.collectCPUStats()
@@ -102,12 +104,14 @@ func (c *CPUCollector) Collect(ctx context.Context) (any, error) {
 ### 2. Metrics Bus (`pkg/metrics/bus.go`)
 
 **Purpose**: Efficient event routing and distribution
+
 - **Buffered Distribution**: Configurable buffer with overflow protection
 - **Consumer Isolation**: Dedicated channels per consumer to prevent blocking
 - **Batching**: Automatic event batching for efficiency
 - **Health Monitoring**: Per-consumer health tracking and statistics
 
 **Key Features:**
+
 ```go
 type BusConfig struct {
     BufferSize    int           // Event buffer size (default: 10000)
@@ -120,12 +124,14 @@ type BusConfig struct {
 ### 3. Consumer Layer
 
 #### OpenTelemetry Consumer (`pkg/metrics/consumers/otel/`)
+
 - **Consumer-Managed Tags**: Adds OpenTelemetry-specific resource attributes and labels
 - **Semantic Conventions**: Maps system metrics to OpenTelemetry standard conventions
 - **OTLP Export**: Native gRPC export with compression and retry logic
 - **Health Monitoring**: Built-in health reporting and error tracking
 
 #### Debug Consumer (`pkg/metrics/consumers/debug/`)
+
 - **Development Tool**: Human-readable logging of metric events
 - **No Tagging**: Simple event logging without backend-specific formatting
 - **Configurable Output**: JSON or text format with filtering options
@@ -154,6 +160,7 @@ type MetricEvent struct {
 ```
 
 **Key Changes from Previous Architecture:**
+
 - ❌ **Removed**: `Tags` field - consumers add their own tags
 - ✅ **Simplified**: Only essential event metadata
 - ✅ **Clean**: No presentation logic in core events
@@ -340,16 +347,19 @@ type otel.Config struct {
 ### Benefits of Simplified Architecture
 
 **Reduced Memory Usage:**
+
 - No large `Snapshot` objects created or stored
 - No intermediate publisher buffers
 - Direct event publishing eliminates copying
 
 **Better Performance:**
+
 - Collectors can run at optimal intervals (CPU: 1s, Disk: 5s, Hardware: once)
 - No forced synchronization or snapshot aggregation
 - Immediate event publishing reduces latency
 
 **Improved Reliability:**
+
 - Collector failures don't affect other collectors
 - No single point of failure in publisher layer
 - Consumer failures are isolated
@@ -366,12 +376,14 @@ type otel.Config struct {
 ### Removed Components
 
 ❌ **Publisher Layer** (`pkg/performance/publisher.go`):
+
 - `MetricsPublisher` - eliminated entirely
 - `PublishSnapshot()` - no longer needed
 - `mergeTags()` - consumers handle their own tags
 - `PublisherConfig.Tags` - global tagging removed
 
 ❌ **Snapshot Concept**:
+
 - `Snapshot` struct - eliminated monolithic aggregation
 - Forced collector synchronization removed
 - Snapshot-based publishing removed
@@ -399,6 +411,7 @@ type Consumer interface {
 ```
 
 **Example: Prometheus Consumer**
+
 ```go
 type PrometheusConsumer struct {
     config      PrometheusConfig
@@ -442,6 +455,7 @@ func (c *PrometheusConsumer) createPrometheusLabels(event MetricEvent) map[strin
 ### Common Issues
 
 **Missing Metrics:**
+
 ```bash
 # Check collector publishing
 --zap-log-level debug
@@ -454,6 +468,7 @@ curl localhost:8080/healthz
 ```
 
 **Memory Issues:**
+
 ```bash
 # Reduce buffer size (much smaller needed now)
 # No large snapshots being created
@@ -461,6 +476,7 @@ curl localhost:8080/healthz
 ```
 
 **Consumer Failures:**
+
 ```bash
 # Consumer failures are isolated
 # Check individual consumer health via /healthz
@@ -470,12 +486,14 @@ curl localhost:8080/healthz
 ## Future Enhancements
 
 ### Planned Features
+
 - [ ] Prometheus Consumer with native remote write
 - [ ] Custom HTTP Consumer for proprietary backends
 - [ ] Metric sampling strategies for high-volume environments
 - [ ] Additional semantic conventions for container metrics
 
 ### Extension Points
+
 - **Custom Transformers**: Backend-specific data transformation
 - **Alternative Publishers**: Non-performance data sources
 - **Protocol Support**: Additional export protocols beyond gRPC

@@ -7,15 +7,18 @@ This report identifies all discrepancies between the wiki documentation and the 
 ## Critical Priority Updates
 
 ### 1. API-Reference.md - COMPLETE REWRITE NEEDED
+
 **Severity:** Critical - 80% incorrect
 
-#### Issues Found:
+#### Issues Found
+
 - Documents a REST API that doesn't exist (system has no REST endpoints)
 - Wrong gRPC service definition (shows 3 methods, actually has 1)
 - Missing `AgentManagementService` for configuration management
 - Describes platform API instead of agent-side streaming
 
-#### Actual Implementation:
+#### Actual Implementation
+
 ```protobuf
 service IntakeService {
   rpc Delta(stream DeltaRequest) returns (DeltaResponse);
@@ -26,7 +29,8 @@ service AgentManagementService {
 }
 ```
 
-#### Required Changes:
+#### Required Changes
+
 - Remove entire REST API section
 - Replace gRPC service definitions with actual ones
 - Document DeltaRequest/DeltaResponse structures
@@ -36,20 +40,24 @@ service AgentManagementService {
 ---
 
 ### 2. Configuration-Guide.md - MAJOR REWRITE NEEDED
+
 **Severity:** Critical - Fundamental misalignment
 
-#### Issues Found:
+#### Issues Found
+
 - Documents YAML configuration files that don't exist
 - Shows wrong environment variable pattern (ANTIMETAL_* not used)
 - Missing many actual CLI flags
 - Wrong flag names (--intake-endpoint should be --intake-address)
 
-#### Actual Implementation:
+#### Actual Implementation
+
 - Configuration via CLI flags only
 - No YAML file support
 - Uses HOST_PROC, HOST_SYS, HOST_DEV, NODE_NAME env vars only
 
-#### Required Changes:
+#### Required Changes
+
 - Remove all YAML configuration examples
 - Document actual CLI flags from --help output
 - Fix environment variables section
@@ -59,16 +67,19 @@ service AgentManagementService {
 ---
 
 ### 3. gRPC-API.md - FUNDAMENTAL CORRECTIONS NEEDED
+
 **Severity:** Critical - Core concepts wrong
 
-#### Issues Found:
+#### Issues Found
+
 - Shows bidirectional streaming, actually client streaming
 - Wrong method name (StreamDeltas vs Delta)
 - Missing TTL and heartbeat concepts
 - Wrong message structures (DeltaBatch vs DeltaRequest)
 - No HealthCheck method exists
 
-#### Required Changes:
+#### Required Changes
+
 - Fix service definition to show client streaming
 - Document Object model instead of Resource model
 - Add TTL and delta versioning concepts
@@ -80,9 +91,11 @@ service AgentManagementService {
 ## High Priority Updates
 
 ### 4. All Performance Collectors - MISSING DELTA FUNCTIONALITY
+
 **Severity:** High - Major feature omission
 
-#### Affected Files:
+#### Affected Files
+
 - CPU-Collector.md
 - Memory-Collector.md
 - Disk-Collector.md
@@ -90,14 +103,16 @@ service AgentManagementService {
 - TCP-Collector.md
 - NUMA-Collector.md
 
-#### Missing Documentation:
+#### Missing Documentation
+
 - DeltaAwareCollector interface implementation
 - Delta field in data structures
 - Per-second rate calculations
 - Counter reset detection
 - CollectWithDelta() method
 
-#### Required Changes for Each:
+#### Required Changes for Each
+
 1. Add Delta field to data structure documentation
 2. Document DeltaData structure with rate fields
 3. Add section on delta calculation capabilities
@@ -107,15 +122,18 @@ service AgentManagementService {
 ---
 
 ### 5. Architecture-Overview.md - MISSING MAJOR COMPONENTS
+
 **Severity:** High - Architectural gaps
 
-#### Missing Components:
+#### Missing Components
+
 - Hardware Manager (`/internal/hardware/manager.go`)
 - eBPF Core Manager (`/pkg/ebpf/core/core.go`)
 - ExecSnoop eBPF collector
 - Delta-aware collector patterns
 
-#### Required Changes:
+#### Required Changes
+
 - Add Hardware Manager section with topology discovery
 - Add eBPF Core Manager section with CO-RE support
 - Update collector list (13+ types, not 5)
@@ -125,15 +143,18 @@ service AgentManagementService {
 ---
 
 ### 6. Performance-Monitoring.md - OUTDATED INTERFACES
+
 **Severity:** High - Core abstractions wrong
 
-#### Issues Found:
+#### Issues Found
+
 - Missing DeltaAwareCollector interface
 - Wrong collector interface definitions
 - Missing collector status tracking
 - Missing BaseDeltaCollector
 
-#### Required Changes:
+#### Required Changes
+
 - Update interface definitions with three-tier hierarchy
 - Document DeltaAwareCollector interface
 - Add collector status and lifecycle section
@@ -145,12 +166,15 @@ service AgentManagementService {
 ## Medium Priority Updates
 
 ### 7. Load-Collector.md - MISSING FIELD
+
 **Severity:** Medium - Incomplete data structure
 
-#### Missing:
+#### Missing
+
 - `BlockedProcs` field from `/proc/stat`
 
-#### Required Changes:
+#### Required Changes
+
 - Add BlockedProcs to data structure
 - Add to metrics table
 - Update sample JSON outputs
@@ -159,14 +183,17 @@ service AgentManagementService {
 ---
 
 ### 8. Memory-Info-Collector.md - MISSING FIELDS
+
 **Severity:** Medium - Incomplete data structure
 
-#### Missing:
+#### Missing
+
 - `NUMAEnabled` boolean field
 - `NUMABalancingAvailable` boolean field
 - `Distances` array in NUMANode
 
-#### Required Changes:
+#### Required Changes
+
 - Update MemoryInfo struct documentation
 - Update NUMANode struct documentation
 - Add fields to metrics table
@@ -175,15 +202,18 @@ service AgentManagementService {
 ---
 
 ### 9. NUMA-Collector.md - MULTIPLE ISSUES
+
 **Severity:** Medium - Name and structure issues
 
-#### Issues:
+#### Issues
+
 - Wrong MetricType (should be "numa_stats" not "numa")
 - Wrong struct names (NUMAStatistics not NUMAStats)
 - Missing delta support documentation
 - Wrong file path (numa_stats.go not numa.go)
 
-#### Required Changes:
+#### Required Changes
+
 - Fix all references from "numa" to "numa_stats"
 - Update struct names
 - Add delta documentation
@@ -194,13 +224,16 @@ service AgentManagementService {
 ## Low Priority Updates
 
 ### 10. Process-Collector.md - CAPABILITY STRUCTURE
+
 **Severity:** Low - Minor structural update
 
-#### Issue:
+#### Issue
+
 - Shows old RequiresRoot/RequiresEBPF booleans
 - Should use RequiredCapabilities array
 
-#### Required Change:
+#### Required Change
+
 ```go
 // Old (wrong)
 RequiresRoot: false
@@ -213,13 +246,16 @@ RequiredCapabilities: nil
 ---
 
 ### 11. Kernel-Collector.md - CAPABILITY STRUCTURE
+
 **Severity:** Low - Minor structural update
 
-#### Issue:
+#### Issue
+
 - Shows old capability structure
 - Should show CAP_SYSLOG requirement
 
-#### Required Change:
+#### Required Change
+
 ```go
 RequiredCapabilities: []capabilities.Capability{capabilities.CAP_SYSLOG}
 ```
@@ -227,13 +263,16 @@ RequiredCapabilities: []capabilities.Capability{capabilities.CAP_SYSLOG}
 ---
 
 ### 12. Execsnoop-Collector.md - MINOR UPDATES
+
 **Severity:** Low - Reference updates
 
-#### Issues:
+#### Issues
+
 - References old feature branch
 - Missing some error handling details
 
-#### Required Changes:
+#### Required Changes
+
 - Update GitHub links to main branch
 - Document event dropping behavior
 - Add CAP_SYSLOG explanation
@@ -241,38 +280,47 @@ RequiredCapabilities: []capabilities.Capability{capabilities.CAP_SYSLOG}
 ---
 
 ### 13. TCP-Collector.md - REGISTRATION MISMATCH
+
 **Severity:** Low - Capability confusion
 
-#### Issue:
+#### Issue
+
 - Registered as continuous but capabilities say false
 - Missing delta documentation
 
-#### Required Changes:
+#### Required Changes
+
 - Clarify continuous registration
 - Add delta functionality section
 
 ---
 
 ### 14. Disk-Info-Collector.md - MINOR CORRECTIONS
+
 **Severity:** Low - Small fixes
 
-#### Issues:
+#### Issues
+
 - Mentions OnceContinuousCollector incorrectly
 - Missing RequiredCapabilities: none
 
-#### Required Changes:
+#### Required Changes
+
 - Remove specific wrapper mention
 - Add RequiredCapabilities field
 
 ---
 
 ### 15. Network-Info-Collector.md - LINE NUMBER
+
 **Severity:** Low - Reference update
 
-#### Issue:
+#### Issue
+
 - Wrong line number for types.go reference
 
-#### Required Change:
+#### Required Change
+
 - Update from line 493 to line 781
 
 ---
@@ -280,32 +328,41 @@ RequiredCapabilities: []capabilities.Capability{capabilities.CAP_SYSLOG}
 ## Documentation Patterns to Apply Globally
 
 ### 1. Capability System Update
+
 Replace all occurrences of:
+
 ```go
 RequiresRoot: bool
 RequiresEBPF: bool
 ```
 
 With:
+
 ```go
 RequiredCapabilities: []capabilities.Capability{...}
 ```
 
 ### 2. Delta Field Addition
+
 Add to all performance collector data structures:
+
 ```go
 Delta *[Type]DeltaData `json:"delta,omitempty"`
 ```
 
 ### 3. Delta Methods Documentation
+
 Add for all delta-aware collectors:
+
 - `CollectWithDelta(ctx, config) (any, error)`
 - `GetDeltaCapabilities() []string`
 - `ResetDeltaState() error`
 - `HasDeltaState() bool`
 
 ### 4. Sample JSON Updates
+
 All performance collector JSON examples need delta field:
+
 ```json
 {
   "existing_fields": "...",

@@ -20,6 +20,7 @@ The profiler collector captures CPU sampling data using hardware Performance Mon
 ### eBPF Components
 
 #### Ring Buffer Map
+
 ```c
 struct {
     __uint(type, BPF_MAP_TYPE_RINGBUF);
@@ -28,6 +29,7 @@ struct {
 ```
 
 #### Profile Event Structure (32 bytes)
+
 ```c
 struct profile_event {
     __u64 timestamp;        // nanoseconds since boot
@@ -64,6 +66,7 @@ type ProfilerCollector struct {
 ## Perf Event System
 
 ### Hardware Events (PMU)
+
 Require Performance Monitoring Unit access - available on bare metal, limited in VMs:
 
 - `cpu-cycles`: CPU cycles consumed by tasks
@@ -74,6 +77,7 @@ Require Performance Monitoring Unit access - available on bare metal, limited in
 - `branch-misses`: Branch mispredictions
 
 ### Software Events (Virtualization-Friendly)
+
 Always available, work in virtualized environments:
 
 - `cpu-clock`: High-resolution CPU timer
@@ -154,12 +158,14 @@ To use software events, explicitly configure the profiler with events like 'cpu-
 ### Linux Implementation
 
 Full eBPF profiler with:
+
 - Hardware and software perf event support
 - Ring buffer streaming
 - Event enumeration from `/sys/devices/cpu/events/`
 - Capability checking
 
 **Files:**
+
 - `pkg/performance/collectors/profiler.go` - Main implementation
 - `pkg/performance/collectors/profiler_perf_events.go` - Event enumeration
 - `ebpf/src/profiler.bpf.c` - eBPF program
@@ -168,18 +174,21 @@ Full eBPF profiler with:
 ### Non-Linux Stub
 
 Provides compatible interface with error messages:
+
 - `pkg/performance/collectors/profiler_stub.go` - Stub implementation
 - `pkg/performance/collectors/profiler_perf_events_stub.go` - Event stubs
 
 ## Configuration
 
 ### Default Configuration
+
 - **Sample Frequency**: 99 Hz (99 samples per second)
 - **Ring Buffer Size**: 8MB
 - **Default Event**: `cpu-cycles` (hardware PMU)
 - **Channel Buffer**: 1000 events
 
 ### Capabilities Required
+
 - `CAP_SYS_ADMIN` or `CAP_PERFMON` (Linux 5.8+)
 - `CAP_BPF` (Linux 5.8+)
 - Kernel version 4.18+ for CO-RE support
@@ -187,16 +196,19 @@ Provides compatible interface with error messages:
 ## Testing
 
 ### Unit Tests
+
 ```bash
 go test ./pkg/performance/collectors -run TestProfiler
 ```
 
 ### Integration Tests
+
 ```bash
 go test -tags=integration ./pkg/performance/collectors -run TestProfilerIntegration
 ```
 
 ### Hardware Tests (Bare Metal)
+
 ```bash
 go test -tags=hardware ./pkg/performance/collectors -run TestProfilerHardware
 ```
@@ -206,14 +218,17 @@ go test -tags=hardware ./pkg/performance/collectors -run TestProfilerHardware
 ### Common Issues
 
 #### "no such file or directory" on perf_event_open
+
 - **Cause**: Running in VM without PMU passthrough
 - **Solution**: Use software events like `cpu-clock`, `task-clock`
 
 #### "operation not permitted"
+
 - **Cause**: Missing capabilities
 - **Solution**: Run with `CAP_SYS_ADMIN` or `CAP_PERFMON`
 
 #### "device or resource busy"
+
 - **Cause**: PMU events already in use
 - **Solution**: Check for other profiling tools, use software events
 
@@ -243,16 +258,19 @@ uname -r
 ## Performance Considerations
 
 ### Overhead
+
 - **Ring Buffer**: ~8MB memory overhead
 - **Sampling Frequency**: 99Hz = ~1% CPU overhead
 - **Event Processing**: Minimal userspace processing
 
 ### Data Loss Prevention
+
 - Large ring buffer (8MB) prevents event loss
 - Non-blocking event processing
 - Configurable output channel buffering
 
 ### Optimization Tips
+
 - Use hardware events on bare metal for accuracy
 - Use software events in VMs for compatibility
 - Adjust sampling frequency based on workload
@@ -294,6 +312,7 @@ type ProfileStats struct {
 ## Future Enhancements
 
 ### Planned Features
+
 - **Stack Trace Collection**: Capture call stacks with events
 - **Process Filtering**: Profile specific processes/containers
 - **Custom Event Configuration**: User-configurable event sets
@@ -301,6 +320,7 @@ type ProfileStats struct {
 - **Multi-Event Profiling**: Simultaneous multiple event collection
 
 ### Performance Optimizations
+
 - **Adaptive Sampling**: Frequency adjustment based on system load
 - **Compression**: Ring buffer data compression
 - **Batch Processing**: Efficient event batching
@@ -308,6 +328,7 @@ type ProfileStats struct {
 ---
 
 For implementation details, see the source code at:
+
 - Main implementation: [`pkg/performance/collectors/profiler.go`](../blob/main/pkg/performance/collectors/profiler.go)
 - Event enumeration: [`pkg/performance/collectors/profiler_perf_events.go`](../blob/main/pkg/performance/collectors/profiler_perf_events.go)
 - eBPF program: [`ebpf/src/profiler.bpf.c`](../blob/main/ebpf/src/profiler.bpf.c)

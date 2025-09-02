@@ -19,6 +19,7 @@ Our investigation covered multiple categories of memory analysis tools:
 ### Key Findings
 
 #### Production-Ready Technologies
+
 The following technologies were identified as suitable for production deployment:
 
 - **PSI (Pressure Stall Information) Metrics** - Kernel-level memory pressure indicators
@@ -29,6 +30,7 @@ The following technologies were identified as suitable for production deployment
 - **brk/mmap System Call Tracing** - Heap growth monitoring
 
 #### Development & Testing Tools
+
 Powerful but high-overhead tools for development:
 
 - **AddressSanitizer (ASan)** - Comprehensive memory error detection
@@ -38,6 +40,7 @@ Powerful but high-overhead tools for development:
 - **BCC memleak** - eBPF-based leak detection
 
 #### Research & Experimental Approaches
+
 Innovative approaches from academic research:
 
 - **SWAT** - Statistical memory leak detection
@@ -96,6 +99,7 @@ Key academic papers that informed our approach:
 #### Development-Only Tools
 
 **AddressSanitizer (ASan)**
+
 - **Purpose**: Comprehensive memory error detection
 - **Overhead**: 2-3x slowdown, 2-3x memory
 - **Capabilities**: Buffer overflows, use-after-free, leaks
@@ -103,6 +107,7 @@ Key academic papers that informed our approach:
 - **Best For**: CI/CD testing, development debugging
 
 **Valgrind Massif**
+
 - **Purpose**: Heap profiling and visualization
 - **Overhead**: 10-50x slowdown
 - **Capabilities**: Detailed heap snapshots, allocation trees
@@ -110,6 +115,7 @@ Key academic papers that informed our approach:
 - **Best For**: Deep memory analysis, leak hunting
 
 **LeakSanitizer (LSan)**
+
 - **Purpose**: Dedicated memory leak detection
 - **Overhead**: 1.5-2x slowdown
 - **Capabilities**: Leak detection at program exit
@@ -119,6 +125,7 @@ Key academic papers that informed our approach:
 #### Production-Ready Tools
 
 **PSI (Pressure Stall Information)**
+
 - **Purpose**: System-wide memory pressure monitoring
 - **Overhead**: <1% CPU
 - **Capabilities**: Early OOM warning, pressure trends
@@ -126,6 +133,7 @@ Key academic papers that informed our approach:
 - **Best For**: Container memory management
 
 **eBPF Memory Tracing**
+
 - **Purpose**: Dynamic memory profiling
 - **Overhead**: 1-5% depending on sampling
 - **Capabilities**: Allocation tracking, leak detection
@@ -133,8 +141,9 @@ Key academic papers that informed our approach:
 - **Best For**: Production debugging
 
 **Hardware PMC**
+
 - **Purpose**: CPU-level memory profiling
-- **Overhead**: <1% 
+- **Overhead**: <1%
 - **Capabilities**: Cache misses, memory bandwidth
 - **Integration**: perf tools, Intel VTune
 - **Best For**: Performance optimization
@@ -142,6 +151,7 @@ Key academic papers that informed our approach:
 #### Platform-Specific Solutions
 
 **Pyroscope**
+
 - **Purpose**: Continuous profiling platform
 - **Overhead**: 2-5%
 - **Capabilities**: CPU, memory, goroutines
@@ -149,6 +159,7 @@ Key academic papers that informed our approach:
 - **Best For**: Go applications
 
 **Parca**
+
 - **Purpose**: Open-source continuous profiling
 - **Overhead**: 1-3%
 - **Capabilities**: eBPF-based, multiple languages
@@ -156,6 +167,7 @@ Key academic papers that informed our approach:
 - **Best For**: Cloud-native environments
 
 **Pixie**
+
 - **Purpose**: Kubernetes observability
 - **Overhead**: 5-10%
 - **Capabilities**: Application profiling, tracing

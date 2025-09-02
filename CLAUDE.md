@@ -24,10 +24,123 @@ Since this is a documentation repository, development consists of:
 3. **Cross-References**: Maintaining internal links between documents
 4. **Consistency**: Following established documentation patterns
 
-### Wiki Conventions
+### Wiki Conventions (GitHub Wiki with Gollum)
 
-- Wiki structure follows GitHub Wiki conventions with .md files
-- Internal wiki links should NOT include .md extension (use `[Architecture Overview](Architecture-Overview)` format)
+GitHub Wiki uses [Gollum](https://github.com/gollum/gollum), a Git-powered wiki system. Understanding Gollum's behavior is crucial for proper wiki maintenance.
+
+#### How GitHub Wiki/Gollum Works
+
+1. **Git-backed Storage**: Every wiki page is a file in a Git repository (cloned as `.wiki.git`)
+2. **Automatic Link Resolution**: Gollum handles page name to file mapping automatically
+3. **Multiple Markup Support**: While Gollum supports various formats, we use Markdown exclusively
+4. **Web and Local Editing**: Can be edited through GitHub web interface or locally via Git
+
+#### Gollum-Specific Best Practices
+
+1. **Page Naming**:
+   - Use hyphens for spaces in filenames: `CPU-Collector.md`
+   - Gollum automatically handles spaces in link text: `[CPU Collector](CPU-Collector)`
+   - Page names are case-sensitive in links
+
+2. **Link Format**:
+   - Never include `.md` extension in internal links
+   - Use page name exactly as it appears in the filename (minus `.md`)
+   - Subdirectory pages: `[Overview](Cgroup/Overview)` for `Cgroup/Overview.md`
+
+3. **Subdirectories**:
+   - Gollum supports subdirectories for organization
+   - Links to subdirectory pages use forward slash: `Cgroup/CPU-Collector`
+   - Subdirectories appear as folders in the wiki sidebar
+
+4. **Special Pages**:
+   - `Home.md` is the wiki landing page
+   - `_Sidebar.md` creates a custom sidebar (we don't use this)
+   - `_Footer.md` creates a custom footer (we don't use this)
+
+#### Common Pitfalls and Solutions
+
+**Pitfall 1: Broken Links from File Extensions**
+- ❌ Wrong: `[Link](Page.md)` 
+- ✅ Right: `[Link](Page)`
+- **Why**: Gollum strips extensions when resolving links
+
+**Pitfall 2: Incorrect Subdirectory Links**
+- ❌ Wrong: `[Link](./Cgroup/Page)` (no relative paths)
+- ❌ Wrong: `[Link](Cgroup/Page.md)` (no extensions)
+- ✅ Right: `[Link](Cgroup/Page)`
+- **Why**: Gollum uses absolute paths from wiki root, no extensions
+
+**Pitfall 3: Case Sensitivity Issues**
+- ❌ Wrong: `[Link](cpu-collector)` when file is `CPU-Collector.md`
+- ✅ Right: `[Link](CPU-Collector)`
+- **Why**: Gollum links are case-sensitive
+
+**Pitfall 4: Spaces in Filenames**
+- ❌ Avoid: `CPU Collector.md` (spaces in filenames)
+- ✅ Prefer: `CPU-Collector.md` (hyphens instead)
+- **Why**: While Gollum handles spaces, hyphens are more URL-friendly
+
+**Pitfall 5: Analyzer Script Limitations**
+- Our `analyze-wiki.js` doesn't fully replicate Gollum's link resolution
+- False positives for subdirectory links (e.g., `Cgroup/Overview`)
+- **Solution**: Manually verify subdirectory links work in the actual wiki
+
+**Pitfall 6: Wiki Cloning**
+- ❌ Wrong: `git clone https://github.com/antimetal/system-agent`
+- ✅ Right: `git clone https://github.com/antimetal/system-agent.wiki.git`
+- **Why**: Wiki is a separate repository with `.wiki` suffix
+
+#### Testing Wiki Changes Locally
+
+1. **Clone the Wiki**:
+   ```bash
+   git clone https://github.com/antimetal/system-agent.wiki.git
+   cd system-agent.wiki
+   ```
+
+2. **Install Gollum** (optional, for local preview):
+   ```bash
+   gem install gollum
+   gollum --port 4567
+   # Visit http://localhost:4567
+   ```
+
+3. **Make Changes**:
+   - Edit `.md` files directly
+   - Follow link format rules above
+   - Test links in local Gollum instance
+
+4. **Push Changes**:
+   ```bash
+   git add .
+   git commit -m "Update documentation"
+   git push
+   ```
+
+#### Wiki Structure Best Practices
+
+1. **Flat vs Nested**:
+   - Keep most pages at root level for simplicity
+   - Use subdirectories only for closely related sets (e.g., `Cgroup/`)
+   - Maximum 2 levels deep for maintainability
+
+2. **Navigation**:
+   - Maintain `Home.md` as the primary navigation hub
+   - Include "Related" sections at page bottom
+   - Use consistent heading hierarchy
+
+3. **File Organization**:
+   ```
+   system-agent.wiki/
+   ├── Home.md                 # Main navigation
+   ├── *.md                    # Feature/component pages
+   ├── Cgroup/                 # Related collector docs
+   │   ├── Overview.md
+   │   ├── CPU-Collector.md
+   │   └── Memory-Collector.md
+   └── scripts/                # Maintenance scripts
+   ```
+
 - Wiki is published at: https://github.com/antimetal/system-agent/wiki
 
 ## Common Tasks
@@ -96,6 +209,7 @@ When including actual code snippets in documentation:
 3. **Include Line Ranges**: Links MUST specify the exact line range being referenced
 
 **Format:**
+
 ```markdown
 ```go
 // Source: https://github.com/antimetal/system-agent/blob/COMMIT_HASH/path/to/file.go#L10-L25
@@ -103,6 +217,7 @@ type Example struct {
     Field string
 }
 ```
+
 ```
 
 #### **For File References**
@@ -122,26 +237,31 @@ When simply referencing source files without showing code:
 #### **Examples**
 
 ✅ **CORRECT** - Code block with line numbers:
+
 ```markdown
 // Source: https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L846-L868
 ```
 
 ✅ **CORRECT** - File reference without line numbers:
+
 ```markdown
 Source: [`pkg/performance/collectors/cpu.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cpu.go)
 ```
 
 ❌ **INCORRECT** - Using main branch (links will break):
+
 ```markdown
 // Source: https://github.com/antimetal/system-agent/blob/main/pkg/performance/types.go
 ```
 
 ❌ **INCORRECT** - Code block without line numbers:
+
 ```markdown
 ```go
 // Source: https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go
 type Example struct { ... }
 ```
+
 ```
 
 #### **Getting the Commit Hash**
@@ -371,7 +491,7 @@ npm run lint:markdown:fix  # Auto-fix formatting
 
 - **Rule**: Internal wiki links must not include `.md` extension
 - **Format**: Use actual page names, like `[CPU Collector](CPU-Collector)` without .md extension
-- **Rationale**: GitHub Wiki requires this format for proper navigation
+- **Rationale**: GitHub Wiki uses Gollum under the hood, which requires this format for proper navigation
 - **Common Mistakes**:
   - Wrong: `[Link](./CPU-Collector.md)` - Don't use file paths  
   - Wrong: `[Link](CPU-Collector.md)` - Don't include .md extension  
@@ -639,6 +759,7 @@ The `Research-Archive.md` page serves as a centralized repository for deep techn
 - **Future Work**: Technologies being considered for future releases
 
 When adding research content:
+
 1. Add it to the Research Archive rather than creating separate pages
 2. Organize by technology category or feature area
 3. Include practical findings and implementation considerations

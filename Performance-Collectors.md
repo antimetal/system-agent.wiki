@@ -63,6 +63,13 @@ type ContinuousCollector interface {
 | [Network Info Collector](Network-Info-Collector) | `network_info` | `/sys/class/net` | One-shot | Network hardware info |
 | [NUMA Collector](NUMA-Collector) | `numa` | `/sys/devices/system/node` | Mixed | NUMA topology and stats |
 
+### Container Collectors
+
+| Collector | Type | Source | Collection Mode | Description |
+|-----------|------|--------|-----------------|-------------|
+| [Cgroup CPU Collector](Cgroup-CPU-Collector) | `cgroup_cpu` | `/sys/fs/cgroup/cpu` | Point | Container CPU usage and throttling |
+| [Cgroup Memory Collector](Cgroup-Memory-Collector) | `cgroup_memory` | `/sys/fs/cgroup/memory` | Point | Container memory usage and limits |
+
 ### eBPF Collectors
 
 | Collector | Type | Source | Collection Mode | Description |

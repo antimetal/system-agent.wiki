@@ -13,6 +13,7 @@ Cgroup v2 uses a single unified hierarchy for all controllers, unlike v1's per-c
 - Better systemd integration with delegation
 
 **Key References:**
+
 - [Linux Kernel Cgroup v2 Documentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html)
 - [systemd and cgroup v2](https://systemd.io/CGROUP_DELEGATION/)
 
@@ -33,16 +34,19 @@ Cgroup v2 uses a single unified hierarchy for all controllers, unlike v1's per-c
 Docker's cgroup v2 organization depends on the cgroup driver configuration.
 
 **Cgroupfs Driver:**
+
 ```
 /sys/fs/cgroup/docker/<container_id>/
 ```
 
 **Systemd Driver:**
+
 ```
 /sys/fs/cgroup/system.slice/docker-<container_id>.scope/
 ```
 
 **Example:**
+
 ```
 # Cgroupfs
 /sys/fs/cgroup/docker/e4b6c2d8a9f3b7c1d2e3f4a5b6c7d8e9/
@@ -52,6 +56,7 @@ Docker's cgroup v2 organization depends on the cgroup driver configuration.
 ```
 
 **References:**
+
 - [Docker Cgroup v2 Support](https://github.com/moby/moby/issues/40846)
 - [Docker systemd Driver](https://docs.docker.com/config/containers/runmetrics/#control-groups)
 
@@ -60,11 +65,13 @@ Docker's cgroup v2 organization depends on the cgroup driver configuration.
 Kubernetes with containerd creates a complex hierarchy for QoS management.
 
 **Path Pattern:**
+
 ```
 /sys/fs/cgroup/kubepods.slice/kubepods-<qos>.slice/kubepods-<qos>-pod<pod_uid>.slice/<runtime>-<container_id>.scope/
 ```
 
 **QoS Classes Structure:**
+
 ```
 /sys/fs/cgroup/
 ├── kubepods.slice/
@@ -80,11 +87,13 @@ Kubernetes with containerd creates a complex hierarchy for QoS management.
 ```
 
 **Real Example:**
+
 ```
 /sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-podd0e4f6a8_9e5c_4d64_b550_3f31c68e99a2.slice/cri-containerd-4b5c8d9a6f7e3b2c1d0e9f8a7b6c5d4e3f2a1b0c.scope/
 ```
 
 **References:**
+
 - [Kubernetes Cgroup v2 GA](https://kubernetes.io/blog/2022/08/31/cgroupv2-ga-1-25/)
 - [KEP-2254: Cgroup v2](https://github.com/kubernetes/enhancements/blob/master/keps/sig-node/2254-cgroup-v2/README.md)
 - [Kubernetes Node Resource Managers](https://kubernetes.io/docs/concepts/policy/resource-quotas/#resource-quota-per-priorityclass)
@@ -94,21 +103,25 @@ Kubernetes with containerd creates a complex hierarchy for QoS management.
 CRI-O's cgroup v2 support is optimized for Kubernetes.
 
 **Standalone:**
+
 ```
 /sys/fs/cgroup/machine.slice/crio-<container_id>.scope/
 ```
 
 **With Kubernetes:**
+
 ```
 /sys/fs/cgroup/kubepods.slice/kubepods-<qos>.slice/kubepods-<qos>-pod<pod_uid>.slice/crio-<container_id>.scope/
 ```
 
 **Characteristics:**
+
 - Full container ID (64 hex characters)
 - Conmon (container monitor) process in same cgroup
 - Supports cgroup v2 specific features like PSI (Pressure Stall Information)
 
 **References:**
+
 - [CRI-O Cgroup v2 Documentation](https://github.com/cri-o/cri-o/blob/main/tutorials/cgroup-v2.md)
 - [CRI-O Kubernetes Integration](https://cri-o.io/#what-is-cri-o)
 
@@ -117,26 +130,31 @@ CRI-O's cgroup v2 support is optimized for Kubernetes.
 Podman has different patterns for rootful vs rootless containers.
 
 **Rootful Containers:**
+
 ```
 /sys/fs/cgroup/machine.slice/libpod-<container_id>.scope/
 ```
 
 **Rootless Containers:**
+
 ```
 /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/user.slice/libpod-<container_id>.scope/
 ```
 
 **Example Rootless Path:**
+
 ```
 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-8f3b7c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b.scope/
 ```
 
 **Characteristics:**
+
 - Uses systemd user sessions for rootless
 - Supports delegation for rootless containers
 - Full compatibility with systemd resource controls
 
 **References:**
+
 - [Podman Rootless Cgroup v2](https://www.redhat.com/sysadmin/podman-features-2)
 - [Podman and systemd](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
 
@@ -145,16 +163,19 @@ Podman has different patterns for rootful vs rootless containers.
 Systemd-nspawn containers appear as machine slices.
 
 **Path Pattern:**
+
 ```
 /sys/fs/cgroup/machine.slice/machine-<name>.scope/
 ```
 
 **Example:**
+
 ```
 /sys/fs/cgroup/machine.slice/machine-mycontainer.scope/
 ```
 
 **References:**
+
 - [systemd-nspawn Documentation](https://www.freedesktop.org/software/systemd/man/systemd-nspawn.html)
 - [systemd Machine Manager](https://www.freedesktop.org/software/systemd/man/systemd-machined.service.html)
 
@@ -200,6 +221,7 @@ cat /sys/fs/cgroup/docker/<container_id>/io.pressure
 ```
 
 **References:**
+
 - [PSI - Pressure Stall Information](https://www.kernel.org/doc/html/latest/accounting/psi.html)
 - [Facebook's PSI Blog Post](https://facebookmicrosites.github.io/psi/)
 
@@ -244,12 +266,14 @@ Systems migrating from v1 to v2 need to consider:
 4. **Runtime Support**: Ensure container runtime supports v2
 
 **Migration Checklist:**
+
 - [ ] Kernel 4.15+ (5.2+ recommended)
 - [ ] systemd 244+ (247+ recommended)
 - [ ] Container runtime with v2 support
 - [ ] Update monitoring tools for v2 paths
 
 **References:**
+
 - [Red Hat Cgroup v2 Migration Guide](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/8/html/managing_monitoring_and_updating_the_kernel/using-cgroups-v2-to-control-distribution-of-resources_managing-monitoring-and-updating-the-kernel)
 - [Ubuntu Cgroup v2 Migration](https://ubuntu.com/blog/ubuntu-21-10-cgroups-v2-by-default)
 
@@ -299,6 +323,7 @@ Cgroup v2 offers better performance for container discovery:
 **Symptoms:** Agent doesn't find running containers
 
 **Solutions:**
+
 1. Verify cgroup v2 is mounted: `mount | grep cgroup2`
 2. Check agent has read permissions: `ls -la /sys/fs/cgroup/`
 3. Ensure runtime uses v2: `docker info | grep "Cgroup Version"`
@@ -308,6 +333,7 @@ Cgroup v2 offers better performance for container discovery:
 **Symptoms:** Some controllers in v1, others in v2
 
 **Solution:** Fully migrate to v2:
+
 ```bash
 # Add systemd.unified_cgroup_hierarchy=1 to kernel cmdline
 # Reboot system
@@ -318,6 +344,7 @@ Cgroup v2 offers better performance for container discovery:
 **Symptoms:** Cannot read cgroup files
 
 **Solutions:**
+
 1. Run agent with appropriate capabilities: `CAP_SYS_ADMIN`
 2. Check SELinux/AppArmor policies
 3. Ensure proper systemd delegation

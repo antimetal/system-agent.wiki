@@ -7,6 +7,7 @@ The Antimetal System Agent uses gRPC for high-performance, bidirectional streami
 ## Architecture
 
 The agent acts as a gRPC **client** that:
+
 - Streams infrastructure data to the platform via `IntakeService`
 - Receives configuration updates via `AgentManagementService`
 - Maintains persistent connections with automatic reconnection
@@ -54,6 +55,7 @@ message Object {
 #### TTL Management
 
 Objects can have a Time-To-Live (TTL) which enables:
+
 - Automatic cleanup of stale data
 - Reduced network traffic (heartbeats instead of full updates)
 - Graceful handling of agent disconnections

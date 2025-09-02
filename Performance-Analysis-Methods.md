@@ -5,6 +5,7 @@
 _Original title: Comprehensive USE Method Tools and Techniques Catalog_
 
 ## Table of Contents
+
 1. [Overview](#overview)
 2. [Brendan Gregg's Official USE Method Resources](#brendan-greggs-official-use-method-resources)
 3. [Traditional Linux Tools](#traditional-linux-tools)
@@ -26,6 +27,7 @@ The USE Method (Utilization, Saturation, and Errors) is a methodology for analyz
 ## Brendan Gregg's Official USE Method Resources
 
 ### Primary Resources
+
 - **Linux Performance Checklist**: https://www.brendangregg.com/USEmethod/use-linux.html
 - **Main USE Method Page**: https://www.brendangregg.com/usemethod.html
 - **USE Method Rosetta Stone**: https://www.brendangregg.com/USEmethod/use-rosetta.html
@@ -34,7 +36,9 @@ The USE Method (Utilization, Saturation, and Errors) is a methodology for analyz
 ## Traditional Linux Tools
 
 ### CPU
+
 **Utilization:**
+
 - `vmstat 1` - si and us columns
 - `sar -u` - %user + %system
 - `dstat -c` - usr and sys columns
@@ -43,17 +47,21 @@ The USE Method (Utilization, Saturation, and Errors) is a methodology for analyz
 - `pidstat 1` - per-process CPU usage
 
 **Saturation:**
+
 - `vmstat 1` - r column (run queue length)
 - `sar -q` - runq-sz
 - `dstat -p` - run, blk, new columns
 - `cat /proc/loadavg` - load averages
 
 **Errors:**
+
 - `perf stat -e cpu-clock` - CPU specific error events
 - `dmesg | grep -i "machine check"` - hardware errors
 
 ### Memory
+
 **Utilization:**
+
 - `free -m` - used memory percentage
 - `vmstat 1` - free, buff, cache columns
 - `sar -r` - %memused
@@ -62,17 +70,21 @@ The USE Method (Utilization, Saturation, and Errors) is a methodology for analyz
 - `cat /proc/meminfo` - detailed memory statistics
 
 **Saturation:**
+
 - `vmstat 1` - si/so columns (swap in/out)
 - `sar -B` - pgscank/s (page scanning)
 - `sar -W` - pswpin/s, pswpout/s
 - `dmesg | grep "Out of memory"` - OOM killer events
 
 **Errors:**
+
 - `dmesg | grep -E "memory|ECC"` - memory hardware errors
 - `edac-util -v` - ECC memory errors
 
 ### Network Interfaces
+
 **Utilization:**
+
 - `sar -n DEV 1` - rxkB/s, txkB/s
 - `ip -s link` - RX/TX bytes
 - `cat /proc/net/dev` - interface statistics
@@ -80,30 +92,36 @@ The USE Method (Utilization, Saturation, and Errors) is a methodology for analyz
 - `ethtool -S <interface>` - detailed NIC statistics
 
 **Saturation:**
+
 - `ifconfig` - overruns, dropped
 - `netstat -s` - retransmits
 - `sar -n EDEV 1` - rxdrop/s, txdrop/s
 - `tc -s qdisc` - queue statistics
 
 **Errors:**
+
 - `ifconfig` - errors, dropped
 - `netstat -i` - RX-ERR, TX-ERR
 - `ip -s link` - errors, dropped
 - `sar -n EDEV 1` - rxerr/s, txerr/s
 
 ### Storage Device I/O
+
 **Utilization:**
+
 - `iostat -xz 1` - %util column
 - `sar -d` - %util
 - `iotop` - disk I/O by process
 - `pidstat -d 1` - disk I/O per process
 
 **Saturation:**
+
 - `iostat -xz 1` - avgqu-sz (average queue size)
 - `sar -d` - await (average wait time)
 - `cat /sys/block/*/queue/nr_requests` - queue depth
 
 **Errors:**
+
 - `/sys/devices/.../ioerr_cnt` - I/O error counts
 - `smartctl -a /dev/sdX` - SMART errors
 - `dmesg | grep -E "I/O error|hard resetting link"`
@@ -111,9 +129,11 @@ The USE Method (Utilization, Saturation, and Errors) is a methodology for analyz
 ## Modern BPF/eBPF Tools
 
 ### BCC (BPF Compiler Collection)
+
 Repository: https://github.com/iovisor/bcc
 
 **CPU Tools:**
+
 - `runqlat` - Run queue latency histogram
 - `cpudist` - CPU usage distribution
 - `cpuunclaimed` - Sample CPU run queues
@@ -121,12 +141,14 @@ Repository: https://github.com/iovisor/bcc
 - `offcputime` - Off-CPU time analysis
 
 **Memory Tools:**
+
 - `memleak` - Memory leak detector
 - `oomkill` - OOM kill events
 - `slabratetop` - Kernel slab allocator usage
 - `drsnoop` - Direct reclaim events
 
 **Network Tools:**
+
 - `tcplife` - TCP connection lifespan
 - `tcpretrans` - TCP retransmission details
 - `tcpdrop` - TCP packet drops
@@ -134,6 +156,7 @@ Repository: https://github.com/iovisor/bcc
 - `tcpaccept` - TCP passive connections
 
 **Storage Tools:**
+
 - `biolatency` - Block I/O latency histogram
 - `biosnoop` - Block I/O events
 - `biotop` - Top for block I/O
@@ -141,9 +164,11 @@ Repository: https://github.com/iovisor/bcc
 - `ext4slower` - Trace slow ext4 operations
 
 ### bpftrace
+
 High-level tracing language for eBPF
 
 **Example USE Method Scripts:**
+
 ```bash
 # CPU saturation - run queue length histogram
 bpftrace -e 'profile:hz:99 { @[cpu] = lhist(curtask->se.nr_running, 0, 100, 1); }'
@@ -163,15 +188,18 @@ bpftrace -e 'kprobe:blk_account_io_start { @start[arg0] = nsecs; }
 ## Performance Monitoring Frameworks
 
 ### Performance Co-Pilot (PCP)
+
 **Installation:** Available in most Linux distributions
 
 **USE Method Tools:**
+
 - `pcp-ss` - Report USE method metrics
 - `pmstat` - High-level system performance
 - `pmiostat` - I/O statistics
 - `pcp-atop` - Advanced system monitor
 
 **Configuration:**
+
 ```bash
 # Enable PCP
 systemctl enable pmcd pmlogger
@@ -182,26 +210,33 @@ pminfo -t | grep -E "kernel.all.cpu|mem.util|disk.all|network"
 ```
 
 ### Prometheus + Node Exporter
+
 **Node Exporter USE Metrics:**
 
 **CPU:**
+
 - Utilization: `1 - avg(irate(node_cpu_seconds_total{mode="idle"}[5m]))`
 - Saturation: `node_load1 > count(node_cpu_seconds_total{mode="idle"})`
 
 **Memory:**
+
 - Utilization: `1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes`
 - Saturation: `rate(node_vmstat_pswpin[5m]) + rate(node_vmstat_pswpout[5m])`
 
 **Disk:**
+
 - Utilization: `rate(node_disk_io_time_seconds_total[5m])`
 - Saturation: `rate(node_disk_io_time_weighted_seconds_total[5m])`
 
 **Network:**
+
 - Utilization: `rate(node_network_receive_bytes_total[5m])`
 - Errors: `rate(node_network_receive_errs_total[5m])`
 
 ### collectd
+
 **Plugins for USE Method:**
+
 - `cpu` - CPU utilization and states
 - `memory` - Memory utilization
 - `interface` - Network interface statistics
@@ -211,7 +246,9 @@ pminfo -t | grep -E "kernel.all.cpu|mem.util|disk.all|network"
 ## Container and Kubernetes Tools
 
 ### cAdvisor
+
 **Metrics Exposed:**
+
 - Container CPU usage and throttling
 - Memory usage and limits
 - Network I/O statistics
@@ -219,6 +256,7 @@ pminfo -t | grep -E "kernel.all.cpu|mem.util|disk.all|network"
 - Container restarts (errors)
 
 **Access Methods:**
+
 ```bash
 # Standalone
 docker run -d --name=cadvisor \
@@ -234,7 +272,9 @@ curl http://localhost:8001/api/v1/nodes/<node-name>/proxy/metrics/cadvisor
 ```
 
 ### Kubernetes Metrics
+
 **kubectl top:**
+
 ```bash
 kubectl top nodes
 kubectl top pods --all-namespaces
@@ -242,11 +282,13 @@ kubectl top pods --containers
 ```
 
 **Metrics Server:**
+
 ```bash
 kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
 ```
 
 ### Container-specific eBPF Tools
+
 - `kubectl-trace` - Run bpftrace in Kubernetes
 - `inspektor-gadget` - Collection of eBPF tools for Kubernetes
 
@@ -255,11 +297,13 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 ### Grafana Dashboards
 
 **USE Method Dashboard IDs:**
+
 - Node Exporter Full: 1860
 - Kubernetes Cluster Monitoring: 7249
 - cAdvisor Dashboard: 14282
 
 **Creating Custom USE Dashboards:**
+
 ```json
 {
   "dashboard": {
@@ -291,16 +335,19 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 ### Observability Platforms
 
 **DataDog:**
+
 - USE Method dashboard templates
 - APM integration with infrastructure metrics
 - Custom USE Method monitors
 
 **New Relic:**
+
 - Infrastructure monitoring with USE metrics
 - Custom dashboards and alerts
 - Integration with cloud providers
 
 **Elastic Stack:**
+
 - Metricbeat for system metrics
 - Kibana dashboards for USE visualization
 - Machine learning for anomaly detection
@@ -308,6 +355,7 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 ## Automation and Scripts
 
 ### USE Method Check Script
+
 ```bash
 #!/bin/bash
 # use_check.sh - Basic USE Method health check
@@ -344,6 +392,7 @@ netstat -i | column -t
 ```
 
 ### Prometheus Recording Rules for USE
+
 ```yaml
 groups:
   - name: use_method
@@ -372,6 +421,7 @@ groups:
 ```
 
 ### GitHub Actions Workflow for USE Monitoring
+
 ```yaml
 name: USE Method Health Check
 on:
@@ -410,25 +460,33 @@ jobs:
 ## Cloud-Native and Observability Platforms
 
 ### AWS CloudWatch
+
 **USE Metrics:**
+
 - EC2: CPUUtilization, NetworkIn/Out, DiskReadBytes/WriteBytes
 - EBS: VolumeReadBytes/WriteBytes, VolumeThroughputPercentage
 - RDS: CPUUtilization, DatabaseConnections, ReadLatency/WriteLatency
 
 ### Google Cloud Monitoring
+
 **USE Metrics:**
+
 - Compute Engine: CPU utilization, memory utilization, disk I/O
 - GKE: Container CPU/memory usage and limits
 - Cloud SQL: CPU utilization, memory usage, disk utilization
 
 ### Azure Monitor
+
 **USE Metrics:**
+
 - Virtual Machines: Percentage CPU, Available Memory, Disk Read/Write
 - AKS: Node and pod metrics
 - Azure Database: CPU percent, memory percent, IO percent
 
 ### OpenTelemetry
+
 **USE Method Implementation:**
+
 ```go
 // Example Go instrumentation
 meter := otel.Meter("use-method")

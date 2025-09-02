@@ -30,11 +30,13 @@ make test
 ### Triggering GitHub Actions
 
 The kernel integration tests run automatically on:
+
 - Pull requests that modify code in `pkg/**`, `internal/**`, `cmd/**`, `ebpf/**`, or workflows
 - Pushes to main branch
 - Manual workflow dispatch
 
 To manually trigger:
+
 ```bash
 gh workflow run integration-tests.yml
 ```
@@ -55,6 +57,7 @@ The `integration-tests.yml` workflow consists of these main jobs:
 The workflow uses **multiple parallel jobs** instead of a single sequential job. Here's why:
 
 **Pros of Multiple Jobs (Current Approach):**
+
 - **Parallelization**: Tests run simultaneously, reducing total CI time from ~30 minutes to ~10 minutes
 - **Fail-fast**: If one kernel version fails, others continue, providing complete test results
 - **Resource isolation**: Each job gets fresh resources, preventing cross-contamination
@@ -63,11 +66,13 @@ The workflow uses **multiple parallel jobs** instead of a single sequential job.
 - **GitHub UI**: Clear visual separation of test results per kernel in the UI
 
 **Cons of Multiple Jobs:**
+
 - **Setup overhead**: Each job needs to download artifacts and set up environment (~30s per job)
 - **Artifact management**: Requires uploading/downloading artifacts between jobs
 - **Complexity**: More moving parts in the workflow configuration
 
 **Alternative: Single Job Approach**
+
 - Would run all kernel tests sequentially in one job
 - Pros: Simpler workflow, no artifact passing, single log file
 - Cons: 3x slower (sequential), harder to debug failures, one failure could block all tests
@@ -132,6 +137,7 @@ pkg/
 ## Supported Kernel Versions
 
 The current test matrix includes:
+
 - **5.4**: Ubuntu 20.04 LTS
 - **5.10**: Stable kernel with good eBPF support
 - **5.15**: Ubuntu 22.04 LTS, excellent eBPF support
@@ -144,6 +150,7 @@ The current test matrix includes:
 ### 1. Adding a New Kernel Version
 
 Edit `.github/workflows/integration-tests.yml`:
+
 ```yaml
 matrix:
   include:
@@ -158,6 +165,7 @@ matrix:
 ### 2. Adding Integration Tests
 
 Create a new integration test file with the build tag:
+
 ```go
 //go:build integration
 
@@ -180,6 +188,7 @@ func TestNewCollectorIntegration(t *testing.T) {
 ### 3. Adding eBPF Tests
 
 For new eBPF programs, add tests to `pkg/ebpf/core/ebpf_integration_test.go`:
+
 ```go
 func TestNewEBPFProgram(t *testing.T) {
     // Check kernel requirements
@@ -197,6 +206,7 @@ func TestNewEBPFProgram(t *testing.T) {
 ### Environment Variables
 
 The test scripts respect these environment variables:
+
 - `GO_VERSION`: Go version to install (default: matches go.mod)
 - `KERNEL_VERSION`: Expected kernel version for validation
 - `EBPF_BUILD_DIR`: Directory containing eBPF programs (default: `ebpf/build`)
@@ -206,6 +216,7 @@ The test scripts respect these environment variables:
 ### Script Configuration
 
 The workflow scripts include built-in configuration:
+
 - **build-ebpf.sh**: Uses `make build-ebpf` to compile eBPF programs with CO-RE support
 - **run-tests-in-vm.sh**: Validates kernel version, installs dependencies, runs tests
 - **run-lvh-tests.sh**: Optimized for LVH environment with proper mounts
@@ -217,6 +228,7 @@ The workflow scripts include built-in configuration:
 ### 1. Check Test Artifacts
 
 GitHub Actions uploads test results with 7-day retention:
+
 ```bash
 # Download artifacts
 gh run download <run-id>
@@ -228,6 +240,7 @@ cat test-results-5.15-20250616.013250/integration-test-results.txt
 ### 2. Run Tests Locally
 
 Build and test eBPF programs locally:
+
 ```bash
 # Build eBPF programs
 make build-ebpf
@@ -239,6 +252,7 @@ sudo make test-integration
 ### 3. Check Kernel Requirements
 
 Verify kernel features on your system:
+
 ```bash
 # Check kernel version
 uname -r
@@ -258,11 +272,13 @@ zgrep CONFIG_BPF /proc/config.gz
 ### Workflow Triggers
 
 The workflow runs on:
+
 - All pull requests (except documentation-only changes)
 - All pushes to main (except documentation-only changes)
 - Manual dispatch
 
 Workflow is skipped only when changes are exclusively to:
+
 - Markdown files (`**.md`)
 - Documentation directory (`docs/**`)
 
@@ -297,6 +313,7 @@ integration-tests-vm ┘
 ### 1. Use Build Tags
 
 Always use the `//go:build integration` tag for integration tests:
+
 ```go
 //go:build integration
 
@@ -306,6 +323,7 @@ package mypackage_test
 ### 2. Check Kernel Version
 
 Check kernel requirements before running tests:
+
 ```go
 currentKernel, err := kernel.GetCurrentVersion()
 require.NoError(t, err)
@@ -318,6 +336,7 @@ if currentKernel.Compare(kernel.KernelVersion{5, 8, 0}) < 0 {
 ### 3. Root Privilege Handling
 
 Check for root when needed:
+
 ```go
 if os.Geteuid() != 0 {
     t.Skip("Test requires root privileges")
@@ -327,6 +346,7 @@ if os.Geteuid() != 0 {
 ### 4. Resource Cleanup
 
 Always clean up resources:
+
 ```go
 collector, err := NewCollector()
 require.NoError(t, err)

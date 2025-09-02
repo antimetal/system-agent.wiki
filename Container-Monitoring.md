@@ -18,7 +18,8 @@ Container Runtime --> Cgroup Filesystem --> System Agent --> Metrics
     (Podman)            └── ...
 ```
 
-**Implementation:** 
+**Implementation:**
+
 - CPU Collector: [`pkg/performance/collectors/cgroup_cpu.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_cpu.go)
 - Memory Collector: [`pkg/performance/collectors/cgroup_memory.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_memory.go)
 - Container Discovery: [`pkg/containers/discovery.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/containers/discovery.go)
@@ -38,12 +39,14 @@ Container Runtime --> Cgroup Filesystem --> System Agent --> Metrics
 ## Cgroup v1 vs v2 Differences
 
 ### Cgroup v1
+
 - **Structure**: Separate hierarchies for each controller (cpu, memory, etc.)
 - **Path Format**: `/sys/fs/cgroup/<controller>/<runtime>/<container_id>/`
 - **Files**: Controller-specific files in each hierarchy
 - **Example**: `/sys/fs/cgroup/cpu/docker/abc123.../cpu.stat`
 
 ### Cgroup v2
+
 - **Structure**: Unified hierarchy with all controllers
 - **Path Format**: `/sys/fs/cgroup/<slice>/<scope>/`
 - **Files**: Unified interface files (cpu.stat, memory.current, etc.)
@@ -52,27 +55,32 @@ Container Runtime --> Cgroup Filesystem --> System Agent --> Metrics
 ### Version Detection
 
 The agent automatically detects the cgroup version:
+
 - **v2 Check**: Presence of `/sys/fs/cgroup/cgroup.controllers`
 - **v1 Fallback**: Uses `/proc/cgroups` to enumerate controllers
 
 ## Container Runtime Support
 
 ### Docker
+
 - **Cgroup Path**: `/sys/fs/cgroup/*/docker/<container_id>`
 - **ID Format**: 64-character hexadecimal
 - **Systemd Integration**: Optional (docker-<id>.scope)
 
 ### Containerd
+
 - **Standalone**: `/sys/fs/cgroup/*/containerd/<container_id>`
 - **Kubernetes**: `/sys/fs/cgroup/*/kubepods.slice/.../cri-containerd-<id>.scope`
 - **ID Format**: Full or truncated (12-char) hex
 
 ### CRI-O
+
 - **Cgroupfs**: `/sys/fs/cgroup/*/crio/<container_id>`
 - **Systemd**: `/sys/fs/cgroup/*/machine.slice/crio-<id>.scope`
 - **Kubernetes**: Integrated with kubepods hierarchy
 
 ### Podman
+
 - **Rootful**: `/sys/fs/cgroup/*/machine.slice/libpod-<id>.scope`
 - **Rootless**: `/sys/fs/cgroup/*/user.slice/.../libpod-<id>.scope`
 - **ID Format**: 64-character hexadecimal
@@ -154,6 +162,7 @@ Monitor containers experiencing CPU throttling:
 ```
 
 **Detection Criteria:**
+
 - Throttle percentage > 5% indicates resource contention
 - Sustained throttling suggests under-provisioned CPU limits
 - Correlate with application performance metrics
@@ -175,6 +184,7 @@ Identify containers at risk of OOM kills:
 ```
 
 **Warning Signals:**
+
 - Memory usage > 80% of limit
 - Increasing fail count
 - Non-zero swap usage
@@ -249,10 +259,12 @@ Compare actual usage against Kubernetes resource definitions:
 ### No Containers Detected
 
 **Symptoms:**
+
 - Empty container metrics
 - No cgroup directories found
 
 **Solutions:**
+
 1. Verify cgroup mount: `ls -la /sys/fs/cgroup/`
 2. Check container runtime: `docker ps` or `crictl ps`
 3. Ensure proper volume mounts in deployment
@@ -261,10 +273,12 @@ Compare actual usage against Kubernetes resource definitions:
 ### Incomplete Metrics
 
 **Symptoms:**
+
 - Missing CPU or memory metrics
 - Partial container list
 
 **Solutions:**
+
 1. Check cgroup controller availability: `cat /proc/cgroups`
 2. Verify all subsystems mounted: `mount | grep cgroup`
 3. Ensure consistent paths across controllers
@@ -273,10 +287,12 @@ Compare actual usage against Kubernetes resource definitions:
 ### High Resource Usage by Agent
 
 **Symptoms:**
+
 - Agent consuming significant CPU/memory
 - Slow metric collection
 
 **Solutions:**
+
 1. Reduce collection frequency if needed
 2. Check number of containers being monitored
 3. Verify efficient file reading (no repeated opens)
@@ -285,10 +301,12 @@ Compare actual usage against Kubernetes resource definitions:
 ### Incorrect Container Attribution
 
 **Symptoms:**
+
 - Metrics assigned to wrong container
 - Duplicate container entries
 
 **Solutions:**
+
 1. Verify container ID extraction regex
 2. Check for runtime version changes
 3. Ensure proper runtime detection

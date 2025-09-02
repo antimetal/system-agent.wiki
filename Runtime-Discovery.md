@@ -3,6 +3,7 @@
 > ✅ **COMPLETE**: Runtime discovery is fully implemented and operational. The system collects comprehensive container and process information and builds a complete graph representation with relationship types.
 >
 > **Implementation Status:**
+>
 > - ✅ Runtime graph builder
 > - ✅ Protobuf data models  
 > - ✅ Resource store integration
@@ -133,9 +134,11 @@ graph TB
 ### Node Types
 
 #### ContainerNode
+
 Represents a discovered container with its runtime configuration and resource constraints.
 
 **Properties:**
+
 - `container_id`: Unique container identifier (may be truncated)
 - `runtime`: Container runtime (docker, containerd, cri-containerd, cri-o, podman)
 - `cgroup_version`: Cgroup version (v1 or v2)
@@ -147,6 +150,7 @@ Represents a discovered container with its runtime configuration and resource co
 - `started_at`: Container start timestamp
 
 **Resource Limits:**
+
 - `cpu_shares`: Relative CPU weight (cgroup v1 cpu.shares)
 - `cpu_quota_us`: CPU quota in microseconds per period
 - `cpu_period_us`: CPU quota enforcement period
@@ -155,9 +159,11 @@ Represents a discovered container with its runtime configuration and resource co
 - `cpuset_mems`: NUMA nodes allowed (e.g., "0,1")
 
 #### ProcessNode
+
 Individual process running on the system.
 
 **Properties:**
+
 - `pid`: Process identifier
 - `ppid`: Parent process identifier
 - `pgid`: Process group identifier
@@ -170,33 +176,42 @@ Individual process running on the system.
 ### Relationship Types
 
 #### ParentOfPredicate
+
 Process parent-child relationship based on PPID.
 
 **Properties:**
+
 - `containment_type`: "process"
 - `relationship`: "parent_of"
 
 **Usage:**
+
 - Parent Process → Child Process
 
 #### ContainsProcessPredicate (Planned)
+
 Container-to-process containment relationship.
 
 **Properties:**
+
 - `containment_type`: "process"
 - `relationship`: "contains"
 
 **Usage:**
+
 - Container → Process (via cgroup membership)
 
 #### ContainerHardwareAffinityPredicate (Planned)
+
 Container-to-hardware affinity relationships.
 
 **Properties:**
+
 - `connection_type`: "cpu_affinity" | "numa_affinity"
 - `relationship`: "runs_on" | "allocated_to"
 
 **Usage:**
+
 - Container → CPU Core (via cpuset.cpus)
 - Container → NUMA Node (via cpuset.mems)
 
@@ -207,8 +222,9 @@ Container-to-hardware affinity relationships.
 The container discovery system supports all major container runtimes through cgroup filesystem scanning:
 
 #### Supported Runtimes
+
 - **Docker**: Standalone Docker daemon
-- **containerd**: Standalone containerd 
+- **containerd**: Standalone containerd
 - **CRI-containerd**: Kubernetes with containerd CRI
 - **CRI-O**: Kubernetes with CRI-O runtime
 - **Podman**: Rootless and rootful Podman
@@ -216,6 +232,7 @@ The container discovery system supports all major container runtimes through cgr
 #### Detection Methodology
 
 **Cgroup v1 Search Paths:**
+
 ```
 /sys/fs/cgroup/cpu/docker/          # Docker containers
 /sys/fs/cgroup/cpu/containerd/      # containerd containers  
@@ -225,6 +242,7 @@ The container discovery system supports all major container runtimes through cgr
 ```
 
 **Cgroup v2 Unified Hierarchy:**
+
 ```
 /sys/fs/cgroup/                     # All containers in unified hierarchy
 ├── system.slice/
@@ -260,11 +278,13 @@ The system handles various container ID formats:
 The discovery system handles mixed environments where different runtimes use different cgroup versions:
 
 **Example Mixed Environment:**
+
 - Docker using cgroup v1 (cgroupfs driver)
 - Podman using cgroup v2 (systemd driver)
 - Kubernetes using cgroup v2 (systemd driver)
 
 **Discovery Strategy:**
+
 1. Scan cgroup v2 unified hierarchy first
 2. Scan cgroup v1 subsystems (cpu, memory, etc.)
 3. Deduplicate containers by ID across versions
@@ -308,11 +328,13 @@ Process states from `/proc/[pid]/stat` are mapped to enums:
 The runtime graph integrates with performance collectors for comprehensive process information:
 
 **Current Integration:**
+
 - Basic process discovery from cgroup scanning
 - Process metadata from `/proc/[pid]/stat`
 - Parent-child relationship building
 
 **Planned Integration:**
+
 - Full process metrics from Process Collector
 - CPU usage and memory consumption
 - File descriptor and thread counts
@@ -346,6 +368,7 @@ Runtime Graph Structure:
 ### Container Discovery Results
 
 **KIND Cluster Example (44 containers discovered):**
+
 - 21 Kubernetes pods
 - 44 total containers (including pause containers)
 - Multiple container runtimes detected:
@@ -353,6 +376,7 @@ Runtime Graph Structure:
   - Direct container deployments
 
 **Runtime Breakdown:**
+
 ```
 Runtime Distribution:
 ├── containerd: 35 containers
@@ -368,6 +392,7 @@ Runtime Distribution:
 Container resource limits are extracted from cgroup files:
 
 #### Cgroup v1 Files
+
 ```
 /sys/fs/cgroup/cpu/docker/abc123/cpu.shares        → cpu_shares
 /sys/fs/cgroup/cpu/docker/abc123/cpu.cfs_quota_us  → cpu_quota_us  
@@ -378,6 +403,7 @@ Container resource limits are extracted from cgroup files:
 ```
 
 #### Cgroup v2 Files
+
 ```
 /sys/fs/cgroup/system.slice/docker-abc123.scope/cpu.weight     → cpu_shares (converted)
 /sys/fs/cgroup/system.slice/docker-abc123.scope/cpu.max        → cpu_quota_us/cpu_period_us
@@ -391,12 +417,14 @@ Container resource limits are extracted from cgroup files:
 Container hardware affinity will be determined by parsing cgroup constraints:
 
 **CPU Affinity:**
+
 ```
 cpuset.cpus = "0-3,8" → Container runs on CPU cores 0, 1, 2, 3, 8
 Creates RunsOn relationships: Container → CPU Core 0, 1, 2, 3, 8
 ```
 
 **NUMA Affinity:**
+
 ```
 cpuset.mems = "0,1" → Container uses NUMA nodes 0 and 1
 Creates AllocatedTo relationships: Container → NUMA Node 0, 1
@@ -405,18 +433,21 @@ Creates AllocatedTo relationships: Container → NUMA Node 0, 1
 ## Performance Considerations
 
 ### Collection Overhead
+
 - **Container discovery**: Filesystem scanning, ~50ms on typical systems
 - **Process topology**: Process table enumeration via `/proc`
 - **Update interval**: 30 seconds (vs 5 minutes for hardware)
 - **Incremental updates**: Only changed containers/processes
 
 ### Storage Impact
+
 - **Container node**: ~300-800 bytes per container
 - **Process node**: ~200-400 bytes per process  
 - **Typical system**: 10-50 containers, 100-500 processes
 - **Total storage**: <50KB per system
 
 ### Memory Usage
+
 - **Runtime snapshot**: Held temporarily during collection
 - **Graph builder**: Processes incrementally
 - **Deduplication**: Prevents duplicate container discovery
@@ -424,30 +455,38 @@ Creates AllocatedTo relationships: Container → NUMA Node 0, 1
 ## Future Enhancements
 
 ### Container-Process Relationships
+
 Link containers to their processes via cgroup membership:
+
 ```
 Container → [Contains] → Process (via /proc/[pid]/cgroup)
 ```
 
 **Implementation Plan:**
+
 1. Parse `/proc/[pid]/cgroup` for each process
 2. Match cgroup paths to discovered containers
 3. Create Contains relationships
 
 ### Container-Hardware Affinity
+
 Link containers to hardware resources via cgroup constraints:
+
 ```
 Container → [RunsOn] → CPU Core (via cpuset.cpus)
 Container → [AllocatedTo] → NUMA Node (via cpuset.mems)
 ```
 
 **Implementation Plan:**
+
 1. Parse cpuset.cpus and cpuset.mems from container cgroups
 2. Cross-reference with hardware topology
 3. Create RunsOn and AllocatedTo relationships
 
 ### Cross-Graph Integration
+
 Bridge runtime graph with Kubernetes and hardware graphs:
+
 ```
 K8s Pod → [ScheduledOn] → ContainerNode
 ContainerNode → [RunsOn] → SystemNode
@@ -455,13 +494,16 @@ ProcessNode → [ExecutesOn] → CPUCoreNode
 ```
 
 ### Extended Process Metrics
+
 Integration with performance collectors for rich process data:
+
 - Real-time CPU and memory usage
 - I/O statistics and file descriptor counts
 - Network connection tracking
 - Container-specific cgroup metrics
 
 ### Advanced Container Discovery
+
 - **Image metadata**: Layer information, vulnerabilities
 - **Runtime configuration**: Environment variables, volumes
 - **Resource usage**: Real-time metrics from cgroup stats
@@ -472,6 +514,7 @@ Integration with performance collectors for rich process data:
 ### The Container Density Challenge
 
 Modern Kubernetes environments can have extremely high container density:
+
 - **Large nodes**: 100-500 containers per node
 - **Microservices**: 1000s of containers per cluster
 - **Pod churn**: Frequent container creation/deletion
@@ -489,6 +532,7 @@ Similar to hardware deduplication, but optimized for container lifecycle:
 ### Storage Impact
 
 For 1 million containers:
+
 - **Without deduplication**: 500 bytes × 1M = 500MB
 - **With template catalog**:
   - Unique container templates: 10,000 × 500 bytes = 5MB

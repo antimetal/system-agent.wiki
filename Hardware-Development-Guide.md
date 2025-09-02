@@ -5,14 +5,17 @@
 ## Quick Start
 
 ### Prerequisites
+
 1. Fork and clone the `antimetal/apis` repository for protobuf definitions
 2. Update `buf.gen.yaml` to point to your local fork:
+
 ```yaml
 inputs:
   - directory: ../jra3-apis/api
 ```
 
 ### Build and Test
+
 ```bash
 # Generate protobuf code
 make proto
@@ -32,6 +35,7 @@ make gen-license-headers
 ### 1. Adding New Hardware Node Types
 
 **Step 1:** Define the protobuf message in `jra3-apis/api/hardware/v1/hardware.proto`:
+
 ```protobuf
 message GPUDeviceNode {
   string device = 1;
@@ -43,11 +47,13 @@ message GPUDeviceNode {
 ```
 
 **Step 2:** Regenerate protobuf code:
+
 ```bash
 make proto
 ```
 
 **Step 3:** Add builder method in `internal/hardware/graph/builder.go`:
+
 ```go
 func (b *Builder) createGPUDeviceNode(gpu *performance.GPUInfo) (*resourcev1.Resource, *resourcev1.ResourceRef, error) {
     gpuSpec := &hardwarev1.GPUDeviceNode{
@@ -86,6 +92,7 @@ func (b *Builder) createGPUDeviceNode(gpu *performance.GPUInfo) (*resourcev1.Res
 ```
 
 **Step 4:** Integrate into BuildFromSnapshot:
+
 ```go
 // In BuildFromSnapshot method
 if len(snapshot.Metrics.GPUInfo) > 0 {
@@ -98,6 +105,7 @@ if len(snapshot.Metrics.GPUInfo) > 0 {
 ### 2. Adding New Relationship Types
 
 **Step 1:** Define the predicate in `jra3-apis/api/hardware/v1/relationships.proto`:
+
 ```protobuf
 message PCIeBusPredicate {
   string bus_address = 1;
@@ -107,6 +115,7 @@ message PCIeBusPredicate {
 ```
 
 **Step 2:** Create relationship builder:
+
 ```go
 func (b *Builder) createPCIeRelationship(device, bus *resourcev1.ResourceRef, address string) error {
     predicate := &hardwarev1.PCIeBusPredicate{
@@ -131,6 +140,7 @@ func (b *Builder) createPCIeRelationship(device, bus *resourcev1.ResourceRef, ad
 ### 3. Adding Performance Collectors
 
 **Step 1:** Create collector in `pkg/performance/collectors/`:
+
 ```go
 type GPUInfoCollector struct {
     performance.BasePointCollector
@@ -163,6 +173,7 @@ func (c *GPUInfoCollector) Collect(ctx context.Context) (interface{}, error) {
 ```
 
 **Step 2:** Register collector in `pkg/performance/registry.go`:
+
 ```go
 func init() {
     RegisterCollector(MetricTypeGPUInfo, func(logger logr.Logger, config CollectionConfig) (Collector, error) {
@@ -174,6 +185,7 @@ func init() {
 ## Testing
 
 ### Unit Tests
+
 ```go
 func TestBuilder_BuildGPUTopology(t *testing.T) {
     ctx := context.Background()
@@ -201,6 +213,7 @@ func TestBuilder_BuildGPUTopology(t *testing.T) {
 ```
 
 ### Integration Tests
+
 ```go
 //go:build integration
 
@@ -226,17 +239,20 @@ func TestHardwareManager_GPUDiscovery(t *testing.T) {
 ## Architecture Decisions
 
 ### Why Protobuf?
+
 - **Type safety**: Strongly typed hardware specifications
 - **Versioning**: Forward/backward compatibility
 - **Performance**: Efficient serialization
 - **Language agnostic**: Can generate clients for any language
 
 ### Why RDF Triplets?
+
 - **Flexibility**: Add new relationship types without schema changes
 - **Graph queries**: Natural representation for hardware topology
 - **Standards-based**: Uses W3C RDF concepts
 
 ### Why Separate Info vs Stats?
+
 - **Info**: Hardware configuration (immutable, collected rarely)
 - **Stats**: Runtime metrics (changes frequently)
 - **Optimization**: Different collection intervals for different data
@@ -244,6 +260,7 @@ func TestHardwareManager_GPUDiscovery(t *testing.T) {
 ## Common Patterns
 
 ### Collector Initialization
+
 ```go
 func NewXCollector(logger logr.Logger, config CollectionConfig) (*XCollector, error) {
     // Validate environment
@@ -259,6 +276,7 @@ func NewXCollector(logger logr.Logger, config CollectionConfig) (*XCollector, er
 ```
 
 ### Error Handling
+
 ```go
 // Graceful degradation for optional features
 if err := readOptionalField(); err != nil {
@@ -273,6 +291,7 @@ if err := readRequiredField(); err != nil {
 ```
 
 ### Testing with Mock Filesystems
+
 ```go
 func TestCollector_WithMockFS(t *testing.T) {
     fs := afero.NewMemMapFs()
@@ -290,6 +309,7 @@ func TestCollector_WithMockFS(t *testing.T) {
 ### Common Issues
 
 **Protobuf generation fails:**
+
 ```bash
 # Ensure buf is installed
 go install github.com/bufbuild/buf/cmd/buf@latest
@@ -299,12 +319,14 @@ buf mod update
 ```
 
 **Tests fail with "file not found":**
+
 ```bash
 # Run tests on Linux or use mock filesystems
 go test -tags=unit  # Exclude integration tests
 ```
 
 **Hardware not detected:**
+
 ```bash
 # Check kernel modules
 lsmod | grep <driver>
@@ -316,6 +338,7 @@ ls -la /sys/class/
 ## Performance Optimization
 
 ### Caching Strategies
+
 ```go
 type CachedCollector struct {
     BaseCollector
@@ -341,6 +364,7 @@ func (c *CachedCollector) Collect(ctx context.Context) (interface{}, error) {
 ```
 
 ### Batch Reading
+
 ```go
 // Read multiple files in single syscall
 func readBatch(paths []string) (map[string][]byte, error) {
@@ -362,6 +386,7 @@ func readBatch(paths []string) (map[string][]byte, error) {
 ## Contributing
 
 ### Code Review Checklist
+
 - [ ] Protobuf definitions follow naming conventions
 - [ ] Builder methods handle errors gracefully
 - [ ] Unit tests cover happy path and error cases
@@ -370,6 +395,7 @@ func readBatch(paths []string) (map[string][]byte, error) {
 - [ ] License headers added to new files
 
 ### Submitting Changes
+
 1. Create feature branch from `main`
 2. Make changes following patterns above
 3. Run tests: `make test`
@@ -380,11 +406,13 @@ func readBatch(paths []string) (map[string][]byte, error) {
 ## References
 
 ### Internal Documentation
+
 - [Performance Collectors Guide](Performance-Collectors.md)
 - [Resource Store Architecture](Resource-Store.md)
 - [Hardware Discovery](Hardware-Discovery-WIP.md)
 
 ### External Resources
+
 - [Linux sysfs documentation](https://www.kernel.org/doc/html/latest/admin-guide/sysfs-rules.html)
 - [Protocol Buffers Go Tutorial](https://developers.google.com/protocol-buffers/docs/gotutorial)
 - [RDF Concepts](https://www.w3.org/TR/rdf-concepts/)

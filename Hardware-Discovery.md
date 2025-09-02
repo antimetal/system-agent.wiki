@@ -3,6 +3,7 @@
 > ✅ **COMPLETE**: Hardware discovery is fully implemented and operational. The system collects comprehensive hardware information and builds a complete graph representation with all relationship types.
 >
 > **Implementation Status:**
+>
 > - ✅ Hardware graph builder
 > - ✅ Protobuf data models  
 > - ✅ Resource store integration
@@ -154,9 +155,11 @@ graph TB
 ### Node Types
 
 #### SystemNode
+
 Root node representing the physical or virtual machine.
 
 **Properties:**
+
 - `hostname`: System hostname
 - `architecture`: CPU architecture (x86_64, arm64)
 - `boot_time`: System boot timestamp
@@ -164,9 +167,11 @@ Root node representing the physical or virtual machine.
 - `os_info`: Operating system information
 
 #### CPUPackageNode
+
 Represents a physical CPU socket/package.
 
 **Properties:**
+
 - `socket_id`: Physical package ID
 - `vendor_id`: CPU vendor (GenuineIntel, AuthenticAMD)
 - `model_name`: Full CPU model name
@@ -179,9 +184,11 @@ Represents a physical CPU socket/package.
 - `logical_cores`: Number of logical cores (with hyperthreading)
 
 #### CPUCoreNode
+
 Individual CPU core within a package.
 
 **Properties:**
+
 - `processor_id`: Logical CPU number
 - `core_id`: Physical core ID
 - `physical_id`: Parent package ID
@@ -189,27 +196,33 @@ Individual CPU core within a package.
 - `siblings`: Number of sibling threads
 
 #### MemoryModuleNode
+
 System memory configuration.
 
 **Properties:**
+
 - `total_bytes`: Total system memory
 - `numa_enabled`: NUMA support status
 - `numa_balancing_available`: NUMA balancing availability
 - `numa_node_count`: Number of NUMA nodes
 
 #### NUMANode
+
 NUMA memory node for systems with non-uniform memory access.
 
 **Properties:**
+
 - `node_id`: NUMA node identifier
 - `total_bytes`: Memory in this NUMA node
 - `cpus`: CPU cores assigned to this node
 - `distances`: Distance metrics to other nodes
 
 #### DiskDeviceNode
+
 Physical storage device.
 
 **Properties:**
+
 - `device`: Device name (sda, nvme0n1)
 - `model`: Model identifier
 - `vendor`: Manufacturer
@@ -221,18 +234,22 @@ Physical storage device.
 - `queue_depth`: Queue depth
 
 #### DiskPartitionNode
+
 Disk partition on a storage device.
 
 **Properties:**
+
 - `name`: Partition name (sda1, nvme0n1p1)
 - `parent_device`: Parent disk device
 - `size_bytes`: Partition size
 - `start_sector`: Starting sector
 
 #### NetworkInterfaceNode
+
 Network adapter/interface.
 
 **Properties:**
+
 - `interface`: Interface name (eth0, wlan0)
 - `mac_address`: Hardware MAC address
 - `speed`: Link speed in Mbps
@@ -246,12 +263,15 @@ Network adapter/interface.
 ### Relationship Types
 
 #### ContainsPredicate
+
 Hierarchical containment relationship.
 
 **Properties:**
+
 - `type`: Containment type (physical, logical, partition)
 
 **Usage:**
+
 - System → CPU Package (physical)
 - CPU Package → CPU Core (physical)
 - System → Memory Module (physical)
@@ -260,30 +280,38 @@ Hierarchical containment relationship.
 - System → Network Interface (physical)
 
 #### NUMAAffinityPredicate
+
 NUMA node affinity relationships.
 
 **Properties:**
+
 - `node_id`: NUMA node identifier
 - `distance`: Distance metric (optional)
 
 **Usage:**
+
 - Memory Module → NUMA Node
 - CPU Core → NUMA Node
 
 #### SocketSharingPredicate
+
 CPU cores sharing a physical socket.
 
 **Properties:**
+
 - `physical_id`: Physical package ID
 - `socket_id`: Socket identifier
 
 **Usage:**
+
 - CPU Core ↔ CPU Core (same socket)
 
 #### BusConnectionPredicate
+
 Hardware bus connections (future use).
 
 **Properties:**
+
 - `bus_type`: Bus type (pci, usb, sata, nvme)
 - `bus_address`: Bus address (optional)
 
@@ -318,11 +346,13 @@ SystemNode (node-01.example.com)
 ## Performance Considerations
 
 ### Collection Overhead
+
 - Hardware discovery reads from `/proc` and `/sys` filesystems
 - Typical collection time: <100ms on modern systems
 - Update interval configurable (default: 5 minutes)
 
 ### Storage Impact
+
 - Each hardware node: ~200-500 bytes
 - Typical system: 50-200 nodes total
 - Total storage: <100KB per system
@@ -332,6 +362,7 @@ SystemNode (node-01.example.com)
 ### The Deduplication Opportunity
 
 At scale, hardware configurations are highly repetitive. Analysis of large fleets shows:
+
 - ~100 unique CPU models across millions of servers
 - ~20 common memory configurations (16GB, 32GB, 64GB, 128GB, etc.)
 - ~50 unique disk models
@@ -349,8 +380,9 @@ Instead of storing complete hardware graphs for each host, we use a **profile ca
 ### Storage Impact
 
 For 1 million hosts:
+
 - **Without deduplication**: 100KB × 1M = 100GB
-- **With profile catalog**: 
+- **With profile catalog**:
   - Unique profiles: 1,000 × 100KB = 100MB
   - Host mappings: 1M × 100 bytes = 100MB
   - **Total: 200MB (500x reduction)**
@@ -358,6 +390,7 @@ For 1 million hosts:
 The approach scales with the number of unique hardware configurations, not the number of hosts, making it ideal for large standardized fleets.
 
 ### Memory Usage
+
 - Snapshot data held temporarily during collection
 - Graph builder processes incrementally
 - No persistent memory cache required
@@ -365,7 +398,9 @@ The approach scales with the number of unique hardware configurations, not the n
 ## Future Enhancements
 
 ### Cross-Linking with Runtime and Kubernetes
+
 Link hardware nodes to runtime and Kubernetes nodes:
+
 ```
 K8s Node → [RunsOn] → SystemNode
 K8s Pod → [ScheduledOn] → CPUCoreNode
@@ -376,6 +411,7 @@ ContainerNode → [AllocatedTo] → NUMANode (via cpuset.mems)
 See [Runtime Discovery](Runtime-Discovery) for complete container and process topology integration.
 
 ### Extended Hardware Support
+
 - GPU devices and topology
 - InfiniBand/RDMA adapters
 - Hardware accelerators (TPU, FPGA)
@@ -383,6 +419,7 @@ See [Runtime Discovery](Runtime-Discovery) for complete container and process to
 - Thermal sensors
 
 ### Performance Metrics Integration
+
 - Attach real-time metrics to hardware nodes
 - CPU utilization per core
 - Memory bandwidth per NUMA node
@@ -390,6 +427,7 @@ See [Runtime Discovery](Runtime-Discovery) for complete container and process to
 - Network throughput per interface
 
 ### Advanced Relationships
+
 - PCIe bus topology
 - Memory channel configuration
 - CPU cache hierarchy
