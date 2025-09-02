@@ -68,6 +68,7 @@ type ContinuousCollector interface {
 | Collector | Type | Source | Collection Mode | Description |
 |-----------|------|--------|-----------------|-------------|
 | [Execsnoop Collector](Execsnoop-Collector) | `execsnoop` | eBPF | Continuous | Process execution tracking |
+| [Profiler Collector](Profiler-Collector) | `profiler` | eBPF | Continuous | CPU profiling and stack traces |
 
 ## Collector Capabilities
 

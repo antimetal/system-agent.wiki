@@ -70,6 +70,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 ### Integration
 
 - [Getting Started](Getting-Started) - Quick start guide
+- [Integration Guide](Integration-Guide) - Complete integration guide for infrastructure and monitoring
 - [Configuration Guide](Configuration-Guide) - All configuration options
 - [Custom Collectors](Custom-Collectors) - Build your own collectors
 - [Cloud Providers](Cloud-Providers) - Multi-cloud support and provider abstractions
@@ -106,6 +107,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 - [Documentation Tools](README-DOCS) - Wiki maintenance and quality tools
 - [Documentation Status](DOCUMENTATION-STATUS) - Current documentation health
+- [Documentation Update Needed](DOCUMENTATION-UPDATE-NEEDED) - Tracking document for wiki issues and inaccuracies
 
 ## 🎯 What is the Antimetal System Agent?
 
@@ -153,6 +155,10 @@ The Antimetal System Agent is a sophisticated Kubernetes controller that bridges
 - **Issues**: [GitHub Issues](https://github.com/antimetal/system-agent/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/antimetal/system-agent/discussions)
 - **Security**: security@antimetal.com
+
+## 📚 Research & Future Work
+
+- [Research Archive](Research-Archive) - Deep technical research on memory profiling, leak detection, and other technologies for future features
 
 ---
 

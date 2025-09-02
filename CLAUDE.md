@@ -629,6 +629,21 @@ When working with links:
 3. **Use Relative Links**: For wiki internal links, always use relative format without .md
 4. **External Links**: For source code, use full GitHub URLs with specific commits/tags when possible
 
+### Research Archive
+
+The `Research-Archive.md` page serves as a centralized repository for deep technical research that informs System Agent development but isn't part of the main documentation flow. This includes:
+
+- **Technology Evaluations**: Detailed analysis of tools and approaches considered for implementation
+- **Performance Studies**: Benchmarks and overhead analysis
+- **Academic Research**: References to papers and theoretical foundations
+- **Future Work**: Technologies being considered for future releases
+
+When adding research content:
+1. Add it to the Research Archive rather than creating separate pages
+2. Organize by technology category or feature area
+3. Include practical findings and implementation considerations
+4. Link to relevant production documentation where applicable
+
 ### Documentation Review Checklist
 
 Before committing documentation changes:
@@ -642,6 +657,7 @@ Before committing documentation changes:
 - [ ] Navigation updated in Home.md if needed
 - [ ] Related pages have bidirectional links
 - [ ] Diagrams render correctly (if using Mermaid)
+- [ ] Research content goes in Research-Archive.md
 
 ### API Changes and Versioning Guidelines
 
