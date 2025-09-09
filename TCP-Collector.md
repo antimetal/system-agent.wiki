@@ -16,7 +16,7 @@ The TCP Collector monitors TCP connection statistics and health metrics in the A
 
 ### MetricType
 
-`performance.MetricTypeTCP`
+`MetricTypeTCP` ("tcp")
 
 ### Data Sources
 

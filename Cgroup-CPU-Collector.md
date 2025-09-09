@@ -4,7 +4,7 @@
 
 The Cgroup CPU Collector monitors container CPU usage and throttling by reading metrics directly from the Linux cgroup filesystem. This collector provides container-level CPU metrics without requiring runtime API access.
 
-- **MetricType**: `cgroup_cpu`
+- **MetricType**: `MetricTypeCgroupCPU` ("cgroup_cpu")
 - **Source**: `/sys/fs/cgroup/cpu` (v1) or `/sys/fs/cgroup/*.slice/cpu.stat` (v2)
 - **Collection Mode**: Point collection
 - **Data Type**: `[]CgroupCPUStats`

@@ -15,7 +15,7 @@ The collector can operate in both one-shot mode (collecting recent messages) and
 
 ### MetricType
 
-- **Type**: `performance.MetricTypeKernel` ("kernel")
+- **Type**: `MetricTypeKernel` ("kernel")
 - **Registry**: Auto-registered via `init()` function
 
 ### Data Source

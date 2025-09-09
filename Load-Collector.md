@@ -16,8 +16,7 @@ The Load Collector is a critical component of the Antimetal System Agent that mo
 
 ### MetricType
 
-- **Type**: `MetricTypeLoad`
-- **Value**: `"load"`
+- **Type**: `MetricTypeLoad` ("load")
 
 ### Data Sources
 

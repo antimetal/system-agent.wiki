@@ -24,7 +24,7 @@ This collector is particularly important for:
 
 | Property | Value |
 |----------|--------|
-| **MetricType** | `process` |
+| **MetricType** | `MetricTypeProcess` ("process") |
 | **Primary Data Source** | `/proc/[pid]/stat`, `/proc/[pid]/status`, `/proc/[pid]/smaps_rollup` |
 | **Collection Mode** | Continuous only |
 | **Default Interval** | 1 second |

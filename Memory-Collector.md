@@ -17,7 +17,7 @@ The Memory Collector is a runtime memory statistics collector that monitors syst
 
 | Property | Value |
 |----------|-------|
-| **MetricType** | `MetricTypeMemory` |
+| **MetricType** | `MetricTypeMemory` ("memory") |
 | **Data Source** | `/proc/meminfo` |
 | **Supported Modes** | One-shot collection only |
 | **Requires Root** | No |

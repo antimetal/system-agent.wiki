@@ -16,7 +16,7 @@ This collector is essential for:
 
 | Property | Value |
 |----------|--------|
-| **Metric Type** | `MetricTypeNetwork` |
+| **Metric Type** | `MetricTypeNetwork` ("network") |
 | **Collection Mode** | Continuous (interval-based) |
 | **Primary Data Source** | `/proc/net/dev` |
 | **Secondary Data Sources** | `/sys/class/net/[interface]/*` |

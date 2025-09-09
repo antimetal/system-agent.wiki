@@ -15,7 +15,7 @@ The collector reports statistics for whole disk devices only, filtering out part
 
 ### MetricType
 
-`MetricTypeDisk`
+`MetricTypeDisk` ("disk")
 
 ### Data Source
 

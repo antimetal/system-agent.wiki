@@ -4,7 +4,7 @@
 
 The Cgroup Memory Collector monitors container memory usage, limits, and pressure by reading metrics directly from the Linux cgroup filesystem. This collector provides detailed memory statistics for containers without requiring runtime API access.
 
-- **MetricType**: `cgroup_memory`
+- **MetricType**: `MetricTypeCgroupMemory` ("cgroup_memory")
 - **Source**: `/sys/fs/cgroup/memory` (v1) or `/sys/fs/cgroup/*.slice/memory.*` (v2)
 - **Collection Mode**: Point collection
 - **Data Type**: `[]CgroupMemoryStats`

@@ -17,7 +17,7 @@ Unlike other hardware info collectors, NUMA continuously monitors runtime statis
 
 | Property | Value |
 |----------|-------|
-| **MetricType** | `MetricTypeNUMA` ("numa") |
+| **MetricType** | `MetricTypeNUMAStats` ("numa_stats") |
 | **Collection Mode** | Continuous (periodic) |
 | **Data Sources** | `/sys/devices/system/node/`, `/proc/sys/kernel/` |
 
