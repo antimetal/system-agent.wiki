@@ -427,11 +427,3 @@ Typical resource consumption with default settings:
    ```go
    BatchTimeout: 30 * time.Second  // Less frequent exports
    ```
-
-**New (environment variables)**:
-```bash
-export OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
-export OTEL_EXPORTER_OTLP_INSECURE=true
-export OTEL_EXPORTER_OTLP_HEADERS="key=value"
-./system-agent --enable-otel
-```
