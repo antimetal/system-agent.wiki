@@ -10,7 +10,7 @@ The OTEL integration transforms all performance collector metrics (CPU, memory, 
 
 ### MetricsRouter Pattern
 
-The System Agent uses a **MetricsRouter** (formerly MetricsBus) that implements a direct method call pattern for efficient metric distribution:
+The System Agent uses a **MetricsRouter** that implements a direct method call pattern for efficient metric distribution:
 
 ```go
 // Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/router.go#L29-L36
