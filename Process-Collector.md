@@ -29,6 +29,7 @@ This collector is particularly important for:
 | **Collection Mode** | Continuous only |
 | **Default Interval** | 1 second |
 | **Default Top Process Count** | 20 |
+| **Return Type** | `[]*performance.ProcessStats` |
 
 ### Capabilities
 
@@ -179,6 +180,44 @@ The Process Collector is optimized for minimal overhead:
 - Only top N processes get full data collection
 - Efficient CPU percentage calculation with state tracking
 - Typical overhead: <0.5% CPU on systems with ~1000 processes
+
+## Recent Enhancements
+
+### Command Line Collection
+
+The collector now captures both the command name and full command line arguments:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/abc6d12a45ac9c98a27a5a4e98ea8f6caa658806/pkg/performance/collectors/process.go -->
+
+- **Command**: Process name from `/proc/[pid]/comm` or stat field 2
+- **Cmdline**: Full command line with arguments from `/proc/[pid]/cmdline`
+
+This enables better process identification, especially for interpreted languages:
+```
+Command: "python3"
+Cmdline: "python3 /app/server.py --port 8080"
+```
+
+### Integration with Container Discovery
+
+The Process Collector now integrates with the Container Graph Builder to map processes to containers:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/abc6d12a45ac9c98a27a5a4e98ea8f6caa658806/internal/containers/graph/builder.go#L186-L226 -->
+
+- Processes are linked to containers via cgroup membership
+- Enables per-container resource attribution
+- Supports both cgroup v1 and v2 hierarchies
+- Creates Process-to-Container relationships in the graph
+
+### CPU Affinity Tracking
+
+With the new cpulist parsing functionality, the collector can track CPU affinity for processes:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/abc6d12a45ac9c98a27a5a4e98ea8f6caa658806/pkg/performance/cpulist.go -->
+
+- Parse `/proc/[pid]/status` for `Cpus_allowed_list`
+- Map processes to specific CPU cores
+- Useful for performance optimization and NUMA awareness
 
 ## Common Issues
 

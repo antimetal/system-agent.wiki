@@ -23,7 +23,7 @@ This collector is essential for:
 | **Requires Root** | No |
 | **Requires eBPF** | No |
 | **Min Kernel Version** | 2.6.0 |
-| **Return Type** | `[]performance.NetworkStats` |
+| **Return Type** | `[]*performance.NetworkStats` |
 
 ### Data Sources
 
@@ -112,6 +112,42 @@ When delta support is enabled, the collector will provide additional calculated 
 | TxDropRate | float64 | Transmit drops per second |
 | LinkUtilization | float64 | Percentage of link speed being used |
 | ErrorRatio | float64 | Ratio of errors to total packets |
+
+## API Changes
+
+### Pointer Type Migration (v2.0.0+)
+
+Starting with version 2.0.0, the Network Collector returns a slice of pointers (`[]*NetworkStats`) instead of values (`[]NetworkStats`) for improved performance and consistency:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/b85ec0e5c79d38f780b00dc24cff787acd16c390/pkg/performance/collectors/network.go -->
+
+**Benefits:**
+- **Zero-copy broadcasting**: Router can distribute metrics to multiple consumers without copying
+- **Reduced memory allocation**: Eliminates struct copying overhead (NetworkStats is ~432 bytes)
+- **API consistency**: Aligns with CPU, Memory, and Process collectors that already use pointers
+- **OTEL compatibility**: Direct type assertions work without pointer/value mismatch
+
+**Migration example:**
+
+```go
+// Old (pre-v2.0.0)
+stats, err := collector.Collect(ctx)
+if err != nil {
+    return err
+}
+for _, stat := range stats.([]NetworkStats) {
+    processNetworkStat(stat)  // Value type
+}
+
+// New (v2.0.0+)
+stats, err := collector.Collect(ctx)
+if err != nil {
+    return err
+}
+for _, stat := range stats.([]*NetworkStats) {
+    processNetworkStat(stat)  // Pointer type
+}
+```
 
 ## Configuration
 

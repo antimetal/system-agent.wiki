@@ -19,6 +19,7 @@ The Network Info Collector is a hardware information collector in the Antimetal 
 | **MetricType** | `MetricTypeNetworkInfo` ("network_info") |
 | **Collection Mode** | One-shot (runs once at startup) |
 | **Data Sources** | `/sys/class/net/` |
+| **Return Type** | `[]*performance.NetworkInfo` |
 
 ### Capabilities
 
@@ -89,6 +90,42 @@ The collector returns an array of `NetworkInfo` structs. See the implementation 
 
 - Source: [`pkg/performance/collectors/network_info.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/network_info.go)
 - Type Definition: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L493)
+
+## API Changes
+
+### Pointer Type Migration (v2.0.0+)
+
+Starting with version 2.0.0, the Network Info Collector returns a slice of pointers (`[]*NetworkInfo`) instead of values (`[]NetworkInfo`) for improved performance and consistency:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/b85ec0e5c79d38f780b00dc24cff787acd16c390/pkg/performance/collectors/network_info.go -->
+
+**Benefits:**
+- **Zero-copy broadcasting**: Eliminates struct copying when distributing to consumers
+- **Memory efficiency**: NetworkInfo structs aren't copied during collection
+- **API consistency**: Matches other hardware info collectors (CPU, Memory, Disk)
+- **OTEL compatibility**: Prevents type assertion failures in metrics pipeline
+
+**Migration example:**
+
+```go
+// Old (pre-v2.0.0)
+info, err := collector.Collect(ctx)
+if err != nil {
+    return err
+}
+for _, iface := range info.([]NetworkInfo) {
+    processInterface(iface)  // Value type
+}
+
+// New (v2.0.0+)
+info, err := collector.Collect(ctx)
+if err != nil {
+    return err
+}
+for _, iface := range info.([]*NetworkInfo) {
+    processInterface(iface)  // Pointer type
+}
+```
 
 ## Configuration
 

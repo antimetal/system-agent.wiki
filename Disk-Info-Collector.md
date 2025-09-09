@@ -19,6 +19,7 @@ The Disk Info Collector is a hardware information collector that gathers static 
 | **MetricType** | `MetricTypeDiskInfo` ("disk_info") |
 | **Collection Mode** | One-shot (runs once at startup) |
 | **Data Sources** | `/sys/block/` |
+| **Return Type** | `[]*performance.DiskInfo` |
 
 ### Capabilities
 
@@ -79,6 +80,42 @@ The collector implementation can be found at:
 - **Source**: [`pkg/performance/collectors/disk_info.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/disk_info.go)
 - **Tests**: [`pkg/performance/collectors/disk_info_test.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/disk_info_test.go)
 - **Types**: [`pkg/performance/types.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go) (search for `DiskInfo`)
+
+## API Changes
+
+### Pointer Type Migration (v2.0.0+)
+
+Starting with version 2.0.0, the Disk Info Collector returns a slice of pointers (`[]*DiskInfo`) instead of values (`[]DiskInfo`) for improved performance and consistency:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/b85ec0e5c79d38f780b00dc24cff787acd16c390/pkg/performance/collectors/disk_info.go -->
+
+**Benefits:**
+- **Zero-copy broadcasting**: Router distributes metrics without copying structs
+- **Memory efficiency**: Eliminates copying of DiskInfo structs
+- **API consistency**: Aligns with other collectors using pointer types
+- **OTEL compatibility**: Fixes type assertion failures in metrics export
+
+**Migration example:**
+
+```go
+// Old (pre-v2.0.0)
+info, err := collector.Collect(ctx)
+if err != nil {
+    return err
+}
+for _, disk := range info.([]DiskInfo) {
+    processDiskInfo(disk)  // Value type
+}
+
+// New (v2.0.0+)
+info, err := collector.Collect(ctx)
+if err != nil {
+    return err
+}
+for _, disk := range info.([]*DiskInfo) {
+    processDiskInfo(disk)  // Pointer type
+}
+```
 
 ## Configuration
 

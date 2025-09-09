@@ -4,7 +4,35 @@ The System Agent includes a comprehensive performance monitoring system that col
 
 ## Architecture Overview
 
-The performance monitoring system follows a pluggable collector pattern with two main interfaces:
+The performance monitoring system follows a pluggable collector pattern with a unified management layer and integration with the metrics pipeline.
+
+### Performance Manager
+
+The Performance Manager orchestrates all collectors and provides a unified interface:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/pkg/performance/manager.go -->
+
+```go
+type Manager struct {
+    collectors map[MetricType]ContinuousCollector
+    router     metrics.Router  // MetricsRouter for event distribution
+}
+
+// CollectAllMetrics provides a single method for metric collection
+func (m *Manager) CollectAllMetrics(ctx context.Context, interval time.Duration) (<-chan MetricEvent, error) {
+    // Orchestrates all registered collectors
+    // Multiplexes outputs to single channel
+    // Handles lifecycle management
+}
+```
+
+Key features:
+- **Unified collection**: Single method to collect from all collectors
+- **Channel multiplexing**: Combines multiple collector outputs
+- **Automatic registration**: Collectors register via `init()` functions
+- **Router integration**: Direct connection to MetricsRouter for distribution
+
+### Collector Interfaces
 
 ```go
 // One-shot data collection
@@ -18,6 +46,45 @@ type ContinuousCollector interface {
     Stop() error
 }
 ```
+
+### Recent Architectural Changes
+
+#### Pointer Type Standardization (v2.0.0+)
+
+All collectors now return pointer slices for consistency and performance:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/b85ec0e5c79d38f780b00dc24cff787acd16c390/pkg/performance/collectors/network.go -->
+
+- **Before**: `[]NetworkStats`, `[]DiskInfo`, `[]NetworkInfo`
+- **After**: `[]*NetworkStats`, `[]*DiskInfo`, `[]*NetworkInfo`
+
+Benefits:
+- Zero-copy distribution to multiple consumers
+- Reduced memory allocation
+- Consistent API across all collectors
+- Fixed OTEL type assertion failures
+
+#### ContinuousCollector Implementation
+
+New continuous collector base implementation:
+
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/pkg/performance/continuous_collector.go -->
+
+```go
+type ContinuousCollectorBase struct {
+    interval time.Duration
+    status   CollectorStatus
+    // Lifecycle management
+    // Error handling
+    // Metric emission
+}
+```
+
+Features:
+- Standardized lifecycle management
+- Built-in error handling
+- Configurable collection intervals
+- Status tracking (Active/Disabled/Error)
 
 ## Available Collectors
 
