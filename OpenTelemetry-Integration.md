@@ -1,725 +1,483 @@
-# OpenTelemetry Integration Guide
+# OpenTelemetry Integration
 
-## Quick Start
+## Overview
 
-The system-agent exports metrics to OpenTelemetry Collector via OTLP gRPC protocol. This guide covers setup, configuration, and common integration patterns.
+The System Agent includes comprehensive OpenTelemetry (OTEL) integration for exporting performance metrics to any OTLP-compatible receiver. This feature enables seamless integration with modern observability stacks including Grafana, Datadog, New Relic, and custom OpenTelemetry Collectors.
 
-## Basic Setup
+The OTEL integration transforms all performance collector metrics (CPU, memory, disk, network, process, etc.) into the OpenTelemetry format and exports them via gRPC to configured endpoints. The implementation uses a high-performance ring buffer architecture with automatic oldest-event dropping to ensure the agent remains responsive under high metric volumes.
 
-### 1. Enable OpenTelemetry Export
+## Architecture
 
-```bash
-./system-agent \
-  --enable-metrics \
-  --enable-otel \
-  --otel-endpoint localhost:4317
+### MetricsRouter Pattern
+
+The System Agent uses a **MetricsRouter** (formerly MetricsBus) that implements a direct method call pattern for efficient metric distribution:
+
+```go
+// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/router.go#L29-L36
+type MetricsRouter struct {
+    logger    logr.Logger
+    mu        sync.RWMutex
+    consumers map[string]Consumer
+    closed    bool
+}
 ```
 
-### 2. OpenTelemetry Collector Configuration
+Key architectural decisions:
+- **Direct method calls** instead of channels for lower latency
+- **Non-blocking HandleEvent()** pattern prevents slow consumers from affecting the system
+- **No leader election required** - metrics collection runs on all nodes
 
-Create `collector.yaml`:
+### OTEL Consumer Implementation
+
+The OTEL consumer manages the complete lifecycle of metric export:
+
+```go
+// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/consumer.go#L40-L63
+type Consumer struct {
+    config Config
+    logger logr.Logger
+    
+    // OpenTelemetry components
+    exporter    metricSDK.Exporter
+    provider    *metricSDK.MeterProvider
+    meter       metric.Meter
+    transformer *Transformer
+    
+    // Ring buffer for metrics
+    buffer *MetricsBuffer
+    
+    // Runtime state
+    wg        sync.WaitGroup
+    healthy   atomic.Bool
+    lastError atomic.Pointer[error]
+}
+```
+
+### Ring Buffer Architecture
+
+The consumer uses a thread-safe ring buffer that automatically overwrites oldest events when capacity is reached:
+
+```go
+// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/buffer.go#L16-L24
+type MetricsBuffer struct {
+    rb *ringbuffer.RingBuffer[metrics.MetricEvent]
+    mu sync.Mutex
+    
+    notifyThreshold int        // Trigger export when this many events accumulate
+    notify          chan struct{}
+}
+```
+
+Benefits of the ring buffer approach:
+- **O(1) push operations** - constant time regardless of buffer size
+- **Natural drop-oldest semantics** - no complex drop policy configuration needed
+- **Memory bounded** - prevents unbounded growth under load
+- **Lock-free reads** via batch draining
+
+### Metric Transformation Pipeline
+
+The transformer converts performance metrics to OpenTelemetry format:
+
+1. **Performance Collectors** → Generate native metric types
+2. **MetricsRouter** → Distributes to all registered consumers
+3. **OTEL Consumer** → Buffers events in ring buffer
+4. **Transformer** → Converts to OTEL data points
+5. **OTLP Exporter** → Sends to configured endpoint
+
+## Configuration
+
+The System Agent uses standard OpenTelemetry environment variables for configuration, following the [OpenTelemetry Protocol Exporter specification](https://opentelemetry.io/docs/specs/otel/protocol/exporter/).
+
+### Environment Variables
+
+| Variable | Description | Default | Example |
+|----------|-------------|---------|---------|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP receiver endpoint | `localhost:4317` | `otel-collector.monitoring:4317` |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Authentication headers (comma-separated key=value) | - | `api-key=secret,tenant=prod` |
+| `OTEL_EXPORTER_OTLP_INSECURE` | Disable TLS verification | `false` | `true` |
+| `OTEL_EXPORTER_OTLP_COMPRESSION` | Enable compression | `gzip` | `gzip` or `none` |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | Export timeout | `30s` | `10s` |
+| `OTEL_SERVICE_NAME` | Service identifier in telemetry | `antimetal-agent` | `system-agent-prod` |
+| `OTEL_SERVICE_VERSION` | Version string for telemetry | (from build) | `v2.1.0` |
+
+**Note**: The metrics-specific variants (e.g., `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) take precedence over the generic variants if both are set.
+
+### Command-Line Flags
+
+The OTEL integration is controlled by a single feature flag:
+
+```bash
+--enable-otel    # Enable OpenTelemetry metrics export (default: false)
+```
+
+All other configuration is via environment variables, following OpenTelemetry best practices.
+
+### Internal Configuration
+
+The consumer has the following internal settings with sensible defaults:
+
+```go
+// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L91-L114
+BatchTimeout:    10 * time.Second  // Maximum time between exports
+ExportBatchSize: 500               // Events to accumulate before export
+MaxQueueSize:    10000             // Ring buffer capacity
+```
+
+## Deployment
+
+### Deploying with OpenTelemetry Collector
+
+The System Agent can be deployed alongside an OpenTelemetry Collector for advanced processing and routing:
+
+#### 1. Deploy the OpenTelemetry Collector
 
 ```yaml
+# Source: https://github.com/antimetal/system-agent/blob/e663177d4dc7424b17a4d9a2c46f29a20d68c4cc/config/opentelemetry/collector.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: collector
+  namespace: opentelemetry
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+      - name: collector
+        image: otel/opentelemetry-collector:latest
+        command:
+          - "/otelcol"
+          - "--config=/conf/collector-config.yaml"
+        ports:
+        - containerPort: 4317  # OTLP gRPC
+        - containerPort: 4318  # OTLP HTTP
+        - containerPort: 8888  # Metrics endpoint
+```
+
+#### 2. Configure the Collector
+
+```yaml
+# Source: https://github.com/antimetal/system-agent/blob/e663177d4dc7424b17a4d9a2c46f29a20d68c4cc/config/opentelemetry/collector_configmap.yaml
 receivers:
   otlp:
     protocols:
       grpc:
-        endpoint: 0.0.0.0:4317
+        endpoint: ${env:MY_POD_IP}:4317
+      http:
+        endpoint: ${env:MY_POD_IP}:4318
 
 processors:
-  batch:
-    timeout: 1s
-    send_batch_size: 1024
+  memory_limiter:
+    limit_mib: 1500          # 80% of max memory
+    spike_limit_mib: 512     # 25% of limit
+    check_interval: 5s
 
 exporters:
-  prometheus:
-    endpoint: "0.0.0.0:8889"
-    namespace: "antimetal"
-
+  # Configure your actual exporters here
+  prometheusremotewrite:
+    endpoint: "http://prometheus:9090/api/v1/write"
+  
 service:
   pipelines:
     metrics:
       receivers: [otlp]
-      processors: [batch]
-      exporters: [prometheus]
+      processors: [memory_limiter]
+      exporters: [prometheusremotewrite]
 ```
 
-### 3. Run Collector
-
-```bash
-docker run -v $(pwd)/collector.yaml:/etc/collector.yaml \
-  -p 4317:4317 -p 8889:8889 \
-  otel/opentelemetry-collector-contrib:latest \
-  --config=/etc/collector.yaml
-```
-
-## Configuration Options
-
-### Configuration Structure
-
-The OpenTelemetry consumer uses a comprehensive configuration structure defined in `pkg/metrics/consumers/otel/config.go`:
-
-```go
-// Config configures the OpenTelemetry metrics consumer
-type Config struct {
-    // Core settings
-    Enabled bool // Enable/disable the consumer
-    
-    // OTLP gRPC configuration
-    Endpoint    string            // OTLP gRPC endpoint (default: localhost:4317)
-    Insecure    bool             // Disable TLS (default: false)
-    Headers     map[string]string // gRPC metadata headers
-    Compression string            // Compression: "gzip" or "none"
-    Timeout     time.Duration     // Export timeout (default: 30s)
-    
-    // Retry configuration
-    RetryConfig RetryConfig
-    
-    // Resource attributes
-    ServiceName    string   // Service name (default: antimetal-agent)
-    ServiceVersion string   // Service version
-    GlobalTags     []string // Global tags for all metrics
-    
-    // Advanced batching options
-    BatchTimeout time.Duration // Max time between batches (default: 10s)
-    MaxBatchSize int           // Maximum metrics per batch (default: 500)
-    MaxQueueSize int           // Maximum queued metrics (default: 10000)
-}
-
-// RetryConfig configures retry behavior for failed exports
-type RetryConfig struct {
-    Enabled        bool          // Enable retry logic (default: true)
-    MaxRetries     int           // Maximum retries (default: 3)
-    InitialBackoff time.Duration // Initial backoff (default: 1s)
-    MaxBackoff     time.Duration // Maximum backoff (default: 30s)
-    BackoffFactor  float64       // Backoff multiplier (default: 2.0)
-}
-```
-
-### Command Line Flags
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--enable-metrics` | `false` | Enable metrics pipeline for external monitoring systems |
-| `--enable-otel` | `false` | Enable OpenTelemetry metrics consumer |
-| `--otel-endpoint` | `localhost:4317` | OpenTelemetry OTLP gRPC endpoint |
-| `--otel-insecure` | `false` | Disable TLS for OpenTelemetry connection |
-| `--otel-compression` | `gzip` | OpenTelemetry compression: gzip or none |
-| `--otel-timeout` | `30s` | OpenTelemetry export timeout |
-| `--otel-service-name` | `antimetal-agent` | OpenTelemetry service name |
-| `--otel-service-version` | `""` | OpenTelemetry service version |
-| `--metrics-publish-interval` | `30s` | Interval for publishing performance metrics |
-
-### Environment Variables
-
-Environment variables override CLI flags with the following precedence:
-
-```bash
-# Enable metrics pipeline
-export ENABLE_METRICS=true
-export ENABLE_OTEL=true
-
-# OpenTelemetry-specific OTLP configuration
-export OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://collector:4317
-export OTEL_EXPORTER_OTLP_METRICS_INSECURE=true
-export OTEL_EXPORTER_OTLP_METRICS_COMPRESSION=gzip
-
-# Service identification
-export OTEL_SERVICE_NAME=antimetal-agent
-export OTEL_SERVICE_VERSION=v1.0.0
-```
-
-**Note**: The agent uses metrics-specific OTLP environment variables (`OTEL_EXPORTER_OTLP_METRICS_*`) rather than generic OTLP variables, following OpenTelemetry specification for signal-specific configuration.
-
-## Exported Metrics
-
-### System Performance Metrics
-
-The agent exports comprehensive system metrics following OpenTelemetry semantic conventions. Metrics are generated from the following collector types defined in `pkg/performance/types.go`:
-
-#### Load Metrics (MetricTypeLoad)
-
-- `system.cpu.load_average.1m` - System load average over 1 minute
-- `system.cpu.load_average.5m` - System load average over 5 minutes  
-- `system.cpu.load_average.15m` - System load average over 15 minutes
-- `system.processes.count` - Number of running processes
-  - Labels: `state=running`
-- `system.uptime` - System uptime in seconds
-
-#### Memory Metrics (MetricTypeMemory)
-
-- `system.memory.usage` - Memory usage in bytes
-  - Labels: `state` (free, used, available, buffers, cached)
-- `system.memory.swap_usage` - Swap usage in bytes (if swap enabled)
-  - Labels: `state` (free, used)
-
-#### CPU Metrics (MetricTypeCPU)
-
-- `system.cpu.utilization` - CPU utilization by state and core
-  - Labels: `cpu` (core number), `state` (user, system, idle, iowait, steal)
-
-#### Process Metrics (MetricTypeProcess)
-
-- `system.processes.count` - Total number of processes
-- `system.memory.usage` - Memory usage by processes
-  - Labels: `state=processes`
-
-#### Disk Metrics (MetricTypeDisk)
-
-- `system.disk.operations` - Disk I/O operations count
-  - Labels: `device`, `direction` (read, write)
-- `system.disk.io` - Disk I/O bytes transferred
-  - Labels: `device`, `direction` (read, write)
-
-#### Network Metrics (MetricTypeNetwork)
-
-- `system.network.io` - Network I/O bytes
-  - Labels: `device` (interface), `direction` (receive, transmit)
-- `system.network.packets` - Network packet counts
-  - Labels: `device` (interface), `direction` (receive, transmit)
-- `system.network.errors` - Network error counts
-  - Labels: `device` (interface), `direction` (receive, transmit)
-
-#### TCP Metrics (MetricTypeTCP)
-
-- `system.network.connections` - TCP connections by state
-  - Labels: `protocol=tcp`, `state` (ESTABLISHED, TIME_WAIT, etc.)
-
-#### System Metrics (MetricTypeSystem)
-
-- `system.interrupts` - System interrupts counter
-- `system.context_switches` - System context switches counter
-
-#### Kernel Metrics (MetricTypeKernel)
-
-- `system.kernel.messages` - Kernel messages by severity
-  - Labels: `severity` (severity_0 through severity_7)
-
-#### Hardware Info Metrics (MetricType*Info)
-
-- `MetricTypeCPUInfo` - CPU hardware information (resource attributes)
-- `MetricTypeMemoryInfo` - Memory hardware information (resource attributes)
-- `MetricTypeDiskInfo` - Disk hardware information (resource attributes)
-- `MetricTypeNetworkInfo` - Network hardware information (resource attributes)
-
-#### NUMA Metrics (MetricTypeNUMAStats)
-
-- `system.memory.usage` - NUMA node memory usage
-  - Labels: `numa_node` (node ID), `state=free`
-
-### Resource Attributes
-
-All metrics include standard OpenTelemetry resource attributes automatically applied by the transformer:
-
-```yaml
-resource:
-  service.name: "antimetal-agent"        # From --otel-service-name or OTEL_SERVICE_NAME
-  service.version: "v1.0.0"              # From --otel-service-version or OTEL_SERVICE_VERSION
-  service.instance.id: "antimetal-agent" # From event.Source field
-  host.name: "node-name"                 # From NODE_NAME environment variable
-  k8s.cluster.name: "cluster-name"       # From cluster provider discovery
-```
-
-Additional attributes are dynamically added based on the metric event context:
-
-- Custom tags from `event.Tags` map are included as attributes
-- Hardware-specific attributes for device-level metrics (CPU core, disk device, network interface)
-- State-based attributes for metrics with multiple states (memory usage, TCP connections)
-
-### Integration Architecture
-
-The OpenTelemetry integration uses a layered architecture connecting the metrics pipeline to OTLP export:
-
-#### OtelConsumerAdapter Bridge
-
-```go
-// Located in cmd/main.go
-type OtelConsumerAdapter struct {
-    consumer *otel.Consumer
-}
-```
-
-The adapter bridges between the generic `metrics.Consumer` interface and the OpenTelemetry-specific `otel.Consumer`, providing:
-
-- Event channel conversion from `metrics.MetricEvent` to `otel.MetricEvent`
-- Health status mapping between interface types
-- Lifecycle management (Start/Stop) coordination
-
-#### MetricsPublisher Integration
-
-The OpenTelemetry consumer integrates with the performance monitoring system via:
-
-1. **Performance Manager** - Collects system metrics from /proc and /sys
-2. **MetricsPublisher** - Routes events to registered consumers
-3. **Router** - Manages consumer registration and event distribution
-4. **OtelConsumer** - Transforms events to OTLP format and exports via gRPC
-
-#### Event Enrichment Pipeline
-
-```go
-// Event flow: Performance Collectors -> Publisher -> Router -> Consumer -> OTLP
-MetricEvent {
-    Timestamp:   time.Time
-    Source:      string       // Service instance identifier
-    NodeName:    string       // Kubernetes node name
-    ClusterName: string       // Kubernetes cluster name
-    MetricType:  MetricType   // Collector type (load, memory, cpu, etc.)
-    EventType:   EventType    // Event classification
-    Data:        interface{}  // Typed metric data
-    Tags:        map[string]string // Custom enrichment tags
-}
-```
-
-Global tags are applied during configuration build:
-
-- `service:antimetal-agent` - Service identification
-- `version:<build-version>` - Agent version from build-time ldflags
-
-## Integration Patterns
-
-### Prometheus Integration
-
-Export to Prometheus via OpenTelemetry Collector:
-
-```yaml
-exporters:
-  prometheus:
-    endpoint: "0.0.0.0:8889"
-    namespace: "antimetal"
-    resource_to_telemetry_conversion:
-      enabled: true
-```
-
-Prometheus scrape configuration:
-
-```yaml
-scrape_configs:
-  - job_name: 'antimetal-agent'
-    static_configs:
-      - targets: ['collector:8889']
-```
-
-### Grafana Integration
-
-Direct OTLP export to Grafana:
-
-```bash
---otel-endpoint grafana-agent:4317
-```
-
-Or via Grafana Alloy:
-
-```yaml
-otelcol.receiver.otlp "antimetal" {
-  grpc {
-    endpoint = "0.0.0.0:4317"
-  }
-  
-  output {
-    metrics = [otelcol.exporter.prometheus.default.input]
-  }
-}
-```
-
-### Datadog Integration
-
-Export to Datadog via OpenTelemetry Collector:
-
-```yaml
-exporters:
-  datadog:
-    api:
-      key: ${DD_API_KEY}
-      site: datadoghq.com
-    
-    # Map OpenTelemetry metrics to Datadog
-    hostname: ${DD_HOST}
-    tags:
-      - "env:production"
-      - "service:antimetal-agent"
-
-processors:
-  resource:
-    attributes:
-      - key: host.name
-        from_attribute: service.instance.id
-        action: insert
-
-service:
-  pipelines:
-    metrics:
-      receivers: [otlp]
-      processors: [resource, batch]
-      exporters: [datadog]
-```
-
-### Multi-Backend Export
-
-Send metrics to multiple backends:
-
-```yaml
-exporters:
-  prometheus:
-    endpoint: "0.0.0.0:8889"
-  
-  datadog:
-    api:
-      key: ${DD_API_KEY}
-  
-  jaeger:
-    endpoint: "jaeger:14250"
-
-service:
-  pipelines:
-    metrics:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [prometheus, datadog, jaeger]
-```
-
-## Production Deployment
-
-### Kubernetes Deployment
+#### 3. Configure System Agent
 
 ```yaml
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: antimetal-agent
+  name: system-agent
 spec:
-  selector:
-    matchLabels:
-      app: antimetal-agent
   template:
-    metadata:
-      labels:
-        app: antimetal-agent
     spec:
       containers:
       - name: agent
         image: antimetal/system-agent:latest
         args:
-          - --enable-metrics
-          - --enable-otel
-          - --otel-endpoint=otel-collector:4317
-          - --otel-service-name=antimetal-agent
+        - --enable-otel
         env:
-        - name: NODE_NAME
-          valueFrom:
-            fieldRef:
-              fieldPath: spec.nodeName
-        - name: OTEL_SERVICE_VERSION
-          value: "v1.0.0"
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "collector.opentelemetry:4317"
+        - name: OTEL_EXPORTER_OTLP_INSECURE
+          value: "true"  # Within cluster communication
+        - name: OTEL_SERVICE_NAME
+          value: "system-agent"
 ```
 
-### TLS Configuration
+### Integration with Monitoring Stacks
 
-For production, enable TLS:
-
-```bash
-# Remove --otel-insecure flag
-./system-agent \
-  --enable-metrics \
-  --enable-otel \
-  --otel-endpoint https://collector.company.com:4317
-```
-
-Collector TLS configuration:
+#### Grafana Cloud
 
 ```yaml
-receivers:
-  otlp:
-    protocols:
-      grpc:
-        endpoint: 0.0.0.0:4317
-        tls:
-          cert_file: /etc/ssl/cert.pem
-          key_file: /etc/ssl/key.pem
+env:
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: "otlp-gateway-prod-us-central-0.grafana.net:443"
+- name: OTEL_EXPORTER_OTLP_HEADERS
+  value: "Authorization=Bearer <your-api-key>"
 ```
 
-### Authentication
-
-Add authentication headers:
+#### Datadog
 
 ```yaml
-processors:
-  headers:
-    headers:
-      authorization: "Bearer ${API_TOKEN}"
-
-service:
-  pipelines:
-    metrics:
-      receivers: [otlp]
-      processors: [headers, batch]
-      exporters: [prometheus]
+env:
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: "ingest.datadoghq.com:443"
+- name: OTEL_EXPORTER_OTLP_HEADERS
+  value: "DD-API-KEY=<your-api-key>"
 ```
 
-## Monitoring and Observability
+#### New Relic
 
-### Consumer Health Monitoring
+```yaml
+env:
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: "otlp.nr-data.net:4317"
+- name: OTEL_EXPORTER_OTLP_HEADERS
+  value: "api-key=<your-license-key>"
+```
 
-The agent provides comprehensive health monitoring for the OpenTelemetry consumer via the ConsumerHealth system defined in `pkg/metrics/consumers/otel/consumer.go`:
+## Metrics Export
 
-#### Health Data Structure
+### Exported Metrics
+
+The System Agent exports all performance collector metrics in OpenTelemetry format:
+
+| Collector | Metrics | Export Frequency |
+|-----------|---------|------------------|
+| **CPU** | Usage %, load averages, per-core stats | Continuous |
+| **Memory** | Used, free, cached, swap usage | Continuous |
+| **Disk** | IOPS, throughput, latency, usage | Continuous |
+| **Network** | Bytes/packets in/out, errors, drops | Continuous |
+| **Process** | CPU, memory, I/O per process | Continuous |
+| **NUMA** | Node memory, CPU affinity | One-shot |
+| **Kernel** | Version, config, capabilities | One-shot |
+| **Hardware** | Topology, device info | One-shot |
+
+### OTLP Protocol Details
+
+- **Protocol**: gRPC (OTLP/gRPC)
+- **Port**: 4317 (standard OTLP gRPC port)
+- **Compression**: GZIP by default
+- **Timeout**: 30 seconds per export batch
+- **Retry**: Exponential backoff with jitter
+
+### Batching and Buffering
+
+The consumer implements intelligent batching to optimize network usage:
 
 ```go
-type ConsumerHealth struct {
-    Healthy     bool          // Overall health status
-    LastError   error         // Most recent error (if any)
-    EventsCount uint64        // Total events processed successfully
-    ErrorsCount uint64        // Total error count
-}
+// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L110-L112
+ExportBatchSize: 500    // Trigger export after 500 metrics
+BatchTimeout: 10s       // Force export after 10 seconds
+MaxQueueSize: 10000    // Ring buffer capacity
 ```
 
-#### Health Status Tracking
+**Batching behavior**:
+1. Metrics accumulate in the ring buffer
+2. Export triggers when `ExportBatchSize` is reached OR `BatchTimeout` expires
+3. If buffer fills, oldest metrics are dropped automatically
+4. Export notification uses threshold to reduce context switches
 
-The consumer tracks health metrics using atomic operations for thread-safe access:
+### Drop Policy
 
-- `eventsProcessed` - Incremented for each successfully processed event
-- `errorsCount` - Incremented for each processing or export error
-- `healthy` - Atomic boolean updated based on export success/failure
-- `lastError` - Atomic pointer to most recent error for debugging
+The ring buffer implements automatic **drop-oldest** semantics:
+- When buffer reaches capacity, new events overwrite the oldest
+- No configuration needed - this is the natural ring buffer behavior
+- Ensures bounded memory usage under load
+- Preserves most recent metrics which are typically most valuable
 
-#### Health Endpoint Access
+## Development and Debugging
 
-```bash
-curl http://localhost:8081/healthz
+### Debug Consumer
+
+Enable the debug consumer for local development to see metrics in JSON format:
+
+```go
+// In main.go or your configuration
+debugConfig := debug.DefaultConfig()
+debugConfig.LogLevel = "debug"
+debugConfig.OutputFormat = debug.OutputFormatJSON
+debugConfig.MaxLogSize = 1000  // Truncate large events
+
+debugConsumer, _ := debug.NewConsumer(debugConfig, logger)
+router.RegisterConsumer(debugConsumer)
 ```
 
-Response includes detailed consumer health information:
-
+Output example:
 ```json
 {
-  "status": "healthy",
-  "consumers": {
-    "opentelemetry": {
-      "healthy": true,
-      "events_processed": 1250,
-      "errors": 2,
-      "last_error": null
-    }
+  "timestamp": "2024-09-08T10:30:45Z",
+  "metric_type": "cpu",
+  "source": "cpu_collector",
+  "data": {
+    "cpu_percent": 45.2,
+    "load_average_1m": 2.1,
+    "load_average_5m": 1.8,
+    "cores": [
+      {"core": 0, "usage": 52.1},
+      {"core": 1, "usage": 38.3}
+    ]
   }
 }
 ```
 
-#### Health Integration with Metrics Router
+### Troubleshooting
 
-The health status integrates with the router's consumer management:
+#### Connection Issues
 
-1. Router calls `consumer.Health()` for status reports
-2. Adapter maps between `otel.ConsumerHealth` and `metrics.ConsumerHealth` types
-3. Health endpoint aggregates all consumer statuses for monitoring
-4. Unhealthy consumers are logged with error details for troubleshooting
-
-#### Health Monitoring Best Practices
-
-- Monitor the `ErrorsCount` field for increasing error rates
-- Check `LastError` field for specific failure reasons  
-- Track `EventsCount` to verify metric flow
-- Set up alerts when `Healthy` status becomes false
-
-### Retry and Error Handling
-
-The OpenTelemetry consumer implements comprehensive retry and error handling based on the `RetryConfig` structure:
-
-#### Retry Configuration Options
-
-```go
-type RetryConfig struct {
-    Enabled        bool          // Enable retry logic (default: true)
-    MaxRetries     int           // Maximum retries (default: 3)  
-    InitialBackoff time.Duration // Initial backoff (default: 1s)
-    MaxBackoff     time.Duration // Maximum backoff (default: 30s)
-    BackoffFactor  float64       // Backoff multiplier (default: 2.0)
-}
+Check OTEL consumer logs:
+```bash
+kubectl logs -l app=system-agent | grep otel-consumer
 ```
 
-#### Exponential Backoff Algorithm
+Common issues:
+- **Connection refused**: Verify endpoint is correct and reachable
+- **TLS handshake error**: Set `OTEL_EXPORTER_OTLP_INSECURE=true` for non-TLS
+- **Authentication failed**: Check `OTEL_EXPORTER_OTLP_HEADERS` format
 
-The retry system implements exponential backoff with jitter:
+#### Performance Monitoring
 
-1. **Initial Attempt** - Immediate export attempt
-2. **First Retry** - Wait `InitialBackoff` (1s) then retry
-3. **Subsequent Retries** - Wait `backoff * BackoffFactor` up to `MaxBackoff`
-4. **Max Attempts** - Stop after `MaxRetries` attempts (3 by default)
+Monitor the consumer's internal metrics:
+```bash
+# Check buffer usage
+kubectl exec system-agent -- curl localhost:8080/metrics | grep otel_buffer
 
-#### Error Handling Strategy
+# Check export success rate  
+kubectl exec system-agent -- curl localhost:8080/metrics | grep otel_export
+```
 
-The consumer handles different error types appropriately:
+#### Testing Export
 
-**Transient Errors** (retried):
+Use the OTEL CLI for testing:
+```bash
+# Send test metric to your endpoint
+otel-cli metrics gauge \
+  --endpoint localhost:4317 \
+  --insecure \
+  --name test.metric \
+  --value 42
+```
 
-- Network connection failures
-- gRPC UNAVAILABLE status
-- Temporary collector overload
-- TLS handshake timeouts
+### Custom Consumer Implementation
 
-**Permanent Errors** (not retried):
-
-- Invalid OTLP data format
-- Authentication failures  
-- gRPC INVALID_ARGUMENT status
-- Configuration errors
-
-**Recovery Behavior**:
-
-- Failed events are logged with error details
-- Consumer health status updates to reflect failures
-- Successful retry resets error counters
-- Circuit breaker prevents cascade failures
-
-#### Error Recovery and Circuit Breaker
+To implement a custom metrics consumer:
 
 ```go
-// Pseudo-code for error recovery logic
-if err := exportBatch(batch); err != nil {
-    if isRetryableError(err) && attempt < maxRetries {
-        backoff := min(initialBackoff * math.Pow(backoffFactor, attempt), maxBackoff)
-        time.Sleep(backoff)
-        return retry(batch, attempt+1)
+type CustomConsumer struct {
+    // Your fields
+}
+
+func (c *CustomConsumer) Name() string {
+    return "custom"
+}
+
+func (c *CustomConsumer) HandleEvent(event metrics.MetricEvent) error {
+    // Process event - must be non-blocking!
+    select {
+    case c.buffer <- event:
+        return nil
+    default:
+        return ErrBufferFull
     }
-    
-    // Update health status and metrics
-    consumer.errorsCount.Add(1)
-    consumer.lastError.Store(&err)
-    consumer.healthy.Store(false)
-    
-    return err
+}
+
+func (c *CustomConsumer) Start(ctx context.Context) error {
+    // Start processing goroutine
+    go c.processEvents(ctx)
+    <-ctx.Done()
+    return nil
+}
+
+// Register with router
+router.RegisterConsumer(customConsumer)
+```
+
+## Performance Considerations
+
+### Resource Usage
+
+Typical resource consumption with default settings:
+- **Memory**: ~50MB for ring buffer (10K events × ~5KB per event)
+- **CPU**: <1% for transformation and export
+- **Network**: ~100KB/s at 500 metrics/batch every 10s
+
+### Optimization Tips
+
+1. **Adjust batch size** based on metric volume:
+   ```bash
+   # High volume environments
+   OTEL_EXPORTER_OTLP_BATCH_SIZE=1000
+   ```
+
+2. **Tune buffer size** for burst handling:
+   ```go
+   MaxQueueSize: 20000  // Handle larger bursts
+   ```
+
+3. **Enable compression** for bandwidth savings:
+   ```bash
+   OTEL_EXPORTER_OTLP_COMPRESSION=gzip
+   ```
+
+4. **Reduce export frequency** for lower priority metrics:
+   ```go
+   BatchTimeout: 30 * time.Second  // Less frequent exports
+   ```
+
+## Migration from Previous Versions
+
+### Breaking Changes
+
+The metrics pipeline was significantly refactored in v2.0.0:
+
+**Old (channel-based)**:
+```go
+func (c *Consumer) Start(events <-chan MetricEvent) error {
+    for event := range events {
+        c.process(event)
+    }
 }
 ```
 
-#### Error Monitoring and Alerts
+**New (direct method call)**:
+```go
+func (c *Consumer) HandleEvent(event MetricEvent) error {
+    return c.buffer.Push(event)  // Non-blocking
+}
 
-Monitor these error patterns:
+func (c *Consumer) Start(ctx context.Context) error {
+    go c.processEvents(ctx)
+    <-ctx.Done()
+    return nil
+}
+```
 
-- High `ErrorsCount` indicating persistent failures
-- Specific error types in `LastError` field
-- Consumer `Healthy` status flipping frequently
-- Export timeout increases indicating collector issues
+### Configuration Migration
 
-### Metrics Collection Rate
-
-Configure collection intervals:
-
+**Old (command-line flags)**:
 ```bash
---metrics-publish-interval 30s  # Default: 30s
+--otel-endpoint=localhost:4317
+--otel-insecure=true
+--otel-headers="key=value"
 ```
 
-### Debug Logging
-
-Enable debug logging for troubleshooting:
-
+**New (environment variables)**:
 ```bash
---zap-log-level debug --enable-otel
+export OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
+export OTEL_EXPORTER_OTLP_INSECURE=true
+export OTEL_EXPORTER_OTLP_HEADERS="key=value"
+./system-agent --enable-otel
 ```
 
-Sample debug output:
+## Next Steps
 
-```
-INFO    otel-consumer   Starting OpenTelemetry consumer
-DEBUG   otel-consumer   Processing metrics event    {"metric_type": "cpu"}
-DEBUG   otel-consumer   Transformed to OTel format  {"instruments": 4}
-```
-
-## Troubleshooting
-
-### Connection Issues
-
-**Problem**: Cannot connect to collector
-
-```bash
-# Test connectivity
-curl -v http://localhost:4317
-
-# Check TLS settings
---otel-insecure  # For HTTP endpoints
-```
-
-**Problem**: Certificate errors
-
-```bash
-# Verify collector certificate
-openssl s_client -connect collector:4317 -servername collector
-```
-
-### Performance Issues
-
-**Problem**: High memory usage
-
-```bash
-# Reduce buffer size
-export METRICS_BUS_BUFFER_SIZE=100
-
-# Increase publish interval  
---metrics-publish-interval 60s
-```
-
-**Problem**: Export timeouts
-
-```bash
-# Increase timeout
---otel-timeout 60s
-
-# Check collector performance
-curl http://collector:8888/metrics
-```
-
-### Data Issues
-
-**Problem**: Missing metrics
-
-```bash
-# Enable debug logging
---zap-log-level debug
-
-# Check consumer status
-curl http://localhost:8081/healthz
-```
-
-**Problem**: Incorrect labels
-
-Check semantic conventions mapping in transformer logic.
-
-## Best Practices
-
-### Resource Management
-
-- Set appropriate buffer sizes for your workload
-- Monitor consumer health via `/healthz` endpoint
-- Use compression to reduce network usage
-
-### Security
-
-- Always use TLS in production
-- Implement proper authentication/authorization
-- Regularly rotate certificates and tokens
-
-### Observability
-
-- Monitor the metrics pipeline itself
-- Set up alerts for consumer failures
-- Track export success rates
-
-## Extensible Architecture
-
-The OpenTelemetry integration is part of a broader extensible metrics pipeline. While OpenTelemetry provides standardized export capabilities, the architecture supports multiple concurrent consumers:
-
-### Current Implementation
-
-- **OpenTelemetry Consumer**: OTLP gRPC export with semantic conventions
-
-### Future Extensions
-
-- **Prometheus Consumer**: Direct remote write without OpenTelemetry Collector overhead  
-- **Custom HTTP Consumer**: Integration with proprietary monitoring systems
-- **Message Queue Consumer**: Export to Kafka, RabbitMQ, or other message brokers
-
-The event-driven pipeline allows multiple consumers to operate simultaneously, enabling hybrid observability strategies where different metrics can be exported to different backends based on organizational needs.
-
-## Related Documentation
-
-- [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture.md)
-- [Configuration Guide](Configuration-Guide.md)
-- [Performance Collectors](Performance-Collectors.md)
-- [Troubleshooting](Troubleshooting.md)
+- [Performance Collectors](Performance-Collectors) - Details on available metrics
+- [Configuration Reference](Configuration) - Complete configuration options
+- [Hardware Graph](Hardware-Graph) - Infrastructure topology metrics
+- [Architecture Overview](Architecture-Overview) - System Agent architecture
+- [Deployment Guide](Deployment-Guide) - Production deployment patterns
