@@ -428,43 +428,6 @@ Typical resource consumption with default settings:
    BatchTimeout: 30 * time.Second  // Less frequent exports
    ```
 
-## Migration from Previous Versions
-
-### Breaking Changes
-
-The metrics pipeline was significantly refactored in v2.0.0:
-
-**Old (channel-based)**:
-```go
-func (c *Consumer) Start(events <-chan MetricEvent) error {
-    for event := range events {
-        c.process(event)
-    }
-}
-```
-
-**New (direct method call)**:
-```go
-func (c *Consumer) HandleEvent(event MetricEvent) error {
-    return c.buffer.Push(event)  // Non-blocking
-}
-
-func (c *Consumer) Start(ctx context.Context) error {
-    go c.processEvents(ctx)
-    <-ctx.Done()
-    return nil
-}
-```
-
-### Configuration Migration
-
-**Old (command-line flags)**:
-```bash
---otel-endpoint=localhost:4317
---otel-insecure=true
---otel-headers="key=value"
-```
-
 **New (environment variables)**:
 ```bash
 export OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
@@ -472,11 +435,3 @@ export OTEL_EXPORTER_OTLP_INSECURE=true
 export OTEL_EXPORTER_OTLP_HEADERS="key=value"
 ./system-agent --enable-otel
 ```
-
-## Next Steps
-
-- [Performance Collectors](Performance-Collectors) - Details on available metrics
-- [Configuration Reference](Configuration) - Complete configuration options
-- [Hardware Graph](Hardware-Graph) - Infrastructure topology metrics
-- [Architecture Overview](Architecture-Overview) - System Agent architecture
-- [Deployment Guide](Deployment-Guide) - Production deployment patterns
