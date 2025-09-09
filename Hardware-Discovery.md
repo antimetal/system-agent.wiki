@@ -1,16 +1,5 @@
 # Hardware Discovery
 
-> ✅ **COMPLETE**: Hardware discovery is fully implemented and operational. The system collects comprehensive hardware information and builds a complete graph representation with all relationship types.
->
-> **Implementation Status:**
->
-> - ✅ Hardware graph builder
-> - ✅ Protobuf data models  
-> - ✅ Resource store integration
-> - ✅ Performance collector integration
-> - ✅ Actual hardware data collection
-> - ✅ All relationship types (Contains, SharesSocket, NUMAAffinity, NUMADistance, ConnectedTo)
-
 ## Overview
 
 The Hardware Graph feature adds hardware configuration discovery and graph representation to the Antimetal Agent, enabling physical and virtual hardware resources to be represented as nodes and relationships in "The Graph" alongside Kubernetes and cloud resources.
@@ -30,7 +19,6 @@ The Hardware Graph feature adds hardware configuration discovery and graph repre
 │                    Hardware Manager                         │
 │  - Periodic collection orchestration                        │
 │  - Snapshot aggregation                                     │
-│  - Leader election aware (runs on all nodes)               │
 └──────────────────────┬──────────────────────────────────────┘
                        │ Hardware snapshot
                        ▼
