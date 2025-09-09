@@ -25,7 +25,6 @@ type MetricsRouter struct {
 Key architectural decisions:
 - **Direct method calls** instead of channels for lower latency
 - **Non-blocking HandleEvent()** pattern prevents slow consumers from affecting the system
-- **No leader election required** - metrics collection runs on all nodes
 
 ### OTEL Consumer Implementation
 
