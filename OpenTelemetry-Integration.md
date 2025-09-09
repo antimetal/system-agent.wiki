@@ -12,8 +12,8 @@ The OTEL integration transforms all performance collector metrics (CPU, memory, 
 
 The System Agent uses a **MetricsRouter** that implements a direct method call pattern for efficient metric distribution:
 
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/router.go#L29-L36 -->
 ```go
-// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/router.go#L29-L36
 type MetricsRouter struct {
     logger    logr.Logger
     mu        sync.RWMutex
@@ -30,8 +30,8 @@ Key architectural decisions:
 
 The OTEL consumer manages the complete lifecycle of metric export:
 
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/consumer.go#L40-L63 -->
 ```go
-// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/consumer.go#L40-L63
 type Consumer struct {
     config Config
     logger logr.Logger
@@ -56,8 +56,8 @@ type Consumer struct {
 
 The consumer uses a thread-safe ring buffer that automatically overwrites oldest events when capacity is reached:
 
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/buffer.go#L16-L24 -->
 ```go
-// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/buffer.go#L16-L24
 type MetricsBuffer struct {
     rb *ringbuffer.RingBuffer[metrics.MetricEvent]
     mu sync.Mutex
@@ -115,8 +115,8 @@ All other configuration is via environment variables, following OpenTelemetry be
 
 The consumer has the following internal settings with sensible defaults:
 
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L91-L114 -->
 ```go
-// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L91-L114
 BatchTimeout:    10 * time.Second  // Maximum time between exports
 ExportBatchSize: 500               // Events to accumulate before export
 MaxQueueSize:    10000             // Ring buffer capacity
@@ -130,8 +130,8 @@ The System Agent can be deployed alongside an OpenTelemetry Collector for advanc
 
 #### 1. Deploy the OpenTelemetry Collector
 
+<!-- Source: https://github.com/antimetal/system-agent/blob/e663177d4dc7424b17a4d9a2c46f29a20d68c4cc/config/opentelemetry/collector.yaml -->
 ```yaml
-# Source: https://github.com/antimetal/system-agent/blob/e663177d4dc7424b17a4d9a2c46f29a20d68c4cc/config/opentelemetry/collector.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -155,8 +155,8 @@ spec:
 
 #### 2. Configure the Collector
 
+<!-- Source: https://github.com/antimetal/system-agent/blob/e663177d4dc7424b17a4d9a2c46f29a20d68c4cc/config/opentelemetry/collector_configmap.yaml -->
 ```yaml
-# Source: https://github.com/antimetal/system-agent/blob/e663177d4dc7424b17a4d9a2c46f29a20d68c4cc/config/opentelemetry/collector_configmap.yaml
 receivers:
   otlp:
     protocols:
@@ -269,8 +269,8 @@ The System Agent exports all performance collector metrics in OpenTelemetry form
 
 The consumer implements intelligent batching to optimize network usage:
 
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L110-L112 -->
 ```go
-// Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L110-L112
 ExportBatchSize: 500    // Trigger export after 500 metrics
 BatchTimeout: 10s       // Force export after 10 seconds
 MaxQueueSize: 10000    // Ring buffer capacity
