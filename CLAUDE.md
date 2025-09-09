@@ -700,37 +700,309 @@ When creating new documentation pages, especially those referenced by existing p
 
 Based on the existing documentation structure, follow these patterns:
 
-#### For Collector Documentation
+#### Strict Style Guide for Collector Documentation
+
+This style guide ensures consistency across all performance collector documentation. All collector documentation MUST follow these guidelines exactly.
+
+##### 1. Page Title Format
 
 ```markdown
-# [Collector Name] Collector
-
-## Overview
-Brief description of what the collector does and why it's important
-
-## Technical Details
-- MetricType value
-- Data sources (/proc, /sys files)
-- Collection mode (one-shot vs continuous)
-
-## Collected Metrics
-Table of fields with types and descriptions
-
-## Configuration
-How to configure the collector
-
-## Platform Considerations
-Linux kernel requirements, container considerations
-
-## Common Issues
-Troubleshooting guide
-
-## Examples
-Sample output and usage patterns
-
-## Related Collectors
-Links to similar or complementary collectors
+# [Name] Collector
 ```
+- Use proper spacing: "CPU Collector" not "CPUCollector"
+- Always end with "Collector"
+- Exception: Cgroup collectors use "Cgroup [Type] Collector" format
+
+##### 2. Required Section Order
+
+All collector documentation MUST include these sections in this exact order:
+
+```markdown
+## Overview
+## Technical Details  
+## Collected Metrics
+## Data Structure
+## Delta Calculation Support  (if applicable)
+## API Changes  (if applicable)
+## Configuration
+## Platform Considerations
+## Common Issues
+## Examples
+## Performance Impact
+## Related Collectors
+```
+
+##### 3. Section Content Standards
+
+###### Overview Section
+- 2-3 paragraphs maximum
+- First paragraph: What the collector does and why it's important
+- Second paragraph: Key capabilities and use cases
+- Include bullet list of key features if appropriate
+
+###### Technical Details Section
+
+MUST use this exact table format:
+
+```markdown
+## Technical Details
+
+| Property | Value |
+|----------|-------|
+| **MetricType** | `MetricTypeName` ("string_value") |
+| **Collection Mode** | One-shot / Continuous / Both |
+| **Data Sources** | `/proc/file`, `/sys/file` |
+| **Platform** | Linux only / Cross-platform |
+| **Availability** | System Agent v1.0.0+ |
+```
+
+For collectors with capabilities, add after the table:
+
+```markdown
+### Capabilities
+
+```go
+CollectorCapabilities{
+    SupportsOneShot:    true,
+    SupportsContinuous: false,
+    RequiresRoot:       false,
+    RequiresEBPF:       false,
+    MinKernelVersion:   "2.6.0",
+}
+```
+
+###### Collected Metrics Section
+
+MUST use this exact table format:
+
+```markdown
+## Collected Metrics
+
+| Field | Type | Description | Source |
+|-------|------|-------------|--------|
+| `FieldName` | `type` | Clear description | `/proc/stat` field or calculation |
+```
+
+- Use backticks for field names and types
+- Include source file/field or "Calculated" for derived metrics
+- Group related metrics with subheadings if > 10 metrics
+- Order: Most important/commonly used metrics first
+
+###### Data Structure Section
+
+```markdown
+## Data Structure
+
+```go
+type CollectorNameStats struct {
+    // Field documentation
+    FieldName type `json:"field_name"`
+}
+```
+
+**Source**: [`pkg/performance/collectors/name.go`](link)
+```
+
+- Include the actual struct definition
+- Add source link to implementation
+- Use permalinks with commit hash
+
+###### Delta Calculation Support Section (if applicable)
+
+```markdown
+## Delta Calculation Support
+
+This collector supports delta calculations for rate-based metrics:
+
+| Field | Delta Calculation | Unit |
+|-------|------------------|------|
+| `BytesSent` | Per-second rate | bytes/sec |
+```
+
+###### API Changes Section (if applicable)
+
+```markdown
+## API Changes
+
+### Version 2.0.0
+- **Breaking**: Changed return type from `[]Type` to `[]*Type`
+- **Migration**: Update consumers to handle pointers
+
+```go
+// Before (v1.x)
+stats := collector.Collect()
+value := stats[0].Field
+
+// After (v2.x)  
+stats := collector.Collect()
+value := stats[0].Field  // No change needed for field access
+```
+```
+
+###### Configuration Section
+
+```markdown
+## Configuration
+
+### Collector Configuration
+
+```yaml
+performance:
+  collectors:
+    collector_name:
+      enabled: true
+      interval: 10s
+      # Collector-specific options
+      option: value
+```
+
+### Container Deployment
+
+When running in a container, ensure proper volume mounts:
+
+```yaml
+volumes:
+  - /proc:/host/proc:ro
+  - /sys:/host/sys:ro
+  
+environment:
+  HOST_PROC: /host/proc
+  HOST_SYS: /host/sys
+```
+```
+
+###### Platform Considerations Section
+
+Include in this order:
+1. Operating system requirements
+2. Kernel version requirements
+3. Required kernel features/modules
+4. Container-specific considerations
+5. Architecture-specific notes (if any)
+
+###### Common Issues Section
+
+Use this heading (not "Troubleshooting"):
+
+```markdown
+## Common Issues
+
+### Issue Title
+
+**Symptoms**: What the user observes
+
+**Cause**: Root cause explanation
+
+**Solution**:
+```bash
+# Commands to diagnose/fix
+```
+```
+
+###### Examples Section
+
+```markdown
+## Examples
+
+### Basic Usage
+
+```go
+collector := collectors.NewCollectorName()
+stats, err := collector.Collect(ctx)
+```
+
+### Sample Output
+
+```json
+{
+  "MetricType": "type_name",
+  "Timestamp": "2024-01-15T10:30:00Z",
+  "Data": {
+    "field": value
+  }
+}
+```
+```
+
+###### Performance Impact Section
+
+```markdown
+## Performance Impact
+
+| Metric | Value |
+|--------|-------|
+| **Collection Time** | < 10ms |
+| **Memory Usage** | ~1KB per collection |
+| **CPU Overhead** | < 0.1% |
+```
+
+###### Related Collectors Section
+
+```markdown
+## Related Collectors
+
+- [Name Collector](Name-Collector) - Description of relationship
+- [Other Collector](Other-Collector) - How they complement each other
+```
+
+##### 4. Formatting Standards
+
+###### Code Blocks
+- Always specify language: ` ```go `, ` ```yaml `, ` ```bash `, ` ```json `
+- Include source comments for implementation code
+- Use 2-space indentation for YAML, 4-space or tabs for Go
+
+###### Tables
+- Use GitHub-flavored markdown tables
+- Align columns with spaces for readability
+- Use `**bold**` for header values in property tables
+- Use backticks for code/field names
+
+###### Links
+- Internal wiki links: `[Name](Page-Name)` without .md
+- Source code: Use permalinks with commit hash
+- External links: Full URL with descriptive text
+
+###### Lists
+- Use `-` for unordered lists (not `*`)
+- Indent nested lists with 2 spaces
+- Keep list items concise (1-2 lines max)
+
+##### 5. Info Collectors Exception
+
+Info collectors (CPU-Info, Memory-Info, Disk-Info, Network-Info) follow a simplified pattern:
+
+- Emphasize "one-shot at startup" behavior
+- Focus on hardware inventory vs runtime metrics
+- Simplified technical details section
+- Include hardware detection methodology
+
+##### 6. eBPF Collectors Exception
+
+eBPF collectors (Execsnoop, Opensnoop, Tcpconnect) may include additional sections:
+
+- eBPF Program Details section after Technical Details
+- Kernel Feature Requirements subsection
+- Security Considerations section
+
+##### 7. Quality Checklist
+
+Before committing collector documentation, verify:
+
+- [ ] Follows exact section order
+- [ ] Technical Details uses standard table format
+- [ ] MetricType format: `MetricTypeName` ("string_value")
+- [ ] Metrics table has Field/Type/Description/Source columns
+- [ ] Code examples have language tags
+- [ ] Configuration shows both YAML and container setup
+- [ ] Common Issues section (not "Troubleshooting")
+- [ ] Performance Impact has metrics table
+- [ ] Related Collectors links are wiki-format
+- [ ] Source links use permalinks with commit hash
+
+##### 8. Model Collector Example
+
+The CPU Collector (`CPU-Collector.md`) and Memory Collector (`Memory-Collector.md`) are model examples that perfectly follow this style guide. When in doubt, refer to these files.
 
 #### For Architecture Documentation
 
