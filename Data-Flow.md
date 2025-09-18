@@ -9,7 +9,42 @@ The System Agent processes two primary types of data:
 1. **Kubernetes Resources** - Objects from the K8s API (pods, nodes, services, etc.)
 2. **Performance Metrics** - System metrics from Linux kernel interfaces
 
-Both data types flow through the Resource Store event system before being streamed to the Antimetal platform via gRPC.
+The system uses a **simplified, direct-publish architecture** where:
+- Kubernetes resources flow through the Resource Store
+- Performance metrics are published directly to a metrics bus by collectors
+- Both streams converge at the Intake Worker for transmission to the Antimetal platform
+
+## Simplified Architecture
+
+The System Agent architecture has been optimized to reduce complexity and latency:
+
+### Key Components
+
+1. **Environment Package** - Central configuration provider
+   - Supplies NodeName, ClusterName, and filesystem paths
+   - Provides consistent configuration to all components
+
+2. **Hardware Manager** - Collector lifecycle management
+   - Receives CollectionConfig from Environment Package
+   - Creates and manages collector instances
+   - Handles collector failures and restarts
+
+3. **Metrics Bus** - Direct event channel system
+   - Collectors publish metrics directly (no aggregation layer)
+   - Unbuffered channels for real-time delivery
+   - Multiple consumers can subscribe to events
+
+4. **Intake Worker** - Unified data consumer
+   - Consumes from both Resource Store (K8s) and Metrics Bus (performance)
+   - Converts to protobuf and handles batching
+   - Manages gRPC streaming to platform
+
+### Benefits of Direct Publishing
+
+- **Lower Latency**: No intermediate processing or batching at collection layer
+- **Reduced Memory**: No aggregation buffers or transformation caches
+- **Simpler Debugging**: Direct path from source to consumer
+- **Better Scalability**: Independent collector scaling without bottlenecks
 
 ## Primary Data Flows
 
@@ -33,23 +68,28 @@ flowchart LR
 
 ```mermaid
 flowchart LR
+    ENV["Environment<br/>Package<br/><br/>NodeName<br/>ClusterName<br/>Mount Paths"] --> HW["Hardware<br/>Manager<br/><br/>Creates &<br/>Manages<br/>Collectors"]
     KERNEL["Linux<br/>Kernel<br/><br/>/proc/stat<br/>/proc/meminfo<br/>/sys/block<br/>eBPF progs"] --> COLL["Collectors<br/>(14 types)<br/><br/>Parse &<br/>Structure<br/>Data"]
-    COLL --> PERF["Performance<br/>Manager<br/><br/>Batch &<br/>Aggregate<br/>Metrics<br/>Transforms"]
-    PERF --> STORE["Resource<br/>Store<br/><br/>Store as<br/>Events<br/>(DB)"]
+    HW --> COLL
+    COLL --> BUS["Metrics<br/>Bus<br/><br/>Event<br/>Channel<br/>System"]
+    BUS --> CONS["Consumers<br/><br/>Intake Worker<br/>& Others"]
 ```
 
 **Detailed Steps:**
 
-1. **Linux Kernel** - Data sources: /proc, /sys filesystems, eBPF programs
-2. **Collectors** - 14 different collectors parse and structure the raw data
-3. **Performance Manager** - Coordinates collection, batches metrics
-4. **Resource Store** - Stores metrics as events for upstream consumption
+1. **Environment Package** - Provides configuration: NodeName, ClusterName, filesystem paths
+2. **Hardware Manager** - Receives CollectionConfig, creates and manages collectors
+3. **Linux Kernel** - Data sources: /proc, /sys filesystems, eBPF programs
+4. **Collectors** - 14 different collectors parse and structure the raw data
+5. **Metrics Bus** - Collectors publish metrics directly to event channel
+6. **Consumers** - Intake Worker and other consumers read from metrics bus
 
 ### 3. Event Processing and Routing Flow
 
 ```mermaid
 flowchart LR
     STORE["Resource<br/>Store<br/><br/>Add/Update/<br/>Delete<br/>Operations"] --> EVENT["Event<br/>Generation<br/><br/>Event with<br/>Resource<br/>Metadata"]
+    BUS["Metrics<br/>Bus<br/><br/>Performance<br/>Events"] --> EVENT
     EVENT --> FILTER["Type<br/>Filtering<br/><br/>Route to<br/>Interested<br/>Subscribers"]
     FILTER --> SUB["Subscriber<br/>Components<br/><br/>Intake<br/>Worker<br/>(Primary)"]
 ```
@@ -57,25 +97,28 @@ flowchart LR
 **Detailed Steps:**
 
 1. **Resource Store Transaction** - Any change to stored data triggers event
-2. **Event Generation** - Creates event with operation type and resource data  
-3. **Type Filtering** - Routes events to subscribers based on resource type
-4. **Subscribers** - Intake Worker receives events for upstream transmission
+2. **Metrics Bus** - Performance collectors publish metrics directly as events
+3. **Event Generation** - Creates event with operation type and resource/metric data
+4. **Type Filtering** - Routes events to subscribers based on resource/metric type
+5. **Subscribers** - Intake Worker receives events for upstream transmission
 
 ### 4. Upstream Data Transmission Flow
 
 ```mermaid
 flowchart LR
-    EVENTS["Event<br/>Subscribers<br/><br/>K8s + Perf<br/>Events<br/>(Mixed)"] --> INTAKE["Intake<br/>Worker<br/><br/>Convert to<br/>Protobuf<br/>Messages"]
+    K8S["K8s<br/>Events<br/><br/>Resource<br/>Changes"] --> INTAKE["Intake<br/>Worker<br/><br/>Convert to<br/>Protobuf<br/>Messages"]
+    METRICS["Metrics<br/>Bus<br/><br/>Performance<br/>Events"] --> INTAKE
     INTAKE --> BATCH["Batch<br/>Queue<br/><br/>Size/Time<br/>Based<br/>Batching"]
     BATCH --> PLATFORM["Antimetal<br/>Platform<br/><br/>gRPC Stream<br/>with TLS<br/>& Auth"]
 ```
 
 **Detailed Steps:**
 
-1. **Event Subscribers** - Receive both K8s resource and performance events
-2. **Intake Worker** - Converts events to protobuf messages for transmission
-3. **Batch Queue** - Accumulates messages based on size/time thresholds
-4. **Antimetal Platform** - Receives data via secure gRPC stream
+1. **K8s Events** - Resource changes from the Resource Store
+2. **Metrics Bus** - Performance events directly from collectors
+3. **Intake Worker** - Converts both event types to protobuf messages for transmission
+4. **Batch Queue** - Accumulates messages based on size/time thresholds
+5. **Antimetal Platform** - Receives data via secure gRPC stream
 
 ## Data Types and Transformations
 
@@ -147,9 +190,11 @@ type CPUStats struct {
 
 ### Collection Failures
 
-- **Informer Disconnection**: Automatic reconnection with exponential backoff  
+- **Informer Disconnection**: Automatic reconnection with exponential backoff
 - **Missing Proc Files**: Graceful degradation, log warnings, continue collection
 - **Collector Errors**: Individual collector failures don't affect others
+- **Hardware Manager**: Handles collector lifecycle, restarts failed collectors
+- **Metrics Bus**: Non-blocking sends prevent collector stalls
 
 ### Transmission Failures  
 
@@ -159,6 +204,12 @@ type CPUStats struct {
 
 ## Performance Considerations
 
+### Direct Publishing Benefits
+
+- **Reduced Latency**: Collectors publish directly to metrics bus without intermediary
+- **Lower Memory Usage**: No aggregation layer means less buffering
+- **Simplified Flow**: Direct path from collectors to consumers
+
 ### Batching Strategy
 
 - **Size Threshold**: 1MB default batch size
@@ -167,30 +218,40 @@ type CPUStats struct {
 
 ### Memory Management
 
-- **Event Queues**: Bounded queues with back-pressure  
+- **Event Channels**: Bounded channels with back-pressure
 - **Batch Buffers**: Pre-allocated pools to reduce GC pressure
 - **Resource Store**: LRU eviction for old data
+- **Metrics Bus**: Unbuffered channels for real-time delivery
 
 ### Throughput Optimization
 
 - **Concurrent Processing**: Parallel collector execution
-- **Pipeline Parallelism**: Overlapping collection, processing, and transmission
+- **Direct Publishing**: No serialization between collectors and bus
+- **Pipeline Parallelism**: Overlapping collection and transmission
 - **Compression**: gRPC message compression reduces bandwidth
+
+## Architecture Evolution
+
+> **Note**: Prior to v2.0.0, the System Agent used a Performance Manager component that aggregated and batched metrics before publishing. This layer was removed in favor of direct publishing from collectors to the metrics bus, resulting in lower latency and reduced memory usage.
 
 ## Monitoring Data Flow
 
 ### Key Metrics
 
 - `events_generated_total{type, operation}` - Events created by type
-- `batch_queue_size` - Current items waiting for transmission  
+- `batch_queue_size` - Current items waiting for transmission
 - `upload_duration_seconds` - Time to transmit batches
 - `collector_errors_total{collector}` - Collection failure rates
+- `metrics_bus_published_total{collector}` - Metrics published per collector
+- `metrics_bus_consumed_total{consumer}` - Metrics consumed per consumer
 
 ### Troubleshooting
 
 - **Slow Collection**: Check collector-specific metrics and /proc filesystem access
 - **Event Backlog**: Monitor batch queue size and upstream connectivity
 - **Missing Data**: Verify informer health and RBAC permissions
+- **Metrics Bus Issues**: Check channel capacity and consumer processing rates
+- **Collector Failures**: Review Hardware Manager logs for restart attempts
 
 ## Next Steps
 

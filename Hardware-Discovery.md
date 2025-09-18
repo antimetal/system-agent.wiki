@@ -17,7 +17,9 @@ The Hardware Graph feature adds hardware configuration discovery and graph repre
                        ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    Hardware Manager                         │
-│  - Periodic collection orchestration                        │
+│  - Owns collection orchestration                            │
+│  - Direct collector creation and management                 │
+│  - Periodic collection scheduling                           │
 │  - Snapshot aggregation                                     │
 └──────────────────────┬──────────────────────────────────────┘
                        │ Hardware snapshot
@@ -46,11 +48,14 @@ The Hardware Graph feature adds hardware configuration discovery and graph repre
 
 ### Data Flow
 
-1. **Performance collectors** read from `/proc` and `/sys` filesystems
-2. **Hardware Manager** orchestrates periodic collection (default: 5 minutes)
-3. **Hardware Graph Builder** transforms raw data into graph nodes and relationships
-4. **Container Graph Builder** processes container runtime information
-5. **Resource Store** persists the hardware and container graphs using RDF triplets
+1. **Hardware Manager** receives CollectionConfig from main.go at startup
+2. **CollectionConfig** includes NodeName and ClusterName from environment package
+3. **Hardware Manager** creates and manages Performance collectors directly
+4. **Performance collectors** read from `/proc` and `/sys` filesystems
+5. **Hardware Manager** orchestrates periodic collection (default: 5 minutes)
+6. **Hardware Graph Builder** transforms raw data into graph nodes and relationships
+7. **Container Graph Builder** processes container runtime information
+8. **Resource Store** persists the hardware and container graphs using RDF triplets
 
 ## Hardware Ontology
 
@@ -664,11 +669,59 @@ The approach scales with the number of unique hardware configurations, not the n
 - Graph builder processes incrementally
 - No persistent memory cache required
 
-## Hardware Manager Updates
+## Hardware Manager Configuration
+
+### Direct CollectionConfig Integration
+
+The Hardware Manager now receives CollectionConfig directly from the main initialization, eliminating the Performance Manager layer:
+
+```go
+// ManagerConfig provides configuration for the Hardware Manager
+type ManagerConfig struct {
+    Store            resource.Interface  // Resource store for graph persistence
+    CollectionConfig *CollectionConfig   // Direct collection configuration
+    UpdateInterval   time.Duration       // Collection interval (default: 5 minutes)
+}
+
+// CollectionConfig contains paths and identifiers for collectors
+type CollectionConfig struct {
+    // File system paths (with container support)
+    ProcPath string  // Path to /proc (or HOST_PROC)
+    SysPath  string  // Path to /sys (or HOST_SYS)
+    EtcPath  string  // Path to /etc (or HOST_ETC)
+    DevPath  string  // Path to /dev (or HOST_DEV)
+    VarPath  string  // Path to /var (or HOST_VAR)
+
+    // Node identification (from environment package)
+    NodeName    string  // From environment.GetNodeName()
+    ClusterName string  // From environment.GetClusterName()
+}
+```
+
+This configuration is initialized in main.go:
+
+```go
+// main.go initialization
+collectionConfig := &CollectionConfig{
+    ProcPath:    environment.GetProcPath(),
+    SysPath:     environment.GetSysPath(),
+    EtcPath:     environment.GetEtcPath(),
+    DevPath:     environment.GetDevPath(),
+    VarPath:     environment.GetVarPath(),
+    NodeName:    environment.GetNodeName(),
+    ClusterName: environment.GetClusterName(),
+}
+
+hardwareManager := hardware.NewManager(hardware.ManagerConfig{
+    Store:            store,
+    CollectionConfig: collectionConfig,
+    UpdateInterval:   5 * time.Minute,
+})
+```
 
 ### Leader Election Support
 
-The Hardware Manager now implements the `LeaderElectionRunnable` interface but with a key difference - it runs on **all nodes**, not just the leader:
+The Hardware Manager implements the `LeaderElectionRunnable` interface but runs on **all nodes**, not just the leader:
 
 <!-- Source: https://github.com/antimetal/system-agent/blob/4531e0efb661baf997b57d2cd9fd977780f86464/internal/hardware/manager.go -->
 
@@ -685,6 +738,55 @@ This ensures:
 - No single point of failure for hardware discovery
 - Local hardware changes are detected immediately
 - Reduced network traffic (no need to broadcast hardware info)
+- Direct collector management without intermediate layers
+
+### Direct Collector Creation
+
+The Hardware Manager now creates collectors directly using the CollectionConfig:
+
+```go
+func (m *Manager) createCollectors() error {
+    // Create CPU info collector
+    cpuCollector := collectors.NewCPUInfoCollector(
+        m.config.CollectionConfig.ProcPath,
+        m.config.CollectionConfig.NodeName,
+    )
+
+    // Create memory info collector
+    memCollector := collectors.NewMemoryInfoCollector(
+        m.config.CollectionConfig.ProcPath,
+        m.config.CollectionConfig.NodeName,
+    )
+
+    // Create disk info collector
+    diskCollector := collectors.NewDiskInfoCollector(
+        m.config.CollectionConfig.SysPath,
+        m.config.CollectionConfig.NodeName,
+    )
+
+    // Create network info collector
+    netCollector := collectors.NewNetworkInfoCollector(
+        m.config.CollectionConfig.SysPath,
+        m.config.CollectionConfig.NodeName,
+    )
+
+    // Store collectors for periodic collection
+    m.collectors = []Collector{
+        cpuCollector,
+        memCollector,
+        diskCollector,
+        netCollector,
+    }
+
+    return nil
+}
+```
+
+This direct approach:
+- Eliminates the Performance Manager dependency
+- Simplifies the initialization chain
+- Provides clear ownership of collector lifecycle
+- Reduces complexity in the dependency graph
 
 ### Resource Updates
 
@@ -703,6 +805,74 @@ Benefits:
 - Simplifies retry logic
 - Handles node restarts gracefully
 - Reduces error log noise
+
+### Container Environment Support
+
+When running in containers, the Hardware Manager uses environment-aware paths:
+
+```yaml
+# Kubernetes deployment example
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: system-agent
+spec:
+  template:
+    spec:
+      containers:
+      - name: agent
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: CLUSTER_NAME
+          value: "production-cluster"
+        - name: HOST_PROC
+          value: "/host/proc"
+        - name: HOST_SYS
+          value: "/host/sys"
+        - name: HOST_ETC
+          value: "/host/etc"
+        - name: HOST_VAR
+          value: "/host/var"
+        - name: HOST_DEV
+          value: "/host/dev"
+        volumeMounts:
+        - name: proc
+          mountPath: /host/proc
+          readOnly: true
+        - name: sys
+          mountPath: /host/sys
+          readOnly: true
+        - name: etc
+          mountPath: /host/etc
+          readOnly: true
+        - name: var
+          mountPath: /host/var
+          readOnly: true
+        - name: dev
+          mountPath: /host/dev
+          readOnly: true
+      volumes:
+      - name: proc
+        hostPath:
+          path: /proc
+      - name: sys
+        hostPath:
+          path: /sys
+      - name: etc
+        hostPath:
+          path: /etc
+      - name: var
+        hostPath:
+          path: /var
+      - name: dev
+        hostPath:
+          path: /dev
+```
+
+The Hardware Manager automatically uses these paths through the CollectionConfig, ensuring proper hardware discovery in containerized environments.
 
 ### Testing Infrastructure
 

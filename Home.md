@@ -72,6 +72,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Getting Started](Getting-Started) - Quick start guide
 - [Integration Guide](Integration-Guide) - Complete integration guide for infrastructure and monitoring
 - [Configuration Guide](Configuration-Guide) - All configuration options
+- [Environment Configuration](Environment-Configuration) - Environment variables and host path configuration
 - [Custom Collectors](Custom-Collectors) - Build your own collectors
 - [Cloud Providers](Cloud-Providers) - Multi-cloud support and provider abstractions
 - [OpenTelemetry Integration](OpenTelemetry-Integration) - Export metrics to OpenTelemetry Collector

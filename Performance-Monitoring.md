@@ -4,33 +4,62 @@ The System Agent includes a comprehensive performance monitoring system that col
 
 ## Architecture Overview
 
-The performance monitoring system follows a pluggable collector pattern with a unified management layer and integration with the metrics pipeline.
+The performance monitoring system follows a simplified, direct collector management pattern where the Hardware Manager works directly with collection configurations and collectors, without intermediate abstraction layers.
 
-### Performance Manager
+### Simplified Architecture
 
-The Performance Manager orchestrates all collectors and provides a unified interface:
+The system has been streamlined to remove unnecessary abstraction:
 
-<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/pkg/performance/manager.go -->
+```mermaid
+graph TD
+    A[Hardware Manager] --> B[Collection Config]
+    B --> C[Individual Collectors]
+    C --> D[Metrics Bus]
+    D --> E[Consumers/OTEL/Storage]
 
-```go
-type Manager struct {
-    collectors map[MetricType]ContinuousCollector
-    router     metrics.Router  // MetricsRouter for event distribution
-}
-
-// CollectAllMetrics provides a single method for metric collection
-func (m *Manager) CollectAllMetrics(ctx context.Context, interval time.Duration) (<-chan MetricEvent, error) {
-    // Orchestrates all registered collectors
-    // Multiplexes outputs to single channel
-    // Handles lifecycle management
-}
+    F[Environment Package] --> B
+    F --> |NodeName/ClusterName| B
 ```
 
-Key features:
-- **Unified collection**: Single method to collect from all collectors
-- **Channel multiplexing**: Combines multiple collector outputs
-- **Automatic registration**: Collectors register via `init()` functions
-- **Router integration**: Direct connection to MetricsRouter for distribution
+Key architectural changes (v2.0.0+):
+- **Direct Management**: Hardware Manager directly owns collection orchestration
+- **No Intermediate Layer**: Removed the Performance Manager abstraction
+- **Simplified Flow**: Collectors → Metrics Bus → Consumers
+- **Environment Integration**: NodeName and ClusterName from centralized environment package
+- **Cleaner Interfaces**: Each collector manages its own lifecycle
+
+### Benefits of Simplified Architecture
+
+The removal of the Performance Manager layer provides several advantages:
+
+1. **Reduced Complexity**: Fewer layers of abstraction make the code easier to understand and maintain
+2. **Direct Control**: Hardware Manager has direct control over collector lifecycle
+3. **Clearer Data Flow**: Metrics flow directly from collectors to the bus without intermediate processing
+4. **Easier Testing**: Individual collectors can be tested in isolation without manager dependencies
+5. **Better Performance**: Eliminated unnecessary channel multiplexing and forwarding overhead
+6. **Simpler Configuration**: CollectionConfig directly passed from environment to collectors
+
+### Direct Collector Management
+
+The Hardware Manager now works directly with collectors through collection configurations:
+
+```go
+// Hardware Manager accepts CollectionConfig directly
+type HardwareManager struct {
+    config     CollectionConfig
+    collectors []Collector
+    metricsbus chan MetricEvent
+}
+
+// CollectionConfig passed directly from environment
+type CollectionConfig struct {
+    NodeName     string  // From environment.GetNodeName()
+    ClusterName  string  // From environment.GetClusterName()
+    HostProcPath string  // /proc or /host/proc
+    HostSysPath  string  // /sys or /host/sys
+    HostDevPath  string  // /dev or /host/dev
+}
+```
 
 ### Collector Interfaces
 
@@ -44,6 +73,14 @@ type PointCollector interface {
 type ContinuousCollector interface {
     Start(ctx context.Context) (<-chan any, error)
     Stop() error
+}
+
+// Each collector manages its own lifecycle
+type Collector interface {
+    Name() string
+    MetricType() MetricType
+    Capabilities() CollectorCapabilities
+    // Direct collection methods
 }
 ```
 
@@ -142,31 +179,33 @@ type CustomCollector struct {
     dataPath string
 }
 
-// Constructor follows standard pattern
-func NewCustomCollector(logger logr.Logger, config performance.CollectionConfig) (*CustomCollector, error) {
+// Constructor follows standard pattern with direct config
+func NewCustomCollector(logger logr.Logger, config CollectionConfig) (*CustomCollector, error) {
     // Validate paths are absolute
     if !filepath.IsAbs(config.HostProcPath) {
         return nil, fmt.Errorf("HostProcPath must be absolute: %q", config.HostProcPath)
     }
-    
-    // Define capabilities
-    capabilities := performance.CollectorCapabilities{
+
+    // Define capabilities - collectors self-document their requirements
+    capabilities := CollectorCapabilities{
         SupportsOneShot:    true,
         SupportsContinuous: false,
         RequiresRoot:       false,
         RequiresEBPF:       false,
         MinKernelVersion:   "2.6.0",
     }
-    
+
     return &CustomCollector{
-        BaseCollector: performance.NewBaseCollector(
-            performance.MetricTypeCustom,
+        BaseCollector: NewBaseCollector(
+            MetricTypeCustom,
             "custom",
             logger,
-            config,
+            config,  // Direct config from environment
             capabilities,
         ),
         dataPath: filepath.Join(config.HostProcPath, "custom_data"),
+        nodeName: config.NodeName,      // Available from environment
+        clusterName: config.ClusterName, // Available from environment
     }, nil
 }
 
@@ -252,19 +291,39 @@ func (c *ContinuousCustomCollector) runCollection(ctx context.Context) {
 }
 ```
 
-### Registering Collectors
+### Creating and Using Collectors
+
+Without the intermediate Performance Manager, collectors are now created and managed directly:
 
 ```go
-func init() {
-    // For PointCollectors, wrap with continuous adapter
-    performance.Register(
-        performance.MetricTypeCustom,
-        performance.PartialNewContinuousPointCollector(
-            func(logger logr.Logger, config performance.CollectionConfig) (performance.PointCollector, error) {
-                return NewCustomCollector(logger, config)
-            },
-        ),
-    )
+// Direct collector creation by Hardware Manager
+func (h *HardwareManager) initializeCollectors() error {
+    // Create collectors with config from environment
+    cpuCollector := collectors.NewCPUCollector(h.logger, h.config)
+    memCollector := collectors.NewMemoryCollector(h.logger, h.config)
+
+    // Start collectors directly
+    cpuChan, err := cpuCollector.Start(h.ctx)
+    if err != nil {
+        return err
+    }
+
+    // Route metrics directly to bus
+    go h.routeMetrics(cpuChan)
+
+    h.collectors = append(h.collectors, cpuCollector, memCollector)
+    return nil
+}
+
+// Direct metrics routing
+func (h *HardwareManager) routeMetrics(ch <-chan any) {
+    for metric := range ch {
+        h.metricsbus <- MetricEvent{
+            Type: detectMetricType(metric),
+            Data: metric,
+            Timestamp: time.Now(),
+        }
+    }
 }
 ```
 
@@ -506,20 +565,31 @@ if err != nil {
 
 ## Integration with Agent
 
-Collectors are automatically managed by the Performance Manager:
+Collectors are now managed directly by the Hardware Manager with configuration from the environment:
 
 ```yaml
 # Configuration
-performance:
+hardware:
   enabled: true
-  interval: 60s
-  collectors:
-    - cpu
-    - memory
-    - network
-    - disk
-    - custom  # Your custom collector
+  collection:
+    interval: 60s
+    collectors:
+      - cpu
+      - memory
+      - network
+      - disk
+      - custom  # Your custom collector
+
+# Environment automatically provides
+# - NodeName from environment.GetNodeName()
+# - ClusterName from environment.GetClusterName()
 ```
+
+The simplified flow:
+1. Hardware Manager receives CollectionConfig
+2. Creates collectors directly with config
+3. Collectors emit metrics to the metrics bus
+4. Consumers (OTEL, storage, etc.) read from the bus
 
 ## Best Practices
 
