@@ -2,9 +2,9 @@
 
 ## Overview
 
-The System Agent includes comprehensive OpenTelemetry (OTEL) integration for exporting performance metrics to any OTLP-compatible receiver. This feature enables seamless integration with modern observability stacks including Grafana, Datadog, New Relic, and custom OpenTelemetry Collectors.
+The System Agent includes comprehensive OpenTelemetry (OTEL) integration for exporting both performance metrics and system logs to any OTLP-compatible receiver. This feature enables seamless integration with modern observability stacks including Grafana, Datadog, New Relic, and custom OpenTelemetry Collectors.
 
-The OTEL integration transforms all performance collector metrics (CPU, memory, disk, network, process, etc.) into the OpenTelemetry format and exports them via gRPC to configured endpoints. The implementation uses a high-performance ring buffer architecture with automatic oldest-event dropping to ensure the agent remains responsive under high metric volumes.
+The OTEL integration transforms all performance collector metrics (CPU, memory, disk, network, process, etc.) into the OpenTelemetry format and exports them via gRPC to configured endpoints. Additionally, it implements a sophisticated dual-export strategy for kernel messages, simultaneously transforming them into both metrics (for counting and alerting) and logs (for full message content and debugging). This dual approach provides both aggregated metrics for monitoring and detailed log records for troubleshooting. The implementation uses a high-performance ring buffer architecture with automatic oldest-event dropping to ensure the agent remains responsive under high metric and log volumes.
 
 ## Architecture
 
@@ -73,21 +73,46 @@ Benefits of the ring buffer approach:
 - **Memory bounded** - prevents unbounded growth under load
 - **Lock-free reads** via batch draining
 
-### Metric Transformation Pipeline
+### Metric and Log Transformation Pipeline
 
-The transformer converts performance metrics to OpenTelemetry format:
+The transformer converts performance metrics and kernel messages to OpenTelemetry format:
 
-1. **Performance Collectors** → Generate native metric types
+1. **Performance Collectors** → Generate native metric types and kernel messages
 2. **MetricsRouter** → Distributes to all registered consumers
 3. **OTEL Consumer** → Buffers events in ring buffer
-4. **Transformer** → Converts to OTEL data points
-5. **OTLP Exporter** → Sends to configured endpoint
+4. **Dual Transformation** → Parallel processing of kernel messages:
+   - **MetricTransformer**: Converts all metrics including kernel message counts to OTEL metrics format
+   - **LogTransformer**: Converts kernel messages to OTEL log records with full content
+5. **Unified Export** → Both metrics and logs sent to the same configured OTLP endpoint
+
+#### LogTransformer Implementation
+
+The LogTransformer is a dedicated component that processes kernel messages from the Kernel Collector for log export:
+
+- **Input**: `KernelMessage` structs from the kernel collector via MetricEvent wrapper
+- **Processing**:
+  - Maps kernel severity levels (0-7) to OTEL severity numbers (1-24)
+  - Preserves original timestamp from kernel message
+  - Extracts and structures all kernel metadata
+- **Output**: OTEL log records with:
+  - Full message text as log body
+  - Severity level properly mapped to OTEL standards
+  - All kernel fields as structured attributes
+- **Attributes Preserved**:
+  - `kernel.facility`: Kernel facility code
+  - `kernel.severity`: Original kernel severity level (0-7)
+  - `kernel.sequence`: Message sequence number
+  - `kernel.subsystem`: Kernel subsystem that generated the message
+  - `kernel.device`: Device identifier if applicable
+  - `source`: Always set to "kernel" for identification
 
 ## Configuration
 
 The System Agent uses standard OpenTelemetry environment variables for configuration, following the [OpenTelemetry Protocol Exporter specification](https://opentelemetry.io/docs/specs/otel/protocol/exporter/).
 
 ### Environment Variables
+
+**Important**: Both metrics and logs share the same endpoint configuration. The OTEL consumer uses a unified exporter that sends both data types to the same OTLP receiver.
 
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
@@ -242,20 +267,76 @@ env:
 
 ## Metrics Export
 
-### Exported Metrics
+### Exported Metrics and Logs
 
-The System Agent exports all performance collector metrics in OpenTelemetry format:
+The System Agent exports all performance collector metrics in OpenTelemetry format, with special dual-export support for kernel messages:
 
-| Collector | Metrics | Export Frequency |
-|-----------|---------|------------------|
-| **CPU** | Usage %, load averages, per-core stats | Continuous |
-| **Memory** | Used, free, cached, swap usage | Continuous |
-| **Disk** | IOPS, throughput, latency, usage | Continuous |
-| **Network** | Bytes/packets in/out, errors, drops | Continuous |
-| **Process** | CPU, memory, I/O per process | Continuous |
-| **NUMA** | Node memory, CPU affinity | One-shot |
-| **Kernel** | Version, config, capabilities | One-shot |
-| **Hardware** | Topology, device info | One-shot |
+| Collector | Metrics | Logs | Export Frequency |
+|-----------|---------|------|------------------|
+| **CPU** | Usage %, load averages, per-core stats | - | Continuous |
+| **Memory** | Used, free, cached, swap usage | - | Continuous |
+| **Disk** | IOPS, throughput, latency, usage | - | Continuous |
+| **Network** | Bytes/packets in/out, errors, drops | - | Continuous |
+| **Process** | CPU, memory, I/O per process | - | Continuous |
+| **NUMA** | Node memory, CPU affinity | - | One-shot |
+| **Kernel** | Message counts by severity | Full kernel messages with all fields | Continuous |
+| **Hardware** | Topology, device info | - | One-shot |
+
+### Kernel Messages Dual Export
+
+The System Agent implements a sophisticated dual-export strategy for kernel messages, where the OTEL consumer processes kernel collector data through two parallel transformation pipelines:
+
+#### 1. Metrics Export (via MetricTransformer)
+Kernel messages are exported as **counters** for monitoring and alerting:
+- **Metric Name**: `kernel.messages.count`
+- **Attributes**: severity level, subsystem, device
+- **Use Cases**: Alert on error rates, track warning trends, monitor subsystem health
+- **Aggregation**: Count of messages by severity for trend analysis
+- **Value**: Incremental counter for each message occurrence
+
+#### 2. Logs Export (via LogTransformer)
+Kernel messages are simultaneously exported as **OpenTelemetry logs** for detailed analysis:
+- **Log Records**: Full message content with all metadata
+- **Severity Mapping**: Kernel levels (0-7) mapped to OTEL severity (1-24)
+- **Structured Attributes**: All kernel fields preserved (timestamp, facility, sequence, subsystem, device)
+- **Use Cases**: Root cause analysis, debugging, correlation with application logs, audit trails
+- **Content**: Complete kernel message text preserved in log body
+- **Timestamp**: Original kernel message timestamp preserved for accurate correlation
+
+#### Implementation Details
+
+**Separation of Concerns**:
+- The Kernel Collector is completely decoupled from export strategies
+- It simply collects kernel messages and publishes them to the metrics router
+- The OTEL consumer is solely responsible for the dual transformation
+
+**Unified Configuration**:
+- Both metrics and logs use the same OTLP endpoint (configured via `OTEL_EXPORTER_OTLP_ENDPOINT`)
+- No separate configuration needed for logs vs metrics
+- The OTEL exporter handles both data types in a single connection
+
+**Processing Flow**:
+1. Kernel Collector reads from `/dev/kmsg` and creates `KernelMessage` structs
+2. Messages are wrapped in `MetricEvent` and sent to MetricsRouter
+3. OTEL Consumer receives events and processes them through both transformers
+4. MetricTransformer creates counter metrics for aggregation
+5. LogTransformer creates detailed log records with full content
+6. Both outputs are sent to the same OTLP receiver
+
+#### Severity Mapping
+
+Kernel severity levels are mapped to OpenTelemetry severity numbers:
+
+| Kernel Level | Kernel Name | OTEL Severity | OTEL Name |
+|--------------|-------------|---------------|-----------|
+| 0 | KERN_EMERG | 21 | FATAL3 |
+| 1 | KERN_ALERT | 19 | ERROR3 |
+| 2 | KERN_CRIT | 17 | ERROR |
+| 3 | KERN_ERR | 13 | ERROR |
+| 4 | KERN_WARNING | 9 | WARN |
+| 5 | KERN_NOTICE | 10 | INFO2 |
+| 6 | KERN_INFO | 9 | INFO |
+| 7 | KERN_DEBUG | 5 | DEBUG |
 
 ### OTLP Protocol Details
 
@@ -290,11 +371,67 @@ The ring buffer implements automatic **drop-oldest** semantics:
 - Ensures bounded memory usage under load
 - Preserves most recent metrics which are typically most valuable
 
+### Dual Export Example
+
+When the Kernel Collector captures a message, the OTEL consumer processes it through both transformation pipelines:
+
+**Original Kernel Message** (from `/dev/kmsg`):
+```
+3,12345,5678901234,-;EXT4-fs (sda1): mounted filesystem with ordered data mode
+```
+
+**Transformation 1: Exported as OTEL Metric** (via MetricTransformer):
+```json
+{
+  "name": "kernel.messages.count",
+  "value": 1,
+  "unit": "",
+  "attributes": {
+    "severity": "error",
+    "severity_number": "3",
+    "subsystem": "ext4",
+    "device": "sda1"
+  },
+  "timestamp": "2024-01-15T10:30:45.123456Z"
+}
+```
+
+**Transformation 2: Exported as OTEL Log** (via LogTransformer):
+```json
+{
+  "timestamp": "2024-01-15T10:30:45.123456Z",
+  "observed_timestamp": "2024-01-15T10:30:45.234567Z",
+  "severity_number": 13,
+  "severity_text": "ERROR",
+  "body": "EXT4-fs (sda1): mounted filesystem with ordered data mode",
+  "attributes": {
+    "kernel.facility": 0,
+    "kernel.severity": 3,
+    "kernel.sequence": 12345,
+    "kernel.subsystem": "ext4",
+    "kernel.device": "sda1",
+    "source": "kernel"
+  },
+  "resource": {
+    "service.name": "antimetal-agent",
+    "service.version": "v2.1.0",
+    "host.name": "node-1"
+  }
+}
+```
+
+**Key Points**:
+- Both transformations happen in parallel from the same source event
+- The metric provides aggregated counts for alerting
+- The log provides full details for investigation
+- Both are sent to the same OTLP endpoint
+- No additional configuration required for dual export
+
 ## Development and Debugging
 
 ### Debug Consumer
 
-Enable the debug consumer for local development to see metrics in JSON format:
+Enable the debug consumer for local development to see metrics and logs in JSON format:
 
 ```go
 // In main.go or your configuration

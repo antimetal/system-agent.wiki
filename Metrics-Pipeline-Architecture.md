@@ -128,6 +128,7 @@ type BusConfig struct {
 - **Consumer-Managed Tags**: Adds OpenTelemetry-specific resource attributes and labels
 - **Semantic Conventions**: Maps system metrics to OpenTelemetry standard conventions
 - **OTLP Export**: Native gRPC export with compression and retry logic
+- **Dual Export for Kernel Messages**: Transforms kernel messages to both metrics (counts) and logs (full content)
 - **Health Monitoring**: Built-in health reporting and error tracking
 
 #### Debug Consumer (`pkg/metrics/consumers/debug/`)

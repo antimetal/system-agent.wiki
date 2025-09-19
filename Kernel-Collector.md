@@ -2,44 +2,43 @@
 
 ## Overview
 
-The Kernel Collector monitors and collects kernel messages from the Linux kernel's ring buffer via `/dev/kmsg`. This collector provides real-time insights into kernel-level events, errors, warnings, and system behavior. It's particularly valuable for:
+The Kernel Collector monitors and streams kernel messages from the Linux kernel's ring buffer via `/dev/kmsg`. This continuous collector provides real-time insights into kernel-level events, errors, warnings, and system behavior with complete context. It's particularly valuable for:
 
 - **System Diagnostics**: Identifying hardware failures, driver issues, and kernel panics
-- **Security Monitoring**: Detecting kernel-level security events and anomalies  
+- **Security Monitoring**: Detecting kernel-level security events and anomalies
 - **Performance Analysis**: Understanding system bottlenecks and resource constraints
 - **Troubleshooting**: Correlating application issues with kernel events
 
-The collector can operate in both one-shot mode (collecting recent messages) and continuous mode (streaming new messages as they occur).
+The collector uses an "emit all then tail" approach: on startup, it immediately emits ALL available kernel messages to provide complete historical context, then continuously tails for new messages in real-time. This ensures consumers always have the full picture of kernel activity.
 
 ## Technical Details
 
-### MetricType
-
-- **Type**: `MetricTypeKernel` ("kernel")
-- **Registry**: Auto-registered via `init()` function
-
-### Data Source
-
-- **Primary**: `/dev/kmsg` - Kernel message ring buffer interface
-- **Secondary**: `/proc/stat` - Used to determine system boot time for timestamp calculations
+| Property | Value |
+|----------|-------|
+| **MetricType** | `MetricTypeKernel` ("kernel") |
+| **Collection Mode** | Continuous only |
+| **Data Sources** | `/dev/kmsg`, `/proc/stat` |
+| **Platform** | Linux only |
+| **Availability** | System Agent v1.0.0+ |
 
 ### Capabilities
 
 ```go
 CollectorCapabilities{
-    SupportsOneShot:    true,   // Can collect recent messages
-    SupportsContinuous: true,   // Can stream new messages
+    SupportsOneShot:    false,  // Continuous only
+    SupportsContinuous: true,   // Always streaming
     RequiresRoot:       true,   // /dev/kmsg requires CAP_SYSLOG or root
     RequiresEBPF:       false,
     MinKernelVersion:   "3.5.0" // /dev/kmsg introduced in Linux 3.5
 }
 ```
 
-### Collector Configuration
+### Collection Behavior
 
-- **Message Limit**: Default 50 messages (configurable via `WithMessageLimit()`)
+- **Startup**: Emits ALL available kernel messages immediately for complete context
+- **Runtime**: Continuously tails for new messages in real-time
 - **Buffer Size**: 8KB for reading kernel messages
-- **Channel Buffer**: 100 messages for continuous collection
+- **Channel Buffer**: 100 messages for streaming
 
 ## Collected Metrics
 
@@ -66,9 +65,21 @@ CollectorCapabilities{
 
 ## Data Structure
 
-The collector returns `[]*performance.KernelMessage` in one-shot mode or individual `*performance.KernelMessage` objects in continuous mode.
+The collector streams individual `*performance.KernelMessage` objects through a channel in continuous mode.
 
-**Source Code**: [`pkg/performance/collectors/kernel.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/kernel.go)
+```go
+type KernelMessage struct {
+    Timestamp    time.Time // Absolute time when message was generated
+    Facility     uint8     // Syslog facility (priority >> 3)
+    Severity     uint8     // Message severity level (0-7)
+    SequenceNum  uint64    // Kernel sequence number
+    Message      string    // Raw kernel message text
+    Subsystem    string    // Parsed kernel subsystem
+    Device       string    // Parsed device identifier
+}
+```
+
+**Source**: [`pkg/performance/collectors/kernel.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/kernel.go)
 
 ## Configuration
 
@@ -80,16 +91,20 @@ config := performance.CollectionConfig{
     HostDevPath:  "/dev",
 }
 collector, err := collectors.NewKernelCollector(logger, config)
-```
 
-### Custom Message Limit
+// Start continuous collection
+ctx := context.Background()
+messageChan, err := collector.StartContinuous(ctx)
+if err != nil {
+    return err
+}
 
-```go
-collector, err := collectors.NewKernelCollector(
-    logger, 
-    config,
-    collectors.WithMessageLimit(100), // Collect up to 100 messages
-)
+// Process messages
+for msg := range messageChan {
+    // All historical messages are emitted first
+    // Then new messages arrive in real-time
+    processKernelMessage(msg)
+}
 ```
 
 ### Container Configuration
@@ -192,45 +207,81 @@ Kernel ring buffer overrun, some messages lost
 }
 ```
 
-
-### Filtering Examples
-
-#### Error Messages Only
+### Continuous Collection with Filtering
 
 ```go
-messages, _ := collector.Collect(ctx)
-errors := filterBySeverity(messages, 3) // ERR and above
+// Start streaming kernel messages
+messageChan, err := collector.StartContinuous(ctx)
+if err != nil {
+    return err
+}
+
+// Process messages with filtering
+for msg := range messageChan {
+    // Filter by severity
+    if msg.Severity <= 3 { // ERR and above
+        handleError(msg)
+    }
+
+    // Filter by subsystem
+    if msg.Subsystem == "usb" {
+        handleUSBEvent(msg)
+    }
+}
 ```
 
-#### Specific Subsystem
+### Startup Behavior Example
 
 ```go
-usbMessages := filterBySubsystem(messages, "usb")
-networkMessages := filterBySubsystem(messages, "network")
+// On startup, the collector will emit ALL available messages
+// This provides complete historical context
+messageChan, _ := collector.StartContinuous(ctx)
+
+historyComplete := false
+for msg := range messageChan {
+    if !historyComplete {
+        // Initial burst contains all available kernel messages
+        // Could be hundreds or thousands depending on system uptime
+        log.Info("Historical message", "seq", msg.SequenceNum)
+
+        // Detection of history completion is application-specific
+        // Could track sequence numbers or use timing heuristics
+    } else {
+        // After initial burst, only new messages arrive
+        log.Info("Real-time message", "seq", msg.SequenceNum)
+    }
+}
 ```
 
 ## Performance Impact
+
+| Metric | Value |
+|--------|-------|
+| **Collection Time** | < 10ms for initial burst |
+| **Memory Usage** | ~100KB + message buffer |
+| **CPU Overhead** | < 0.1% continuous |
 
 ### Resource Usage
 
 - **CPU**: Minimal - only active when reading messages
 - **Memory**:
-  - Ring buffer: Up to `messageLimit * average_message_size`
-  - Continuous mode: Additional channel buffer
+  - Initial burst: Depends on available kernel messages (can be MB if system has high uptime)
+  - Runtime: Channel buffer (100 messages)
 - **I/O**: Direct kernel interface, no disk I/O
 
 ### Optimization Tips
 
-1. **Message Limit**: Adjust based on monitoring needs
-2. **Collection Frequency**: Balance between real-time needs and overhead
-3. **Filtering**: Consider kernel-level filtering with `printk` levels
-4. **Continuous Mode**: Use for real-time monitoring, one-shot for periodic checks
+1. **Startup Burst**: Be prepared to handle potentially thousands of messages on startup
+2. **Filtering**: Apply application-level filtering to reduce processing overhead
+3. **Kernel Filtering**: Consider kernel-level filtering with `printk` levels
+4. **Buffer Management**: Process messages promptly to avoid channel blocking
 
 ### Benchmarks
 
-- One-shot collection: ~1-5ms for 50 messages
+- Initial message burst: ~10ms for 1000 messages
 - Message parsing: ~10μs per message
 - Continuous mode overhead: <0.1% CPU
+- Memory per message: ~200-500 bytes typical
 
 ## Related Collectors
 

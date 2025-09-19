@@ -100,10 +100,10 @@ Starting with version 2.0.0, the Network Info Collector returns a slice of point
 <!-- Source: https://github.com/antimetal/system-agent/blob/b85ec0e5c79d38f780b00dc24cff787acd16c390/pkg/performance/collectors/network_info.go -->
 
 **Benefits:**
-- **Zero-copy broadcasting**: Eliminates struct copying when distributing to consumers
+- **Zero-copy data sharing**: Eliminates struct copying when processing collected data
 - **Memory efficiency**: NetworkInfo structs aren't copied during collection
 - **API consistency**: Matches other hardware info collectors (CPU, Memory, Disk)
-- **OTEL compatibility**: Prevents type assertion failures in metrics pipeline
+- **Type safety**: Consistent pointer types throughout the collection interface
 
 **Migration example:**
 

@@ -10,7 +10,7 @@ The Process Collector provides real-time visibility into process-level resource 
 - **Memory profiling** - Reports RSS, VSZ, PSS, and USS memory metrics
 - **Process relationships** - Captures parent-child relationships and process groups
 - **Resource consumption** - Tracks file descriptors, threads, and context switches
-- **Performance analysis** - Identifies top resource consumers for optimization
+- **Performance analysis** - Identifies processes with highest resource usage for optimization
 
 This collector is particularly important for:
 

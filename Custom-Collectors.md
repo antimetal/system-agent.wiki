@@ -838,15 +838,19 @@ performance:
       timeout: "30s"
 ```
 
-### Metrics Export
+### Data Availability
 
-Your collector's data will be available through the agent's metrics:
+Your collector's data will be available through the standard collection interface:
 
-```prometheus
-# HELP antimetal_custom_values Custom collector metrics
-# TYPE antimetal_custom_values gauge
-antimetal_custom_values{metric="metric1"} 100.5
-antimetal_custom_values{metric="metric2"} 200.0
+```go
+// Data is returned from the Collect method
+stats, err := collector.Collect(ctx)
+if err != nil {
+    log.Printf("Collection failed: %v", err)
+    return
+}
+// Process the collected data as needed
+log.Printf("Collected stats: %+v", stats)
 ```
 
 ### Debugging
