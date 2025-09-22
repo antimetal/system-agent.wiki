@@ -283,6 +283,12 @@ for msg := range messageChan {
 - Continuous mode overhead: <0.1% CPU
 - Memory per message: ~200-500 bytes typical
 
+## Integration with Consumers
+
+The Kernel Collector emits `MetricEvent` messages containing `KernelMessage` data to the metrics router. These events can be consumed by various downstream components for monitoring, alerting, or analysis.
+
+For details on how the OpenTelemetry consumer processes kernel messages (including dual export as both metrics and logs), see [OpenTelemetry Integration](OpenTelemetry-Integration).
+
 ## Related Collectors
 
 - [Load Collector](Load-Collector) - System load averages

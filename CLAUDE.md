@@ -700,6 +700,132 @@ When creating new documentation pages, especially those referenced by existing p
 
 Based on the existing documentation structure, follow these patterns:
 
+#### Documentation Architecture Separation
+
+##### Purpose and Philosophy
+
+The System Agent follows a clean architectural separation between data collectors and data consumers. This separation MUST be reflected in documentation to maintain clarity, modularity, and accurate representation of the system design.
+
+##### Collector Documentation
+
+Performance collectors (in `Performance/Collectors/`) should document ONLY:
+
+**What to Include:**
+- What data they collect and how they gather it
+- Data structures they emit (e.g., `MetricEvent` contents)
+- Collection behavior and timing
+- System requirements (e.g., `/proc` files, permissions, kernel features)
+- Configuration options specific to collection
+- Performance impact of collection
+- Platform-specific collection considerations
+
+**What NOT to Include:**
+- How consumers process the data
+- OpenTelemetry export strategies
+- Transformation logic in consumers
+- Consumer-specific configuration
+- Details about metric naming in export formats
+- Consumer-side aggregation or processing
+
+**Example of Correct Separation:**
+```markdown
+## Data Structure
+
+The kernel collector emits events with this structure:
+
+```go
+MetricEvent{
+    MetricType: MetricTypeKernel,
+    Data: KernelStats{
+        BootTime: 1234567890,
+        // ... other fields
+    }
+}
+```
+
+For information on how these metrics are exported to OpenTelemetry, see
+[OpenTelemetry Integration](OpenTelemetry-Integration).
+```
+
+##### Consumer/Exporter Documentation
+
+Consumer documentation (e.g., `OpenTelemetry-Integration.md`) should document:
+
+**What to Include:**
+- How they subscribe to and receive events
+- Event processing and transformation logic
+- Export strategies and protocols
+- Metric naming and labeling conventions
+- Aggregation and batching behavior
+- Consumer-specific configuration
+- Integration with external systems
+
+**What NOT to Include:**
+- Details of how collectors gather data
+- Collector implementation specifics
+- System-level data gathering requirements
+- Collector performance characteristics
+
+**Example of Correct Reference:**
+```markdown
+## Kernel Metrics
+
+The OTEL exporter processes kernel statistics from the [Kernel Collector](Kernel-Collector):
+
+- Receives `MetricTypeKernel` events
+- Transforms `BootTime` to gauge metric `system.boot_time`
+- Exports with resource attributes for host identification
+
+For details on what kernel data is collected, see [Kernel Collector](Kernel-Collector).
+```
+
+##### Maintaining Decoupling
+
+**Key Principles:**
+1. **Event Router Abstraction**: Collectors emit events to the router, they don't know about consumers
+2. **Consumer Independence**: Consumers process events, they don't know how collectors gather data
+3. **Cross-References Over Duplication**: Use links between pages rather than duplicating information
+4. **Clear Boundaries**: If tempted to document consumer behavior in a collector page, add a cross-reference instead
+
+**Red Flags to Avoid:**
+- ❌ Collector documentation describing OTEL metric names
+- ❌ Consumer documentation explaining `/proc` file parsing
+- ❌ Mixing collection and export configuration in same section
+- ❌ Collector pages with "How it's exported" sections
+- ❌ Consumer pages with "How it's collected" details
+
+**Correct Patterns:**
+- ✅ Collector: "Emits `MetricEvent` with type `MetricTypeCPU`"
+- ✅ Consumer: "Processes `MetricTypeCPU` events into OTEL metrics"
+- ✅ Cross-reference: "See [OpenTelemetry Integration](OpenTelemetry-Integration) for export details"
+- ✅ Clear ownership: Each page owns its domain knowledge
+
+##### Review Checklist for Separation
+
+When reviewing or writing documentation:
+
+- [ ] Does collector documentation focus solely on collection?
+- [ ] Does consumer documentation focus solely on processing/export?
+- [ ] Are cross-references used instead of duplication?
+- [ ] Is the event router abstraction preserved?
+- [ ] Are configuration sections clearly separated by component?
+- [ ] Would changes to consumer not require collector doc updates?
+- [ ] Would changes to collector not require consumer doc updates?
+
+##### Example Architecture Flow
+
+```
+Collector Documentation Domain:
+[System] -> [Collector] -> [MetricEvent]
+                              ↓
+                        (Event Router)
+                              ↓
+Consumer Documentation Domain:
+[MetricEvent] -> [Consumer] -> [External System]
+```
+
+Each documentation page should stay within its domain, using cross-references to connect the flow.
+
 #### Strict Style Guide for Collector Documentation
 
 This style guide ensures consistency across all performance collector documentation. All collector documentation MUST follow these guidelines exactly.

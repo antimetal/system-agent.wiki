@@ -128,7 +128,11 @@ type BusConfig struct {
 - **Consumer-Managed Tags**: Adds OpenTelemetry-specific resource attributes and labels
 - **Semantic Conventions**: Maps system metrics to OpenTelemetry standard conventions
 - **OTLP Export**: Native gRPC export with compression and retry logic
-- **Dual Export for Kernel Messages**: Transforms kernel messages to both metrics (counts) and logs (full content)
+- **Dual Export Strategy**: Special handling for kernel messages:
+  - **MetricTransformer**: Converts all metrics including kernel message counts to OTEL format
+  - **LogTransformer**: Converts kernel messages to OTEL log records preserving full content
+  - Both transformers share the same OTLP endpoint configuration
+  - Provides monitoring (via metrics) and debugging (via logs) simultaneously
 - **Health Monitoring**: Built-in health reporting and error tracking
 
 #### Debug Consumer (`pkg/metrics/consumers/debug/`)
@@ -183,6 +187,7 @@ The OpenTelemetry consumer adds its own resource attributes and metric labels:
 ```go
 // Resource attributes (service-level)
 resource := resource.NewWithAttributes(
+    attribute.String("telemetry.distro.name", "antimetal-agent"), // OpenTelemetry semantic convention
     semconv.ServiceName("antimetal-agent"),
     semconv.ServiceVersion(config.ServiceVersion),
     attribute.String("node.name", event.NodeName),

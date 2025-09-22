@@ -124,7 +124,9 @@ The System Agent uses standard OpenTelemetry environment variables for configura
 | `OTEL_SERVICE_NAME` | Service identifier in telemetry | `antimetal-agent` | `system-agent-prod` |
 | `OTEL_SERVICE_VERSION` | Version string for telemetry | (from build) | `v2.1.0` |
 
-**Note**: The metrics-specific variants (e.g., `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) take precedence over the generic variants if both are set.
+**Notes**:
+- The metrics-specific variants (e.g., `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) take precedence over the generic variants if both are set.
+- The `telemetry.distro.name` attribute is automatically set to `"antimetal-agent"` and cannot be overridden. This follows OpenTelemetry semantic conventions for identifying the telemetry distribution.
 
 ### Command-Line Flags
 
@@ -267,6 +269,27 @@ env:
 
 ## Metrics Export
 
+### Resource Attributes
+
+All metrics and logs exported by the System Agent include standard OpenTelemetry resource attributes to identify their source:
+
+#### Standard Resource Attributes
+
+| Attribute | Description | Example |
+|-----------|-------------|---------|
+| `telemetry.distro.name` | Identifies metrics from the Antimetal Agent | `antimetal-agent` |
+| `service.name` | Service identifier (configurable) | `antimetal-agent` or custom |
+| `service.version` | Agent version from build | `v2.1.0` |
+| `host.name` | Kubernetes node name | `node-1` |
+| `k8s.cluster.name` | Kubernetes cluster name | `production-cluster` |
+
+**Important**: The `telemetry.distro.name="antimetal-agent"` attribute follows [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/resource/telemetry/) for identifying telemetry distributions. This makes it easy to filter and identify metrics from the Antimetal Agent in downstream systems:
+
+```promql
+# Example: Query only Antimetal Agent metrics in Prometheus
+{telemetry_distro_name="antimetal-agent"}
+```
+
 ### Exported Metrics and Logs
 
 The System Agent exports all performance collector metrics in OpenTelemetry format, with special dual-export support for kernel messages:
@@ -392,6 +415,12 @@ When the Kernel Collector captures a message, the OTEL consumer processes it thr
     "subsystem": "ext4",
     "device": "sda1"
   },
+  "resource": {
+    "telemetry.distro.name": "antimetal-agent",
+    "service.name": "antimetal-agent",
+    "service.version": "v2.1.0",
+    "host.name": "node-1"
+  },
   "timestamp": "2024-01-15T10:30:45.123456Z"
 }
 ```
@@ -413,6 +442,7 @@ When the Kernel Collector captures a message, the OTEL consumer processes it thr
     "source": "kernel"
   },
   "resource": {
+    "telemetry.distro.name": "antimetal-agent",
     "service.name": "antimetal-agent",
     "service.version": "v2.1.0",
     "host.name": "node-1"
@@ -497,6 +527,37 @@ otel-cli metrics gauge \
   --insecure \
   --name test.metric \
   --value 42
+```
+
+#### Filtering Antimetal Agent Metrics
+
+Once metrics are exported to your observability platform, you can filter specifically for Antimetal Agent metrics using the `telemetry.distro.name` resource attribute:
+
+**Prometheus/PromQL**:
+```promql
+# Find all Antimetal Agent metrics
+{telemetry_distro_name="antimetal-agent"}
+
+# CPU metrics from Antimetal Agent only
+cpu_percent{telemetry_distro_name="antimetal-agent"}
+```
+
+**Grafana**:
+```promql
+# Add to dashboard variable for filtering
+label_values(telemetry_distro_name)
+```
+
+**Datadog**:
+```
+# In metric explorer
+telemetry.distro.name:antimetal-agent
+```
+
+**New Relic**:
+```sql
+# In NRQL
+SELECT * FROM Metric WHERE telemetry.distro.name = 'antimetal-agent'
 ```
 
 ### Custom Consumer Implementation
