@@ -123,6 +123,8 @@ The System Agent uses standard OpenTelemetry environment variables for configura
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | Export timeout | `30s` | `10s` |
 | `OTEL_SERVICE_NAME` | Service identifier in telemetry | `antimetal-agent` | `system-agent-prod` |
 | `OTEL_SERVICE_VERSION` | Version string for telemetry | (from build) | `v2.1.0` |
+| `OTEL_EXPORTER_METRICS_MAX_QUEUE_SIZE` | Max events in ring buffer before dropping oldest | `1000` | `2000` |
+| `OTEL_EXPORTER_METRICS_EXPORT_BATCH_SIZE` | Events to accumulate before export | `500` | `250` |
 
 **Notes**:
 - The metrics-specific variants (e.g., `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) take precedence over the generic variants if both are set.
@@ -145,9 +147,24 @@ The consumer has the following internal settings with sensible defaults:
 <!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L91-L114 -->
 ```go
 BatchTimeout:    10 * time.Second  // Maximum time between exports
-ExportBatchSize: 500               // Events to accumulate before export
-MaxQueueSize:    10000             // Ring buffer capacity
+ExportBatchSize: 500               // Events to accumulate before export  
+MaxQueueSize:    1000              // Ring buffer capacity (reduced from 10000 for lower memory usage)
 ```
+
+**Memory Usage Notes**:
+- The default `MaxQueueSize` has been reduced from 10000 to 1000 events (~90% memory reduction)
+- With average event size of ~500 bytes, the buffer now uses ~0.5MB instead of ~5MB per agent
+- In a 100-node cluster, this saves ~450MB of total memory
+- The ring buffer automatically drops oldest events when full, so smaller buffers are safe
+- Buffer size can be tuned via `OTEL_EXPORTER_METRICS_MAX_QUEUE_SIZE` environment variable
+
+**Buffer Monitoring**:
+The consumer logs buffer statistics including:
+- `buffer_high_water`: Maximum buffer usage seen
+- `buffer_overflows`: Count of events dropped due to full buffer
+- `buffer_usage`: Current buffer utilization
+
+These metrics help operators tune buffer size based on actual workload.
 
 ## Deployment
 
