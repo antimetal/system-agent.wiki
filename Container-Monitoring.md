@@ -8,7 +8,7 @@ The Antimetal System Agent provides comprehensive container-level resource monit
 
 ### Architecture
 
-The container monitoring system uses a filesystem-based approach that reads metrics directly from Linux cgroups:
+The container monitoring system uses a filesystem-based approach that reads metrics directly from Linux cgroups. The [Container Manager](Container-Manager) coordinates the discovery and topology building while specialized collectors gather metrics:
 
 ```text
 Container Runtime --> Cgroup Filesystem --> System Agent --> Metrics
@@ -22,17 +22,19 @@ Container Runtime --> Cgroup Filesystem --> System Agent --> Metrics
 
 - CPU Collector: [`pkg/performance/collectors/cgroup_cpu.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_cpu.go)
 - Memory Collector: [`pkg/performance/collectors/cgroup_memory.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_memory.go)
-- Container Discovery: [`pkg/containers/discovery.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/containers/discovery.go)
+- Container Discovery: [`pkg/containers/discovery.go`](https://github.com/antimetal/system-agent/blob/c0854b894e64025481f8ead8ef28d8d60ec148d3/pkg/containers/discovery.go)
 
 ### Key Components
 
-1. **Container Discovery**: Automatic detection of running containers via cgroup paths
-   - Implementation: [`pkg/containers/discovery.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/containers/discovery.go)
-2. **Cgroup Collectors**: Specialized collectors for CPU and memory metrics
+1. **Container Manager**: High-level coordination of container discovery and topology
+   - Documentation: [Container Manager](Container-Manager)
+   - Implementation: [`internal/containers/manager.go`](https://github.com/antimetal/system-agent/blob/c0854b894e64025481f8ead8ef28d8d60ec148d3/internal/containers/manager.go)
+2. **Container Discovery**: Automatic detection of running containers via cgroup paths
+   - Implementation: [`pkg/containers/discovery.go`](https://github.com/antimetal/system-agent/blob/c0854b894e64025481f8ead8ef28d8d60ec148d3/pkg/containers/discovery.go)
+3. **Cgroup Collectors**: Specialized collectors for CPU and memory metrics
    - CPU: [`pkg/performance/collectors/cgroup_cpu.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_cpu.go)
    - Memory: [`pkg/performance/collectors/cgroup_memory.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/collectors/cgroup_memory.go)
-3. **Runtime Detection**: Identification of container runtime from cgroup structure
-   - Implementation: [`pkg/containers/runtime.go`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/containers/runtime.go)
+   - Discovery includes runtime detection from cgroup structure
 4. **Metric Enrichment**: Container metadata extraction from cgroup paths
    - Types: [`pkg/performance/types.go#L846-L902`](https://github.com/antimetal/system-agent/blob/37091605e61bac35894860b27cc58005fc9de6ee/pkg/performance/types.go#L846-L902)
 
@@ -384,6 +386,7 @@ collectionConfig:
 
 ## Related Documentation
 
+- [Container Manager](Container-Manager) - Container discovery and topology coordination
 - [Cgroup Overview](Cgroup/Overview) - Introduction to cgroup collectors
 - [CPU Collector](Cgroup/CPU-Collector) - Detailed CPU metrics documentation
 - [Memory Collector](Cgroup/Memory-Collector) - Detailed memory metrics documentation

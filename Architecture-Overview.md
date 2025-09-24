@@ -22,10 +22,13 @@ graph TB
         subgraph MainController ["Main Controller"]
             K8sController["K8s<br/>Controller"]
             IntakeWorker["Intake<br/>Worker"]
-            PerfManager["Performance<br/>Manager"]
+            ConfigManager["Configuration<br/>Manager<br/>(internal/config)"]
+            PerfManager["Performance<br/>Manager<br/>(internal/perf/manager)"]
+            HardwareManager["Hardware<br/>Manager<br/>(internal/hardware)"]
+            ContainerManager["Container<br/>Manager<br/>(internal/containers)"]
             MetricsRouter["Metrics<br/>Router"]
 
-            subgraph ResourceStore ["Resource Store (BadgerDB)"]
+            subgraph ResourceStore ["Resource Store (BadgerDB)<br/>(internal/resource/store)"]
                 Resources["Resources"]
                 Relationships["Relationships"]
                 EventRouter["Event Router"]
@@ -42,18 +45,22 @@ graph TB
 
     K8sAPI["Kubernetes<br/>API Server"]
     LinuxKernel["Linux Kernel<br/>/proc, /sys, eBPF"]
+    ContainerRuntimes["Container<br/>Runtimes"]
 
 
     IntakeWorker -.->|gRPC Stream| Platform
     K8sController --> ResourceStore
     ResourceStore --> IntakeWorker
-    PerfManager --> ResourceStore
+    ConfigManager --> PerfManager
     PerfManager --> MetricsRouter
+    HardwareManager --> ResourceStore
+    ContainerManager --> HardwareManager
     MetricsRouter -.->|OTLP gRPC| OTelCollector
     OTelCollector --> ObservabilityBackends
 
     SystemAgent --> K8sAPI
     SystemAgent --> LinuxKernel
+    ContainerManager --> ContainerRuntimes
 ```
 
 ## Component Overview
@@ -64,11 +71,11 @@ The orchestrator that initializes and manages all components:
 
 - Parses configuration and command-line flags
 - Sets up the controller-runtime manager
-- Initializes the resource store
+- Initializes the resource store and all managers
 - Starts all subsystems
 - Manages graceful shutdown
 
-### 2. Kubernetes Controller
+### 2. Kubernetes Controller (`internal/kubernetes/agent`)
 
 Monitors Kubernetes resources using the controller-runtime framework:
 
@@ -76,7 +83,7 @@ Monitors Kubernetes resources using the controller-runtime framework:
 - **Features**: Leader election, concurrent reconciliation, index-based lookups
 - **Output**: Normalized resources sent to the Resource Store
 
-### 3. Resource Store
+### 3. Resource Store (`internal/resource/store`)
 
 Central data hub built on BadgerDB:
 
@@ -84,8 +91,9 @@ Central data hub built on BadgerDB:
 - **Resources**: Generic cloud/Kubernetes resources with metadata
 - **Relationships**: RDF triplets (subject-predicate-object)
 - **Events**: Publishes Add/Update/Delete events to subscribers
+- **Location**: Moved from `pkg/resource` to `internal/resource` for better encapsulation
 
-### 4. Intake Worker
+### 4. Intake Worker (`internal/intake`)
 
 Streams data to the Antimetal platform:
 
@@ -94,16 +102,44 @@ Streams data to the Antimetal platform:
 - **Reliability**: Exponential backoff, automatic reconnection
 - **Features**: Heartbeat mechanism, stream health monitoring
 
-### 5. Performance Manager
+### 5. Configuration Manager (`internal/config`)
+
+Manages dynamic configuration and collector lifecycle:
+
+- **Architecture**: Centralized configuration distribution
+- **Features**: AMS config integration, file-based config, dynamic updates
+- **Integration**: Works with Performance Manager for collector configuration
+- **Patterns**: Subscription-based updates, type-safe configuration
+
+### 6. Performance Manager (`internal/perf/manager`)
 
 Collects system and hardware metrics:
 
-- **Architecture**: Pluggable collector system
+- **Architecture**: Pluggable collector system coordinated by Configuration Manager
 - **Data Sources**: `/proc`, `/sys`, eBPF programs
 - **Collectors**: CPU, Memory, Network, Disk, NUMA, and more
 - **Patterns**: PointCollector (one-shot) and ContinuousCollector (streaming)
+- **Location**: Moved from `pkg/performance` to `internal/perf/manager`
 
-### 6. Cloud Provider Abstraction
+### 7. Hardware Manager (`internal/hardware`)
+
+Manages hardware topology and resource discovery:
+
+- **Architecture**: Graph-based hardware relationships
+- **Features**: Node topology, CPU/Memory/Disk discovery, container mapping
+- **Integration**: Works with Container Manager for runtime discovery
+- **Patterns**: Snapshot-based state management
+
+### 8. Container Manager (`internal/containers`)
+
+Discovery and monitoring of container processes:
+
+- **Architecture**: Runtime-agnostic container discovery
+- **Features**: Process-to-container mapping, cgroup parsing, runtime detection
+- **Integration**: Provides container context to Hardware Manager
+- **Patterns**: Multi-runtime support (Docker, containerd, CRI-O, Podman)
+
+### 9. Cloud Provider Abstraction
 
 Provides cloud-specific functionality:
 
@@ -117,7 +153,7 @@ Provides cloud-specific functionality:
 
 ```mermaid
 graph LR
-    K8sAPI["K8s API Server"] --> Informers --> Controller --> Reconcile --> ResourceStore["Resource Store"] --> Event
+    K8sAPI["K8s API Server"] --> Informers --> Controller --> Reconcile --> ResourceStore["Resource Store<br/>(internal/resource/store)"] --> Event
 ```
 
 ### Event Processing Flow
@@ -131,26 +167,34 @@ graph LR
 
 ```mermaid
 graph LR
-    Event --> IntakeWorker["Intake Worker"] --> BatchQueue["Batch Queue"] --> gRPCStream["gRPC Stream"] --> AntimetalPlatform["Antimetal Platform"]
+    Event --> IntakeWorker["Intake Worker<br/>(internal/intake)"] --> BatchQueue["Batch Queue"] --> gRPCStream["gRPC Stream"] --> AntimetalPlatform["Antimetal Platform"]
 ```
 
 ### Performance Collection Flow
 
 ```mermaid
 graph LR
-    Kernel["Kernel (/proc, /sys)"] --> Collector --> PerformanceManager["Performance Manager"] --> MetricsStore["Metrics Store"]
+    Kernel["Kernel (/proc, /sys)"] --> Collector --> PerformanceManager["Performance Manager"] --> MetricsRouter["Metrics Router"]
+    ConfigManager["Configuration Manager"] --> PerformanceManager
 ```
 
 ### Metrics Pipeline Flow
 
 ```mermaid
 graph LR
-    PerfData["Performance Data"] --> Publisher --> EventBus["Event Bus"] --> MetricsRouter["Metrics Router"] --> OTelConsumer["OpenTelemetry Consumer"] --> OTelCollector["OTel Collector"] --> Backends["Observability Backends"]
+    Config["Config Manager"] --> PerfManager["Performance Manager<br/>(internal/perf/manager)"] --> EventBus["Event Bus"] --> MetricsRouter["Metrics Router"] --> OTelConsumer["OpenTelemetry Consumer"] --> OTelCollector["OTel Collector"] --> Backends["Observability Backends"]
+```
+
+### Container Discovery Flow
+
+```mermaid
+graph LR
+    Runtime["Container Runtime"] --> ContainerManager["Container Manager<br/>(internal/containers)"] --> HardwareManager["Hardware Manager<br/>(internal/hardware)"] --> Topology["Hardware Topology"]
 ```
 
 ## Metrics Pipeline Architecture
 
-### 7. Metrics Pipeline
+### 10. Metrics Pipeline
 
 Exports performance and system metrics using OpenTelemetry standards:
 

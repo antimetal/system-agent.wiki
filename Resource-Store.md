@@ -2,6 +2,8 @@
 
 The Resource Store is the central data hub of the System Agent, providing persistent storage, event routing, and relationship management for all monitored resources.
 
+> **Note**: As of v2.0.0, the resource package has been moved from `pkg/resource` to `internal/resource` to better encapsulate it as an internal implementation detail rather than a public API. This provides better architectural boundaries and prevents external dependencies on internal storage implementation details.
+
 ## Overview
 
 Built on BadgerDB, the Resource Store provides:
@@ -644,4 +646,4 @@ var (
 
 ---
 
-*Source code: [`pkg/resource/store/`](https://github.com/antimetal/system-agent/tree/main/pkg/resource/store)*
+*Source code: [`internal/resource/store/`](https://github.com/antimetal/system-agent/tree/main/internal/resource/store)*

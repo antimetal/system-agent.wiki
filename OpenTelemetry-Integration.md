@@ -144,27 +144,27 @@ All other configuration is via environment variables, following OpenTelemetry be
 
 The consumer has the following internal settings with sensible defaults:
 
-<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L91-L114 -->
+<!-- Source: https://github.com/antimetal/system-agent/blob/f7bde47c214ef7394ad11eff951387d4c2a41e2c/internal/metrics/consumers/otel/config.go#L110-L112 -->
 ```go
 BatchTimeout:    10 * time.Second  // Maximum time between exports
 ExportBatchSize: 500               // Events to accumulate before export  
-MaxQueueSize:    1000              // Ring buffer capacity (reduced from 10000 for lower memory usage)
+MaxQueueSize:    1000              // Ring buffer capacity
 ```
 
-**Memory Usage Notes**:
-- The default `MaxQueueSize` has been reduced from 10000 to 1000 events (~90% memory reduction)
-- With average event size of ~500 bytes, the buffer now uses ~0.5MB instead of ~5MB per agent
-- In a 100-node cluster, this saves ~450MB of total memory
-- The ring buffer automatically drops oldest events when full, so smaller buffers are safe
+**Memory Usage Optimization**:
+- The default `MaxQueueSize` is set to 1000 events (reduced from an earlier 10000 to achieve ~90% memory reduction)
+- With average event size of ~500 bytes, the buffer uses ~0.5MB per agent
+- In a 100-node cluster, this optimization saves ~450MB of total memory compared to the previous default
+- The ring buffer automatically drops oldest events when full, ensuring bounded memory usage
 - Buffer size can be tuned via `OTEL_EXPORTER_METRICS_MAX_QUEUE_SIZE` environment variable
 
 **Buffer Monitoring**:
-The consumer logs buffer statistics including:
-- `buffer_high_water`: Maximum buffer usage seen
+The consumer tracks buffer statistics using simple atomic operations:
+- `buffer_high_water`: Maximum buffer usage observed (tracked via atomic store, no CAS loop needed)
 - `buffer_overflows`: Count of events dropped due to full buffer
-- `buffer_usage`: Current buffer utilization
+- `buffer_usage`: Current buffer utilization percentage
 
-These metrics help operators tune buffer size based on actual workload.
+These metrics help operators tune buffer size based on actual workload patterns.
 
 ## Deployment
 
@@ -394,7 +394,7 @@ The consumer implements intelligent batching to optimize network usage:
 ```go
 ExportBatchSize: 500    // Trigger export after 500 metrics
 BatchTimeout: 10s       // Force export after 10 seconds
-MaxQueueSize: 10000    // Ring buffer capacity
+MaxQueueSize: 1000      // Ring buffer capacity
 ```
 
 **Batching behavior**:
@@ -616,7 +616,7 @@ router.RegisterConsumer(customConsumer)
 ### Resource Usage
 
 Typical resource consumption with default settings:
-- **Memory**: ~50MB for ring buffer (10K events × ~5KB per event)
+- **Memory**: ~0.5MB for ring buffer (1K events × ~500 bytes per event)
 - **CPU**: <1% for transformation and export
 - **Network**: ~100KB/s at 500 metrics/batch every 10s
 
@@ -629,8 +629,9 @@ Typical resource consumption with default settings:
    ```
 
 2. **Tune buffer size** for burst handling:
-   ```go
-   MaxQueueSize: 20000  // Handle larger bursts
+   ```bash
+   # Environment variable to increase buffer size
+   OTEL_EXPORTER_METRICS_MAX_QUEUE_SIZE=5000  # Handle larger bursts
    ```
 
 3. **Enable compression** for bandwidth savings:
