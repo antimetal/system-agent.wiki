@@ -336,6 +336,6 @@ If migrating from older documentation or configurations:
 ## Related Documentation
 
 - [Architecture Overview](Architecture-Overview) - System architecture
-- [Deployment Guide](Deployment-Guide) - Deployment instructions
+- [Kubernetes Deployment](Kubernetes-Deployment) - Kubernetes deployment instructions
 - [API Reference](API-Reference) - API documentation
 - [Performance Monitoring](Performance-Monitoring) - Collector details

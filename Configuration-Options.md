@@ -316,4 +316,4 @@ Some settings can be changed at runtime:
 - [Configuration Guide](Configuration-Guide) - Detailed setup guide
 - [Kubernetes Deployment](Kubernetes-Deployment) - K8s configuration
 - [Security Considerations](Security-Considerations) - Security settings
-- [Environment Variables](Environment-Variables) - Full env var reference
+- [Environment Configuration](Environment-Configuration) - Environment variables and host path configuration

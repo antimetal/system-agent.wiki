@@ -307,17 +307,11 @@ The Memory Collector has minimal performance impact:
 - **Link**: [Process-Collector](Process-Collector)
 - **Relationship**: Process-level detail vs system-wide view
 
-### cgroup Memory Collector
+### Cgroup Memory Collector
 
 - **Purpose**: Container/cgroup memory statistics
-- **Link**: [Cgroup-Collector](Cgroup-Collector)
+- **Link**: [Cgroup Memory Collector](Cgroup-Memory-Collector)
 - **Relationship**: Container-specific vs host-wide memory
-
-### VMStat Collector
-
-- **Purpose**: Virtual memory statistics and paging activity
-- **Link**: [VMStat-Collector](VMStat-Collector)
-- **Relationship**: Complementary VM subsystem metrics
 
 ## References
 

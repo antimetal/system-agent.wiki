@@ -44,24 +44,43 @@ struct profile_event {
 
 ### Go Implementation
 
-The userspace collector manages eBPF programs and processes events:
+The userspace collector manages eBPF programs and processes events through several key components:
 
-```go
-type ProfilerCollector struct {
-    performance.BaseContinuousCollector
-    
-    mu         sync.RWMutex
-    objs       *profilerObjects    // eBPF objects
-    links      []link.Link         // perf event links
-    ringReader *ringbuf.Reader     // ring buffer reader
-    outputChan chan any            // output channel
-    stopChan   chan struct{}       // stop signal
-    wg         sync.WaitGroup      // goroutine management
-    isRunning  bool
-    
-    samplePeriod uint64             // sampling configuration
-}
-```
+- **eBPF Program Management**: Loads and manages the compiled eBPF program
+- **Perf Event Attachment**: Attaches the eBPF program to CPU performance events using direct syscalls
+- **Ring Buffer Reader**: Efficiently streams events from kernel to userspace
+- **Event Processing**: Converts raw events into structured profile data
+
+For implementation details, see `pkg/performance/collectors/profiler.go`.
+
+#### Perf Event Attachment Strategy
+
+The profiler uses direct `unix.PerfEventOpen()` syscalls instead of cilium/ebpf's link abstractions. This design decision was made because:
+
+1. **PMU vs Trace Events**: CPU profiling requires PMU (Performance Monitoring Unit) events, not trace events. The cilium/ebpf link functions (`link.Tracepoint()`, `link.Kprobe()`) are designed for trace events that fire at specific code points, not for sampling events that fire periodically based on counters.
+
+2. **No PMU Support in cilium/ebpf**: The cilium/ebpf library intentionally stays independent of the Linux perf subsystem and doesn't provide functions for attaching to PMU events like `cpu-cycles` or `cpu-clock`.
+
+3. **Industry Standard Pattern**: Production profilers (pprof, perf, BCC) all use the same direct syscall pattern:
+   ```go
+   // Open perf event
+   fd, _ := unix.PerfEventOpen(attr, -1, cpu, -1, unix.PERF_FLAG_FD_CLOEXEC)
+   // Attach eBPF program
+   unix.IoctlSetInt(fd, unix.PERF_EVENT_IOC_SET_BPF, prog.FD())
+   // Enable event
+   unix.IoctlSetInt(fd, unix.PERF_EVENT_IOC_ENABLE, 0)
+   ```
+
+This approach gives us full control over sampling parameters and works with both hardware PMU events (on bare metal) and software events (in VMs).
+
+#### Design Simplification: No Perf Event Array Map
+
+Initially, we considered using a `BPF_MAP_TYPE_PERF_EVENT_ARRAY` map in the eBPF program to manage perf events. However, this was removed because:
+
+- **Not needed for triggering**: Perf event arrays are primarily for sending events FROM kernel TO userspace (via `bpf_perf_event_output`), not for triggering programs
+- **Direct attachment works**: The ioctl-based attachment directly associates the eBPF program with the perf event - no map needed
+- **Simpler implementation**: Fewer moving parts means less complexity and easier debugging
+- **Industry practice**: Most CPU profilers (pprof, perf) use direct attachment without perf event array maps
 
 ## Perf Event System
 
@@ -114,12 +133,24 @@ import (
     "github.com/antimetal/agent/pkg/performance/collectors"
 )
 
-// Create collector
+// Create collector with Setup/Start pattern
 config := performance.CollectionConfig{
     Interval: time.Second,
 }
-profiler, err := collectors.NewProfilerCollector(logger, config)
+profiler, err := collectors.NewProfiler(logger, config)
 if err != nil {
+    log.Fatal(err)
+}
+
+// Setup profiler with specific event configuration
+profilerConfig := collectors.ProfilerConfig{
+    Event: &collectors.PerfEventConfig{
+        Name: "cpu-clock",  // Use software event for VMs
+        Type: 1,            // PERF_TYPE_SOFTWARE
+        Config: 0,          // PERF_COUNT_SW_CPU_CLOCK
+    },
+}
+if err := profiler.Setup(profilerConfig); err != nil {
     log.Fatal(err)
 }
 
@@ -282,9 +313,9 @@ The profiler integrator with the performance monitoring system:
 
 ```go
 // Registered automatically via init()
-performance.Register(performance.MetricTypeProfiler,
+performance.Register(performance.MetricTypeProfile,
     func(logger logr.Logger, config performance.CollectionConfig) (performance.ContinuousCollector, error) {
-        return NewProfilerCollector(logger, config)
+        return NewProfiler(logger, config)
     },
 )
 ```
@@ -309,14 +340,47 @@ type ProfileStats struct {
 }
 ```
 
+## Current Limitations
+
+### Known Issues (As of December 2024)
+
+- **Stack Resolution Not Implemented**: Stack IDs are collected but not converted to function names
+- **No Stack Aggregation**: The `stack_counts` map referenced in code doesn't exist in BPF program
+- **Process Info Empty**: Process aggregation returns empty data
+- **Missing APIs**: `EnumerateAvailableEvents()` and `GetAvailableEventNames()` don't exist yet
+- **Default Configuration**: Wiki claims 99Hz but this isn't configured in code
+
+### Working Features
+
+- ✅ Event collection via ring buffer
+- ✅ Direct syscall attachment to perf events
+- ✅ Hardware and software event support
+- ✅ Basic statistics (sample count, dropped events)
+- ✅ Setup/Start pattern
+
+### Not Yet Working
+
+- ❌ Stack trace symbolization
+- ❌ Process name resolution
+- ❌ Output formats (flamegraph, pprof)
+- ❌ Container/cgroup filtering
+- ❌ Adaptive sampling
+
 ## Future Enhancements
+
+### Immediate Priorities
+
+- **Fix Stack Collection**: Read actual stack traces from BPF maps
+- **Add Symbol Resolution**: Convert addresses to function names
+- **Implement Missing APIs**: Add event enumeration functions
+- **Process Enrichment**: Add process names and metadata
 
 ### Planned Features
 
-- **Stack Trace Collection**: Capture call stacks with events
-- **Process Filtering**: Profile specific processes/containers
-- **Custom Event Configuration**: User-configurable event sets
-- **Flamegraph Integration**: Direct flamegraph generation
+- **Output Formats**: Flamegraph, pprof, JSON formats
+- **Filtering**: PID, container, and CPU filtering
+- **Continuous Profiling**: Long-running profile collection
+- **Adaptive Sampling**: Adjust rate based on overhead
 - **Multi-Event Profiling**: Simultaneous multiple event collection
 
 ### Performance Optimizations
@@ -327,8 +391,9 @@ type ProfileStats struct {
 
 ---
 
-For implementation details, see the source code at:
+For implementation details, see the source code:
 
-- Main implementation: [`pkg/performance/collectors/profiler.go`](../blob/main/pkg/performance/collectors/profiler.go)
-- Event enumeration: [`pkg/performance/collectors/profiler_perf_events.go`](../blob/main/pkg/performance/collectors/profiler_perf_events.go)
-- eBPF program: [`ebpf/src/profiler.bpf.c`](../blob/main/ebpf/src/profiler.bpf.c)
+- Main implementation: `pkg/performance/collectors/profiler.go`
+- Perf event helpers: `pkg/performance/collectors/profiler_helpers.go`
+- Event enumeration: `pkg/performance/collectors/profiler_perf_events.go`
+- eBPF program: `ebpf/src/profiler.bpf.c`

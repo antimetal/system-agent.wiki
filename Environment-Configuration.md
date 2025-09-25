@@ -523,7 +523,7 @@ nodeName := environment.GetNodeName()
 
 ## Related Documentation
 
-- [Performance Collectors](Performance-Collectors-Overview) - Primary consumers of environment configuration
+- [Performance Collectors](Performance-Collectors) - Primary consumers of environment configuration
 - [Container Monitoring](Container-Monitoring) - Uses host paths for cgroup access
-- [Hardware Detection](Hardware-Detection) - Uses device paths for enumeration
-- [Deployment Guide](Deployment-Guide) - Complete deployment configuration examples
+- [Hardware Discovery](Hardware-Discovery) - Uses device paths for enumeration
+- [Kubernetes Deployment](Kubernetes-Deployment) - Complete deployment configuration examples

@@ -10,11 +10,11 @@ The Container Manager discovers containers across multiple runtime environments 
 
 ```mermaid
 graph TD
-    CM[Container Manager<br/>internal/containers]
-    DISC[Container Discovery<br/>pkg/containers]
-    GB[Graph Builder<br/>internal/containers/graph]
-    PM[Performance Manager<br/>Optional]
-    RS[Resource Store<br/>internal/resource/store]
+    CM["Container Manager<br>internal/containers"]
+    DISC["Container Discovery<br>pkg/containers"]
+    GB["Graph Builder<br>internal/containers/graph"]
+    PM["Performance Manager<br>Optional"]
+    RS["Resource Store<br>internal/resource/store"]
 
     DOCKER[Docker Runtime]
     CONTAINERD[containerd Runtime]
@@ -22,7 +22,7 @@ graph TD
     PODMAN[Podman Runtime]
 
     CGROUP[Cgroup Filesystem]
-    PROC[/proc Filesystem]
+    PROC["/proc Filesystem"]
 
     CM -->|Uses| DISC
     CM -->|Uses| GB

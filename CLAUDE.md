@@ -45,7 +45,7 @@ GitHub Wiki uses [Gollum](https://github.com/gollum/gollum), a Git-powered wiki 
 2. **Link Format**:
    - Never include `.md` extension in internal links
    - Use page name exactly as it appears in the filename (minus `.md`)
-   - Subdirectory pages: `[Overview](Cgroup/Overview)` for `Cgroup/Overview.md`
+   - Subdirectory pages: `[Overview](Cgroup/Overview)` for `Cgroup/Overview.md` (example)
 
 3. **Subdirectories**:
    - Gollum supports subdirectories for organization
@@ -60,19 +60,19 @@ GitHub Wiki uses [Gollum](https://github.com/gollum/gollum), a Git-powered wiki 
 #### Common Pitfalls and Solutions
 
 **Pitfall 1: Broken Links from File Extensions**
-- ❌ Wrong: `[Link](Page.md)` 
-- ✅ Right: `[Link](Page)`
+- ❌ Wrong: `[Link](Page.md)` (don't use .md extension)
+- ✅ Right: `[Link](Page)` (just the page name)
 - **Why**: Gollum strips extensions when resolving links
 
 **Pitfall 2: Incorrect Subdirectory Links**
 - ❌ Wrong: `[Link](./Cgroup/Page)` (no relative paths)
 - ❌ Wrong: `[Link](Cgroup/Page.md)` (no extensions)
-- ✅ Right: `[Link](Cgroup/Page)`
+- ✅ Right: `[Link](Cgroup/Page)` (absolute from wiki root)
 - **Why**: Gollum uses absolute paths from wiki root, no extensions
 
 **Pitfall 3: Case Sensitivity Issues**
 - ❌ Wrong: `[Link](cpu-collector)` when file is `CPU-Collector.md`
-- ✅ Right: `[Link](CPU-Collector)`
+- ✅ Right: `[Link](CPU-Collector)` (match case exactly)
 - **Why**: Gollum links are case-sensitive
 
 **Pitfall 4: Spaces in Filenames**

@@ -14,8 +14,12 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Architecture Overview](Architecture-Overview) - High-level system design
 - [Component Diagram](Component-Diagram) - Visual architecture representation
 - [Data Flow](Data-Flow) - How data moves through the system
+- [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture) - Event routing and metric processing pipeline
 - [Hardware Discovery](Hardware-Discovery) - Hardware graph topology
 - [Runtime Discovery](Runtime-Discovery) - Container and process graph topology
+- [Container Manager](Container-Manager) - Container runtime coordination
+- [Performance Manager](Performance-Manager) - Performance data collection orchestration
+- [Configuration Management](Configuration-Management) - System configuration architecture
 - [Collection Bus](Architecture-Collection-Bus-PROPOSAL) 📝 - Proposed collection coordination (Proposal)
 
 ### Core Components
