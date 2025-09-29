@@ -5,6 +5,7 @@ The Performance Manager (`internal/perf/manager`) coordinates the lifecycle of p
 ## Overview
 
 The Performance Manager acts as an orchestration layer between the Configuration Manager and performance collectors, handling:
+
 - Dynamic collector enablement/disablement
 - Configuration updates and versioning
 - Collector lifecycle management
@@ -150,16 +151,19 @@ The Performance Manager uses a channel merger to aggregate events from all runni
 ## Integration Points
 
 ### With Configuration Manager
+
 - Subscribes to `AgentCollector` configurations
 - Implements `config.Subscriber` interface
 - Handles configuration versions and updates
 
 ### With Metrics Router
+
 - Forwards aggregated performance events
 - Maintains single connection to router
 - Handles backpressure from consumers
 
 ### With Collector Registry
+
 - Uses factory pattern for collector creation
 - Supports all registered collector types
 - Extensible for new collectors
@@ -167,6 +171,7 @@ The Performance Manager uses a channel merger to aggregate events from all runni
 ## Manager Lifecycle
 
 ### Startup
+
 1. Create manager with config loader and metrics router
 2. Subscribe to configuration updates
 3. Start event collector goroutine
@@ -174,6 +179,7 @@ The Performance Manager uses a channel merger to aggregate events from all runni
 5. Wait for initial configuration
 
 ### Shutdown
+
 1. Context cancellation triggers shutdown
 2. Stop all running collectors gracefully
 3. Wait for goroutines to complete
@@ -204,6 +210,7 @@ WithLogger(customLogger)
 ## Testing
 
 The Performance Manager includes comprehensive tests:
+
 - Unit tests for lifecycle management
 - Integration tests with mock config manager
 - Concurrent collector management tests
@@ -212,6 +219,7 @@ The Performance Manager includes comprehensive tests:
 ## Migration from v1.0
 
 In v1.0, the Hardware Manager directly managed collectors. The v2.0 Performance Manager provides:
+
 - **Dynamic Configuration**: No hardcoded collector list
 - **Version Management**: Configuration versioning support
 - **Better Separation**: Clear boundaries between concerns
@@ -220,6 +228,7 @@ In v1.0, the Hardware Manager directly managed collectors. The v2.0 Performance 
 ## Source Code
 
 The implementation is located at:
+
 - Manager: `internal/perf/manager/manager.go`
 - Tests: `internal/perf/manager/manager_test.go`
 

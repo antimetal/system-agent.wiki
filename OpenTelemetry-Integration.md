@@ -23,6 +23,7 @@ type MetricsRouter struct {
 ```
 
 Key architectural decisions:
+
 - **Direct method calls** instead of channels for lower latency
 - **Non-blocking HandleEvent()** pattern prevents slow consumers from affecting the system
 
@@ -68,6 +69,7 @@ type MetricsBuffer struct {
 ```
 
 Benefits of the ring buffer approach:
+
 - **O(1) push operations** - constant time regardless of buffer size
 - **Natural drop-oldest semantics** - no complex drop policy configuration needed
 - **Memory bounded** - prevents unbounded growth under load
@@ -127,6 +129,7 @@ The System Agent uses standard OpenTelemetry environment variables for configura
 | `OTEL_EXPORTER_METRICS_EXPORT_BATCH_SIZE` | Events to accumulate before export | `500` | `250` |
 
 **Notes**:
+
 - The metrics-specific variants (e.g., `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`) take precedence over the generic variants if both are set.
 - The `telemetry.distro.name` attribute is automatically set to `"antimetal-agent"` and cannot be overridden. This follows OpenTelemetry semantic conventions for identifying the telemetry distribution.
 
@@ -152,6 +155,7 @@ MaxQueueSize:    1000              // Ring buffer capacity
 ```
 
 **Memory Usage Optimization**:
+
 - The default `MaxQueueSize` is set to 1000 events (reduced from an earlier 10000 to achieve ~90% memory reduction)
 - With average event size of ~500 bytes, the buffer uses ~0.5MB per agent
 - In a 100-node cluster, this optimization saves ~450MB of total memory compared to the previous default
@@ -160,6 +164,7 @@ MaxQueueSize:    1000              // Ring buffer capacity
 
 **Buffer Monitoring**:
 The consumer tracks buffer statistics using simple atomic operations:
+
 - `buffer_high_water`: Maximum buffer usage observed (tracked via atomic store, no CAS loop needed)
 - `buffer_overflows`: Count of events dropped due to full buffer
 - `buffer_usage`: Current buffer utilization percentage
@@ -327,7 +332,9 @@ The System Agent exports all performance collector metrics in OpenTelemetry form
 The System Agent implements a sophisticated dual-export strategy for kernel messages, where the OTEL consumer processes kernel collector data through two parallel transformation pipelines:
 
 #### 1. Metrics Export (via MetricTransformer)
+
 Kernel messages are exported as **counters** for monitoring and alerting:
+
 - **Metric Name**: `kernel.messages.count`
 - **Attributes**: severity level, subsystem, device
 - **Use Cases**: Alert on error rates, track warning trends, monitor subsystem health
@@ -335,7 +342,9 @@ Kernel messages are exported as **counters** for monitoring and alerting:
 - **Value**: Incremental counter for each message occurrence
 
 #### 2. Logs Export (via LogTransformer)
+
 Kernel messages are simultaneously exported as **OpenTelemetry logs** for detailed analysis:
+
 - **Log Records**: Full message content with all metadata
 - **Severity Mapping**: Kernel levels (0-7) mapped to OTEL severity (1-24)
 - **Structured Attributes**: All kernel fields preserved (timestamp, facility, sequence, subsystem, device)
@@ -346,16 +355,19 @@ Kernel messages are simultaneously exported as **OpenTelemetry logs** for detail
 #### Implementation Details
 
 **Separation of Concerns**:
+
 - The Kernel Collector is completely decoupled from export strategies
 - It simply collects kernel messages and publishes them to the metrics router
 - The OTEL consumer is solely responsible for the dual transformation
 
 **Unified Configuration**:
+
 - Both metrics and logs use the same OTLP endpoint (configured via `OTEL_EXPORTER_OTLP_ENDPOINT`)
 - No separate configuration needed for logs vs metrics
 - The OTEL exporter handles both data types in a single connection
 
 **Processing Flow**:
+
 1. Kernel Collector reads from `/dev/kmsg` and creates `KernelMessage` structs
 2. Messages are wrapped in `MetricEvent` and sent to MetricsRouter
 3. OTEL Consumer receives events and processes them through both transformers
@@ -398,6 +410,7 @@ MaxQueueSize: 1000      // Ring buffer capacity
 ```
 
 **Batching behavior**:
+
 1. Metrics accumulate in the ring buffer
 2. Export triggers when `ExportBatchSize` is reached OR `BatchTimeout` expires
 3. If buffer fills, oldest metrics are dropped automatically
@@ -406,6 +419,7 @@ MaxQueueSize: 1000      // Ring buffer capacity
 ### Drop Policy
 
 The ring buffer implements automatic **drop-oldest** semantics:
+
 - When buffer reaches capacity, new events overwrite the oldest
 - No configuration needed - this is the natural ring buffer behavior
 - Ensures bounded memory usage under load
@@ -416,11 +430,13 @@ The ring buffer implements automatic **drop-oldest** semantics:
 When the Kernel Collector captures a message, the OTEL consumer processes it through both transformation pipelines:
 
 **Original Kernel Message** (from `/dev/kmsg`):
+
 ```
 3,12345,5678901234,-;EXT4-fs (sda1): mounted filesystem with ordered data mode
 ```
 
 **Transformation 1: Exported as OTEL Metric** (via MetricTransformer):
+
 ```json
 {
   "name": "kernel.messages.count",
@@ -443,6 +459,7 @@ When the Kernel Collector captures a message, the OTEL consumer processes it thr
 ```
 
 **Transformation 2: Exported as OTEL Log** (via LogTransformer):
+
 ```json
 {
   "timestamp": "2024-01-15T10:30:45.123456Z",
@@ -468,6 +485,7 @@ When the Kernel Collector captures a message, the OTEL consumer processes it thr
 ```
 
 **Key Points**:
+
 - Both transformations happen in parallel from the same source event
 - The metric provides aggregated counts for alerting
 - The log provides full details for investigation
@@ -492,6 +510,7 @@ router.RegisterConsumer(debugConsumer)
 ```
 
 Output example:
+
 ```json
 {
   "timestamp": "2024-09-08T10:30:45Z",
@@ -514,11 +533,13 @@ Output example:
 #### Connection Issues
 
 Check OTEL consumer logs:
+
 ```bash
 kubectl logs -l app=system-agent | grep otel-consumer
 ```
 
 Common issues:
+
 - **Connection refused**: Verify endpoint is correct and reachable
 - **TLS handshake error**: Set `OTEL_EXPORTER_OTLP_INSECURE=true` for non-TLS
 - **Authentication failed**: Check `OTEL_EXPORTER_OTLP_HEADERS` format
@@ -526,6 +547,7 @@ Common issues:
 #### Performance Monitoring
 
 Monitor the consumer's internal metrics:
+
 ```bash
 # Check buffer usage
 kubectl exec system-agent -- curl localhost:8080/metrics | grep otel_buffer
@@ -537,6 +559,7 @@ kubectl exec system-agent -- curl localhost:8080/metrics | grep otel_export
 #### Testing Export
 
 Use the OTEL CLI for testing:
+
 ```bash
 # Send test metric to your endpoint
 otel-cli metrics gauge \
@@ -551,6 +574,7 @@ otel-cli metrics gauge \
 Once metrics are exported to your observability platform, you can filter specifically for Antimetal Agent metrics using the `telemetry.distro.name` resource attribute:
 
 **Prometheus/PromQL**:
+
 ```promql
 # Find all Antimetal Agent metrics
 {telemetry_distro_name="antimetal-agent"}
@@ -560,18 +584,21 @@ cpu_percent{telemetry_distro_name="antimetal-agent"}
 ```
 
 **Grafana**:
+
 ```promql
 # Add to dashboard variable for filtering
 label_values(telemetry_distro_name)
 ```
 
 **Datadog**:
+
 ```
 # In metric explorer
 telemetry.distro.name:antimetal-agent
 ```
 
 **New Relic**:
+
 ```sql
 # In NRQL
 SELECT * FROM Metric WHERE telemetry.distro.name = 'antimetal-agent'
@@ -616,6 +643,7 @@ router.RegisterConsumer(customConsumer)
 ### Resource Usage
 
 Typical resource consumption with default settings:
+
 - **Memory**: ~0.5MB for ring buffer (1K events × ~500 bytes per event)
 - **CPU**: <1% for transformation and export
 - **Network**: ~100KB/s at 500 metrics/batch every 10s
@@ -623,23 +651,27 @@ Typical resource consumption with default settings:
 ### Optimization Tips
 
 1. **Adjust batch size** based on metric volume:
+
    ```bash
    # High volume environments
    OTEL_EXPORTER_OTLP_BATCH_SIZE=1000
    ```
 
 2. **Tune buffer size** for burst handling:
+
    ```bash
    # Environment variable to increase buffer size
    OTEL_EXPORTER_METRICS_MAX_QUEUE_SIZE=5000  # Handle larger bursts
    ```
 
 3. **Enable compression** for bandwidth savings:
+
    ```bash
    OTEL_EXPORTER_OTLP_COMPRESSION=gzip
    ```
 
 4. **Reduce export frequency** for lower priority metrics:
+
    ```go
    BatchTimeout: 30 * time.Second  // Less frequent exports
    ```

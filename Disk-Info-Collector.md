@@ -90,6 +90,7 @@ Starting with version 2.0.0, the Disk Info Collector returns a slice of pointers
 <!-- Source: https://github.com/antimetal/system-agent/blob/b85ec0e5c79d38f780b00dc24cff787acd16c390/pkg/performance/collectors/disk_info.go -->
 
 **Benefits:**
+
 - **Zero-copy data sharing**: Avoids copying structs when processing collected data
 - **Memory efficiency**: Eliminates copying of DiskInfo structs
 - **API consistency**: Aligns with other collectors using pointer types

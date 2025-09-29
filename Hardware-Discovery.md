@@ -471,6 +471,7 @@ ContainerNode --[NUMABound]--> NUMANode
 The system supports both cgroup v1 and v2 hierarchies:
 
 #### Cgroup v1 Path Structure
+
 ```
 /sys/fs/cgroup/
 ├── cpu/
@@ -488,6 +489,7 @@ The system supports both cgroup v1 and v2 hierarchies:
 ```
 
 #### Cgroup v2 Path Structure
+
 ```
 /sys/fs/cgroup/
 └── kubepods.slice/
@@ -534,6 +536,7 @@ The system implements platform-specific machine ID discovery with proper fallbac
 <!-- Source: https://github.com/antimetal/system-agent/blob/5445e495c7b69a75a8d67e20ef4ad4294ff1e414/internal/hardware/graph/system_linux.go -->
 
 Machine ID discovery order:
+
 1. `/etc/machine-id` (systemd standard)
 2. `/var/lib/dbus/machine-id` (D-Bus fallback)
 3. `/sys/class/dmi/id/product_uuid` (hardware UUID, requires root)
@@ -588,6 +591,7 @@ The system respects host mount environment variables for containerized deploymen
 - `HOST_SYS`: Path to host's `/sys` directory (default: `/sys`)
 
 Example container deployment:
+
 ```yaml
 env:
 - name: HOST_ETC
@@ -734,6 +738,7 @@ func (m *Manager) NeedLeaderElection() bool {
 ```
 
 This ensures:
+
 - Each node discovers its own hardware topology
 - No single point of failure for hardware discovery
 - Local hardware changes are detected immediately
@@ -783,6 +788,7 @@ func (m *Manager) createCollectors() error {
 ```
 
 This direct approach:
+
 - Eliminates the Performance Manager dependency
 - Simplifies the initialization chain
 - Provides clear ownership of collector lifecycle
@@ -801,6 +807,7 @@ err := store.UpdateResource(ctx, resource)
 ```
 
 Benefits:
+
 - Eliminates "resource already exists" errors
 - Simplifies retry logic
 - Handles node restarts gracefully
@@ -896,6 +903,7 @@ func BenchmarkContainerDiscovery(b *testing.B) {
 ```
 
 Performance results:
+
 - 10 containers: ~100μs
 - 100 containers: ~1ms  
 - 1000 containers: ~10ms
@@ -924,6 +932,7 @@ nodes:
 ```
 
 Test workloads include:
+
 - CPU-pinned workloads for affinity testing
 - Init container workloads for lifecycle testing
 - Multi-container pods for relationship testing

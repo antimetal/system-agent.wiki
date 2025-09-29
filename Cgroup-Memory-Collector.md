@@ -178,14 +178,16 @@ if stats.LimitBytes > 0 && stats.LimitBytes < hostMemory {
 ## Cgroup v1 vs v2 Differences
 
 ### Cgroup v1
+
 - **Path**: `/sys/fs/cgroup/memory/<runtime>/<container_id>/`
-- **Files**: 
+- **Files**:
   - `memory.stat` - Detailed statistics
   - `memory.usage_in_bytes` - Current usage
   - `memory.limit_in_bytes` - Memory limit
   - `memory.failcnt` - Limit hit count
 
 ### Cgroup v2
+
 - **Path**: `/sys/fs/cgroup/<slice>/<scope>/`
 - **Files**:
   - `memory.current` - Current usage
@@ -196,7 +198,7 @@ if stats.LimitBytes > 0 && stats.LimitBytes < hostMemory {
 ## Platform Requirements
 
 - **Operating System**: Linux only
-- **Kernel Version**: 
+- **Kernel Version**:
   - 2.6.24+ for basic cgroup support
   - 3.10+ for memory.stat details
   - 4.5+ for cgroup v2
@@ -214,17 +216,20 @@ if stats.LimitBytes > 0 && stats.LimitBytes < hostMemory {
 ### No Memory Metrics
 
 1. Check cgroup memory controller:
+
    ```bash
    cat /proc/cgroups | grep memory
    mount | grep cgroup | grep memory
    ```
 
 2. Verify memory accounting enabled:
+
    ```bash
    cat /sys/fs/cgroup/memory/memory.use_hierarchy
    ```
 
 3. Check container has limits:
+
    ```bash
    docker inspect <container> | grep -i memory
    ```
@@ -232,6 +237,7 @@ if stats.LimitBytes > 0 && stats.LimitBytes < hostMemory {
 ### Incorrect Usage Values
 
 1. Verify reading correct files:
+
    ```bash
    # Cgroup v1
    cat /sys/fs/cgroup/memory/docker/<id>/memory.usage_in_bytes
@@ -241,6 +247,7 @@ if stats.LimitBytes > 0 && stats.LimitBytes < hostMemory {
    ```
 
 2. Check for cache inclusion:
+
    ```bash
    cat /sys/fs/cgroup/memory/docker/<id>/memory.stat | grep cache
    ```
@@ -248,11 +255,13 @@ if stats.LimitBytes > 0 && stats.LimitBytes < hostMemory {
 ### Missing OOM Information
 
 OOM kills may not be tracked if:
+
 - Kernel doesn't support memory.oom_control
 - Container restarted after OOM
 - Events not properly propagated
 
 Check kernel logs:
+
 ```bash
 dmesg | grep -i "killed process"
 journalctl -u docker | grep OOM
@@ -315,6 +324,7 @@ resources:
 ### 2. Monitor Key Metrics
 
 Focus on these critical metrics:
+
 - `UsagePercent` > 80% - Memory pressure
 - `FailCount` > 0 - Hitting limits
 - `Swap` > 0 - Performance degradation
@@ -338,6 +348,7 @@ if growth.Slope > threshold {
 ### 4. Correlate with Application Metrics
 
 Combine with application-level metrics:
+
 - Request rate vs memory usage
 - Cache hit rate vs cache size
 - GC frequency vs heap size

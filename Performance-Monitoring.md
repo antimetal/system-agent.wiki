@@ -22,6 +22,7 @@ graph TD
 ```
 
 Key architectural changes (v2.0.0+):
+
 - **Direct Management**: Hardware Manager directly owns collection orchestration
 - **No Intermediate Layer**: Removed the Performance Manager abstraction
 - **Simplified Flow**: Collectors → Metrics Bus → Consumers
@@ -96,6 +97,7 @@ All collectors now return pointer slices for consistency and performance:
 - **After**: `[]*NetworkStats`, `[]*DiskInfo`, `[]*NetworkInfo`
 
 Benefits:
+
 - Zero-copy distribution to multiple consumers
 - Reduced memory allocation
 - Consistent API across all collectors
@@ -118,6 +120,7 @@ type ContinuousCollectorBase struct {
 ```
 
 Features:
+
 - Standardized lifecycle management
 - Built-in error handling
 - Configurable collection intervals
@@ -586,6 +589,7 @@ hardware:
 ```
 
 The simplified flow:
+
 1. Hardware Manager receives CollectionConfig
 2. Creates collectors directly with config
 3. Collectors emit metrics to the metrics bus

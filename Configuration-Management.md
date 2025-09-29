@@ -87,6 +87,7 @@ type FSLoader struct {
 ```
 
 Features:
+
 - Watches directory for changes
 - Supports YAML and JSON formats
 - Hot-reload on file changes
@@ -106,6 +107,7 @@ type AMSLoader struct {
 ```
 
 Features:
+
 - gRPC streaming for real-time updates
 - Automatic reconnection
 - Version negotiation
@@ -184,6 +186,7 @@ message AgentCollector {
 ### Future Configuration Types
 
 The system is extensible for additional configuration types:
+
 - Alert thresholds
 - Sampling rates
 - Feature flags
@@ -277,18 +280,21 @@ The configuration system is controlled via command-line flags:
 ## Error Handling
 
 ### Validation Errors
+
 - Invalid configuration format
 - Missing required fields
 - Type mismatches
 - Logged but don't stop the agent
 
 ### Loader Failures
+
 - Network issues (AMS)
 - File read errors (FS)
 - Retry with exponential backoff
 - Fall back to last known good config
 
 ### Subscription Errors
+
 - Subscriber panics are recovered
 - Failed updates don't affect other subscribers
 - Errors logged with context
@@ -296,12 +302,14 @@ The configuration system is controlled via command-line flags:
 ## Testing
 
 ### Unit Tests
+
 - Mock loaders for testing
 - Configuration validation tests
 - Subscription delivery tests
 - Concurrent update tests
 
 ### Integration Tests
+
 - File system watcher tests
 - gRPC streaming tests
 - Multi-subscriber scenarios
@@ -330,6 +338,7 @@ The configuration system is controlled via command-line flags:
 ### From Static Configuration
 
 Before (v1.0):
+
 ```go
 // Hardcoded in main.go
 collectors := []string{"cpu", "memory", "disk"}
@@ -337,6 +346,7 @@ interval := 30 * time.Second
 ```
 
 After (v2.0):
+
 ```yaml
 # /etc/antimetal/agent/collectors.yaml
 - name: cpu
@@ -350,12 +360,14 @@ After (v2.0):
 ### From Environment Variables
 
 Before:
+
 ```bash
 AGENT_COLLECTORS=cpu,memory,disk
 AGENT_INTERVAL=30s
 ```
 
 After:
+
 ```go
 // Dynamic configuration via AMS or files
 // No environment variables needed

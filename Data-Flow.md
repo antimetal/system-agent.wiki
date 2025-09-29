@@ -10,6 +10,7 @@ The System Agent processes two primary types of data:
 2. **Performance Metrics** - System metrics from Linux kernel interfaces
 
 The system uses a **simplified, direct-publish architecture** where:
+
 - Kubernetes resources flow through the Resource Store
 - Performance metrics are published directly to a metrics bus by collectors
 - Both streams converge at the Intake Worker for transmission to the Antimetal platform

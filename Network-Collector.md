@@ -122,6 +122,7 @@ Starting with version 2.0.0, the Network Collector returns a slice of pointers (
 <!-- Source: https://github.com/antimetal/system-agent/blob/b85ec0e5c79d38f780b00dc24cff787acd16c390/pkg/performance/collectors/network.go -->
 
 **Benefits:**
+
 - **Zero-copy data sharing**: Data can be shared across processing stages without copying
 - **Reduced memory allocation**: Eliminates struct copying overhead (NetworkStats is ~432 bytes)
 - **API consistency**: Aligns with CPU, Memory, and Process collectors that already use pointers

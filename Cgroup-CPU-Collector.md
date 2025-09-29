@@ -114,11 +114,13 @@ efficiency := float64(stats.UserTime) / float64(stats.UserTime + stats.SystemTim
 ## Cgroup v1 vs v2 Differences
 
 ### Cgroup v1
+
 - **Path**: `/sys/fs/cgroup/cpu/<runtime>/<container_id>/`
 - **Files**: `cpu.stat`, `cpu.shares`, `cpu.cfs_quota_us`
 - **Structure**: Separate hierarchies per controller
 
 ### Cgroup v2
+
 - **Path**: `/sys/fs/cgroup/<slice>/<scope>/`
 - **Files**: `cpu.stat`, `cpu.max`, `cpu.weight`
 - **Structure**: Unified hierarchy
@@ -143,17 +145,20 @@ The collector automatically detects and handles both versions.
 ### No Metrics Collected
 
 1. Verify cgroup mount:
+
    ```bash
    mount | grep cgroup
    ls -la /sys/fs/cgroup/
    ```
 
 2. Check permissions:
+
    ```bash
    ls -la /sys/fs/cgroup/cpu/
    ```
 
 3. Verify containers running:
+
    ```bash
    docker ps  # or crictl ps
    ```
@@ -161,11 +166,13 @@ The collector automatically detects and handles both versions.
 ### Incorrect Throttling Metrics
 
 1. Check CPU limits are set:
+
    ```bash
    docker inspect <container> | grep -i cpu
    ```
 
 2. Verify quota/period values:
+
    ```bash
    cat /sys/fs/cgroup/cpu/docker/<container_id>/cpu.cfs_quota_us
    cat /sys/fs/cgroup/cpu/docker/<container_id>/cpu.cfs_period_us
@@ -174,6 +181,7 @@ The collector automatically detects and handles both versions.
 ### Missing Container Names
 
 Container names are extracted from cgroup paths when possible. If unavailable:
+
 - Docker: Names usually embedded in systemd scope names
 - Kubernetes: Pod/container names in cgroup path
 - Raw containerd: May only have container ID

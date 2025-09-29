@@ -29,16 +29,21 @@ A single collection coordinator that:
 
 ### Architecture
 
-```
-Performance Collectors
-         │
-         ▼
-  Collection Bus (coordinator)
-         │
-    ┌────┴────┐
-    ▼         ▼
-Hardware   Metrics
-Manager    Manager
+```mermaid
+graph TD
+    PC["Performance Collectors<br>(CPU, Memory, Disk, etc.)"]
+    CB["Collection Bus<br>(Coordinator)"]
+    HM["Hardware Manager<br>(Consumer)"]
+    MM["Metrics Manager<br>(Consumer)"]
+
+    PC -->|Publish Data| CB
+    CB -->|Subscribe/Notify| HM
+    CB -->|Subscribe/Notify| MM
+
+    style CB fill:#f9f,stroke:#333,stroke-width:2px
+    style PC fill:#bbf,stroke:#333,stroke-width:1px
+    style HM fill:#bfb,stroke:#333,stroke-width:1px
+    style MM fill:#bfb,stroke:#333,stroke-width:1px
 ```
 
 ### Design Sketch

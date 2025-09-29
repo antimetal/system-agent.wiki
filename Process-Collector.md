@@ -193,6 +193,7 @@ The collector now captures both the command name and full command line arguments
 - **Cmdline**: Full command line with arguments from `/proc/[pid]/cmdline`
 
 This enables better process identification, especially for interpreted languages:
+
 ```
 Command: "python3"
 Cmdline: "python3 /app/server.py --port 8080"

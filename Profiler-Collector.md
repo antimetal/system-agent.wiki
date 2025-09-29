@@ -62,6 +62,7 @@ The profiler uses direct `unix.PerfEventOpen()` syscalls instead of cilium/ebpf'
 2. **No PMU Support in cilium/ebpf**: The cilium/ebpf library intentionally stays independent of the Linux perf subsystem and doesn't provide functions for attaching to PMU events like `cpu-cycles` or `cpu-clock`.
 
 3. **Industry Standard Pattern**: Production profilers (pprof, perf, BCC) all use the same direct syscall pattern:
+
    ```go
    // Open perf event
    fd, _ := unix.PerfEventOpen(attr, -1, cpu, -1, unix.PERF_FLAG_FD_CLOEXEC)

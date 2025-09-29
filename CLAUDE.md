@@ -60,32 +60,38 @@ GitHub Wiki uses [Gollum](https://github.com/gollum/gollum), a Git-powered wiki 
 #### Common Pitfalls and Solutions
 
 **Pitfall 1: Broken Links from File Extensions**
+
 - ❌ Wrong: `[Link](Page.md)` (don't use .md extension)
 - ✅ Right: `[Link](Page)` (just the page name)
 - **Why**: Gollum strips extensions when resolving links
 
 **Pitfall 2: Incorrect Subdirectory Links**
+
 - ❌ Wrong: `[Link](./Cgroup/Page)` (no relative paths)
 - ❌ Wrong: `[Link](Cgroup/Page.md)` (no extensions)
 - ✅ Right: `[Link](Cgroup/Page)` (absolute from wiki root)
 - **Why**: Gollum uses absolute paths from wiki root, no extensions
 
 **Pitfall 3: Case Sensitivity Issues**
+
 - ❌ Wrong: `[Link](cpu-collector)` when file is `CPU-Collector.md`
 - ✅ Right: `[Link](CPU-Collector)` (match case exactly)
 - **Why**: Gollum links are case-sensitive
 
 **Pitfall 4: Spaces in Filenames**
+
 - ❌ Avoid: `CPU Collector.md` (spaces in filenames)
 - ✅ Prefer: `CPU-Collector.md` (hyphens instead)
 - **Why**: While Gollum handles spaces, hyphens are more URL-friendly
 
 **Pitfall 5: Analyzer Script Limitations**
+
 - Our `analyze-wiki.js` doesn't fully replicate Gollum's link resolution
 - False positives for subdirectory links (e.g., `Cgroup/Overview`)
 - **Solution**: Manually verify subdirectory links work in the actual wiki
 
 **Pitfall 6: Wiki Cloning**
+
 - ❌ Wrong: `git clone https://github.com/antimetal/system-agent`
 - ✅ Right: `git clone https://github.com/antimetal/system-agent.wiki.git`
 - **Why**: Wiki is a separate repository with `.wiki` suffix
@@ -93,12 +99,14 @@ GitHub Wiki uses [Gollum](https://github.com/gollum/gollum), a Git-powered wiki 
 #### Testing Wiki Changes Locally
 
 1. **Clone the Wiki**:
+
    ```bash
    git clone https://github.com/antimetal/system-agent.wiki.git
    cd system-agent.wiki
    ```
 
 2. **Install Gollum** (optional, for local preview):
+
    ```bash
    gem install gollum
    gollum --port 4567
@@ -111,6 +119,7 @@ GitHub Wiki uses [Gollum](https://github.com/gollum/gollum), a Git-powered wiki 
    - Test links in local Gollum instance
 
 4. **Push Changes**:
+
    ```bash
    git add .
    git commit -m "Update documentation"
@@ -130,6 +139,7 @@ GitHub Wiki uses [Gollum](https://github.com/gollum/gollum), a Git-powered wiki 
    - Use consistent heading hierarchy
 
 3. **File Organization**:
+
    ```
    system-agent.wiki/
    ├── Home.md                 # Main navigation
@@ -711,6 +721,7 @@ The System Agent follows a clean architectural separation between data collector
 Performance collectors (in `Performance/Collectors/`) should document ONLY:
 
 **What to Include:**
+
 - What data they collect and how they gather it
 - Data structures they emit (e.g., `MetricEvent` contents)
 - Collection behavior and timing
@@ -720,6 +731,7 @@ Performance collectors (in `Performance/Collectors/`) should document ONLY:
 - Platform-specific collection considerations
 
 **What NOT to Include:**
+
 - How consumers process the data
 - OpenTelemetry export strategies
 - Transformation logic in consumers
@@ -728,6 +740,7 @@ Performance collectors (in `Performance/Collectors/`) should document ONLY:
 - Consumer-side aggregation or processing
 
 **Example of Correct Separation:**
+
 ```markdown
 ## Data Structure
 
@@ -745,6 +758,7 @@ MetricEvent{
 
 For information on how these metrics are exported to OpenTelemetry, see
 [OpenTelemetry Integration](OpenTelemetry-Integration).
+
 ```
 
 ##### Consumer/Exporter Documentation
@@ -782,12 +796,14 @@ For details on what kernel data is collected, see [Kernel Collector](Kernel-Coll
 ##### Maintaining Decoupling
 
 **Key Principles:**
+
 1. **Event Router Abstraction**: Collectors emit events to the router, they don't know about consumers
 2. **Consumer Independence**: Consumers process events, they don't know how collectors gather data
 3. **Cross-References Over Duplication**: Use links between pages rather than duplicating information
 4. **Clear Boundaries**: If tempted to document consumer behavior in a collector page, add a cross-reference instead
 
 **Red Flags to Avoid:**
+
 - ❌ Collector documentation describing OTEL metric names
 - ❌ Consumer documentation explaining `/proc` file parsing
 - ❌ Mixing collection and export configuration in same section
@@ -795,6 +811,7 @@ For details on what kernel data is collected, see [Kernel Collector](Kernel-Coll
 - ❌ Consumer pages with "How it's collected" details
 
 **Correct Patterns:**
+
 - ✅ Collector: "Emits `MetricEvent` with type `MetricTypeCPU`"
 - ✅ Consumer: "Processes `MetricTypeCPU` events into OTEL metrics"
 - ✅ Cross-reference: "See [OpenTelemetry Integration](OpenTelemetry-Integration) for export details"
@@ -835,6 +852,7 @@ This style guide ensures consistency across all performance collector documentat
 ```markdown
 # [Name] Collector
 ```
+
 - Use proper spacing: "CPU Collector" not "CPUCollector"
 - Always end with "Collector"
 - Exception: Cgroup collectors use "Cgroup [Type] Collector" format
@@ -861,6 +879,7 @@ All collector documentation MUST include these sections in this exact order:
 ##### 3. Section Content Standards
 
 ###### Overview Section
+
 - 2-3 paragraphs maximum
 - First paragraph: What the collector does and why it's important
 - Second paragraph: Key capabilities and use cases
@@ -927,6 +946,7 @@ type CollectorNameStats struct {
 ```
 
 **Source**: [`pkg/performance/collectors/name.go`](link)
+
 ```
 
 - Include the actual struct definition
@@ -963,6 +983,7 @@ value := stats[0].Field
 stats := collector.Collect()
 value := stats[0].Field  // No change needed for field access
 ```
+
 ```
 
 ###### Configuration Section
@@ -995,6 +1016,7 @@ environment:
   HOST_PROC: /host/proc
   HOST_SYS: /host/sys
 ```
+
 ```
 
 ###### Platform Considerations Section
@@ -1023,6 +1045,7 @@ Use this heading (not "Troubleshooting"):
 ```bash
 # Commands to diagnose/fix
 ```
+
 ```
 
 ###### Examples Section
@@ -1048,6 +1071,7 @@ stats, err := collector.Collect(ctx)
   }
 }
 ```
+
 ```
 
 ###### Performance Impact Section
@@ -1074,22 +1098,26 @@ stats, err := collector.Collect(ctx)
 ##### 4. Formatting Standards
 
 ###### Code Blocks
+
 - Always specify language: ` ```go `, ` ```yaml `, ` ```bash `, ` ```json `
 - Include source comments for implementation code
 - Use 2-space indentation for YAML, 4-space or tabs for Go
 
 ###### Tables
+
 - Use GitHub-flavored markdown tables
 - Align columns with spaces for readability
 - Use `**bold**` for header values in property tables
 - Use backticks for code/field names
 
 ###### Links
+
 - Internal wiki links: `[Name](Page-Name)` without .md
 - Source code: Use permalinks with commit hash
 - External links: Full URL with descriptive text
 
 ###### Lists
+
 - Use `-` for unordered lists (not `*`)
 - Indent nested lists with 2 spaces
 - Keep list items concise (1-2 lines max)

@@ -26,11 +26,13 @@ func GetNodeName() string
 ```
 
 **Behavior**:
+
 - Returns the value of `NODE_NAME` environment variable if set
 - Falls back to system hostname via `os.Hostname()` if `NODE_NAME` is not set
 - Returns "unknown" if hostname retrieval fails
 
 **Usage Context**:
+
 - Kubernetes deployments typically set `NODE_NAME` via Downward API
 - Bare metal installations rely on hostname fallback
 - Critical for metrics attribution and resource identification
@@ -44,11 +46,13 @@ func GetClusterName() string
 ```
 
 **Behavior**:
+
 - Returns the value of `CLUSTER_NAME` environment variable
 - Returns empty string if not set
 - No fallback mechanism as cluster name must be explicitly configured
 
 **Usage Context**:
+
 - Set during deployment to identify the Kubernetes cluster
 - Used for multi-cluster monitoring scenarios
 - Required for proper data segregation in the Antimetal platform
@@ -68,11 +72,13 @@ type HostPaths struct {
 ```
 
 **Default Values**:
+
 - `Proc`: `/proc` (or `HOST_PROC` if set)
 - `Sys`: `/sys` (or `HOST_SYS` if set)
 - `Dev`: `/dev` (or `HOST_DEV` if set)
 
 **Usage Context**:
+
 - Essential for containerized deployments where host filesystems are mounted at `/host/*`
 - Performance collectors use these paths to read system metrics
 - Hardware manager uses these paths for device enumeration
@@ -390,6 +396,7 @@ securityContext:
 **Cause**: NODE_NAME environment variable not set
 
 **Solution**:
+
 ```yaml
 env:
 - name: NODE_NAME
@@ -405,6 +412,7 @@ env:
 **Cause**: Host filesystem not mounted or wrong path configured
 
 **Solution**:
+
 ```bash
 # Verify mounts
 mount | grep -E "/host/(proc|sys|dev)"
@@ -423,6 +431,7 @@ ls -la $HOST_PROC/stat
 **Cause**: Insufficient container privileges
 
 **Solution**:
+
 ```yaml
 securityContext:
   privileged: true  # Only if absolutely necessary
