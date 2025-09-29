@@ -6,6 +6,13 @@ The Container Manager (`internal/containers`) coordinates runtime discovery of c
 
 The Container Manager discovers containers across multiple runtime environments (Docker, containerd, CRI-O, Podman) and correlates them with processes to build a complete runtime topology. It works alongside the Hardware Manager to provide full system visibility.
 
+**Key Features:**
+- **Automatic Runtime Detection**: Discovers Docker, containerd, CRI-O, and Podman containers without configuration
+- **Process Correlation**: Maps processes to containers via cgroup membership
+- **Resource Limit Tracking**: Extracts CPU, memory, and cpuset limits from cgroups
+- **Graph-Based Topology**: Builds relationships between containers, processes, and hardware resources
+- **Periodic Discovery**: Refreshes container state at configurable intervals
+
 ## Architecture
 
 ```mermaid
@@ -93,6 +100,32 @@ The discovery component (`pkg/containers`) provides runtime-agnostic container d
 4. **Process Correlation**: Map processes to containers via cgroups
 5. **Resource Limits**: Extract CPU, memory, and other limits
 
+### Implementation Details
+
+The discovery flow follows this sequence:
+
+```mermaid
+sequenceDiagram
+    participant M as Manager
+    participant D as Discovery
+    participant CG as Cgroup Parser
+    participant P as Process Collector
+    participant GB as Graph Builder
+    participant S as Resource Store
+
+    M->>D: Discover()
+    D->>CG: Parse cgroup hierarchy
+    CG-->>D: Container list with limits
+    M->>P: GetProcessSnapshot()
+    P-->>M: Process stats
+    M->>GB: BuildRuntimeGraph(snapshot)
+    GB->>S: Store container resources
+    GB->>S: Store process resources
+    GB->>S: Create relationships
+```
+
+**Source**: [`internal/containers/manager.go`](https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/internal/containers/manager.go)
+
 ### Container Information
 
 ```go
@@ -125,11 +158,13 @@ The Graph Builder (`internal/containers/graph`) creates topology relationships:
    - Type: `antimetal.runtime.v1.Container`
    - Attributes: Runtime, image, labels, limits
    - Namespace: Node-specific
+   - Resource Reference: `runtime.Container.<node>.<container_id>`
 
 2. **Process Resources**
    - Type: `antimetal.runtime.v1.Process`
    - Attributes: PID, command, user, stats
    - Namespace: Container or node
+   - Resource Reference: `runtime.Process.<namespace>.<pid>`
 
 ### Relationships Built
 
@@ -152,26 +187,34 @@ graph LR
 ### Graph Builder Implementation
 
 ```go
+// Source: https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/internal/containers/graph/builder.go#L59-L102
 func (b *Builder) BuildRuntimeGraph(ctx context.Context, snapshot RuntimeSnapshot) error {
-    // Create container resources
+    start := time.Now()
+
+    // Create and update container resources
     for _, container := range snapshot.GetContainers() {
-        resource := b.createContainerResource(container)
-        b.store.AddResource(resource)
-
-        // Create relationships
-        b.createContainerRelationships(container)
-    }
-
-    // Create process resources
-    for _, process := range snapshot.GetProcesses() {
-        resource := b.createProcessResource(process)
-        b.store.AddResource(resource)
-
-        // Link to container if applicable
-        if container := b.findProcessContainer(process); container != nil {
-            b.linkProcessToContainer(process, container)
+        if err := b.createOrUpdateContainer(container); err != nil {
+            b.logger.Error(err, "Failed to create/update container",
+                "containerID", container.ID)
+            continue
         }
     }
+
+    // Create and update process resources
+    if snapshot.ProcessStats != nil {
+        for _, process := range snapshot.ProcessStats.Processes {
+            if err := b.createOrUpdateProcess(process, snapshot.GetContainers()); err != nil {
+                b.logger.V(2).Info("Failed to create/update process",
+                    "pid", process.PID, "error", err)
+                continue
+            }
+        }
+    }
+
+    b.logger.V(1).Info("Runtime graph built",
+        "containers", len(snapshot.GetContainers()),
+        "processes", len(snapshot.ProcessStats.Processes),
+        "duration", time.Since(start))
 
     return nil
 }
@@ -222,16 +265,19 @@ type RuntimeSnapshot struct {
 ### Startup
 
 ```go
+// Source: https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/internal/containers/manager.go#L52-L73
 func NewManager(logger logr.Logger, config ManagerConfig) (*Manager, error) {
-    discovery := pkgcontainers.NewDiscovery(
+    discovery, err := pkgcontainers.NewDiscovery(
         pkgcontainers.WithLogger(logger),
-        pkgcontainers.WithCgroupPath(config.CgroupPath),
     )
+    if err != nil {
+        return nil, fmt.Errorf("failed to create container discovery: %w", err)
+    }
 
     builder := graph.NewBuilder(logger, config.Store)
 
     return &Manager{
-        logger:      logger,
+        logger:      logger.WithName("container-manager"),
         store:       config.Store,
         perfManager: config.PerformanceManager,
         builder:     builder,
@@ -245,18 +291,26 @@ func NewManager(logger logr.Logger, config ManagerConfig) (*Manager, error) {
 ### Update Loop
 
 ```go
+// Source: https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/internal/containers/manager.go#L76-L96
 func (m *Manager) Start(ctx context.Context) error {
+    m.logger.Info("Starting container manager", "interval", m.interval)
+
     ticker := time.NewTicker(m.interval)
     defer ticker.Stop()
 
     // Initial discovery
-    m.performDiscovery(ctx)
+    if err := m.performDiscovery(ctx); err != nil {
+        m.logger.Error(err, "Initial container discovery failed")
+    }
 
     for {
         select {
         case <-ticker.C:
-            m.performDiscovery(ctx)
+            if err := m.performDiscovery(ctx); err != nil {
+                m.logger.Error(err, "Container discovery failed")
+            }
         case <-ctx.Done():
+            m.logger.Info("Shutting down container manager")
             return ctx.Err()
         }
     }
@@ -268,7 +322,8 @@ func (m *Manager) Start(ctx context.Context) error {
 ### Command-Line Flags
 
 ```bash
---containers-update-interval=30s  # Discovery interval
+--containers-update-interval=30s  # Discovery interval (default: 30s)
+--enable-container-discovery       # Enable container discovery (default: true)
 ```
 
 ### Manager Configuration
@@ -303,21 +358,34 @@ type ManagerConfig struct {
 
 ### Optimization Strategies
 
-1. **Caching**: Cache runtime detection results
-2. **Incremental Updates**: Only update changed containers
-3. **Batch Operations**: Batch resource store updates
-4. **Concurrent Discovery**: Parallelize runtime discovery
+1. **Caching**: Cache runtime detection results between discovery cycles
+2. **Incremental Updates**: Only update changed containers (planned enhancement)
+3. **Batch Operations**: Batch resource store updates for efficiency
+4. **Concurrent Discovery**: Parallelize runtime discovery operations
+
+### Performance Metrics
+
+From the implementation (`internal/containers/manager.go`):
+
+```go
+type DiscoveryMetrics struct {
+    LastDiscoveryDuration  time.Duration  // Time for last discovery
+    LastContainerCount     int            // Containers found
+    LastProcessCount       int            // Processes mapped
+    LastDiscoveryErrors    int            // Errors in last run
+    TotalDiscoveries       uint64         // Total discovery runs
+    TotalDiscoveryErrors   uint64         // Cumulative errors
+}
+```
 
 ### Benchmarks
 
 ```go
-// BenchmarkRuntimeDiscovery measures full discovery cycle
-func BenchmarkRuntimeDiscovery(b *testing.B) {
-    // Typical results:
-    // 10 containers: ~5ms
-    // 100 containers: ~50ms
-    // 1000 containers: ~500ms
-}
+// Typical performance characteristics:
+// 10 containers: ~5ms discovery time
+// 100 containers: ~50ms discovery time
+// 1000 containers: ~500ms discovery time
+// Memory overhead: ~1KB per container + ~200B per process
 ```
 
 ## Testing
@@ -385,15 +453,17 @@ func BenchmarkRuntimeDiscovery(b *testing.B) {
 
 ## Source Code
 
-- Manager: `internal/containers/manager.go`
-- Graph Builder: `internal/containers/graph/builder.go`
-- Discovery: `pkg/containers/discovery.go`
-- Tests: `internal/containers/*_test.go`
+- **Manager**: [`internal/containers/manager.go`](https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/internal/containers/manager.go)
+- **Graph Builder**: [`internal/containers/graph/builder.go`](https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/internal/containers/graph/builder.go)
+- **Discovery**: [`pkg/containers/discovery.go`](https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/pkg/containers/discovery.go)
+- **Types**: [`pkg/containers/types.go`](https://github.com/antimetal/system-agent/blob/331f67e13d07cc16189dfc7c87c3ccb61758319d/pkg/containers/types.go)
 
 ## Related Documentation
 
-- [Container Monitoring](Container-Monitoring.md) - Container metrics collection
-- [Cgroup Overview](Cgroup/Overview.md) - Cgroup implementation details
-- [Runtime Discovery](Runtime-Discovery.md) - Runtime detection algorithms
-- [Hardware Discovery](Hardware-Discovery.md) - Hardware topology integration
-- [Architecture Overview](Architecture-Overview.md) - System architecture
+- [Container Runtime Discovery](Container-Runtime-Discovery) - Detailed runtime detection algorithms
+- [Container Graph Architecture](Container-Graph-Architecture) - Graph building and relationship management
+- [Container Monitoring](Container-Monitoring) - Container metrics collection
+- [Cgroup Overview](Cgroup/Overview) - Cgroup implementation details
+- [Process Collector](Process-Collector) - Process-to-container mapping integration
+- [Hardware Discovery](Hardware-Discovery) - Hardware topology integration
+- [Architecture Overview](Architecture-Overview) - System architecture

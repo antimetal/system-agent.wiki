@@ -188,8 +188,54 @@ graph LR
 ### Container Discovery Flow
 
 ```mermaid
-graph LR
-    Runtime["Container Runtime"] --> ContainerManager["Container Manager<br/>(internal/containers)"] --> HardwareManager["Hardware Manager<br/>(internal/hardware)"] --> Topology["Hardware Topology"]
+sequenceDiagram
+    participant R as Container Runtime
+    participant CM as Container Manager
+    participant D as Discovery
+    participant PM as Performance Manager
+    participant GB as Graph Builder
+    participant RS as Resource Store
+
+    CM->>D: Discover containers
+    D->>R: Parse cgroups
+    R-->>D: Container info
+    CM->>PM: Get process stats
+    PM-->>CM: Process data
+    CM->>GB: Build runtime graph
+    GB->>RS: Store resources
+    GB->>RS: Create relationships
+    Note over RS: Container→Process→CPU/Memory relationships
+```
+
+### Runtime Topology Graph
+
+```mermaid
+graph TB
+    subgraph Node["Physical Node"]
+        CPU0["CPU 0"]
+        CPU1["CPU 1"]
+        MEM["Memory"]
+    end
+
+    subgraph Container1["Container A<br/>(Docker)"]
+        P1["Process 1234<br/>(nginx)"]
+        P2["Process 1235<br/>(worker)"]
+    end
+
+    subgraph Container2["Container B<br/>(containerd)"]
+        P3["Process 2001<br/>(app)"]
+    end
+
+    Node -->|hosts| Container1
+    Node -->|hosts| Container2
+    Container1 -->|runs| P1
+    Container1 -->|runs| P2
+    Container2 -->|runs| P3
+    P1 -->|affinity| CPU0
+    P2 -->|affinity| CPU0
+    P3 -->|affinity| CPU1
+    Container1 -->|limits| MEM
+    Container2 -->|limits| MEM
 ```
 
 ## Metrics Pipeline Architecture

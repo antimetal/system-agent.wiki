@@ -322,8 +322,10 @@ With the new cpulist parsing functionality, the collector can track CPU affinity
 |--------|---------------|--------|
 | **CPU Usage** | 0.1-0.5% | Depends on process count |
 | **Memory Usage** | 5-10 MB | Includes tracking state |
-| **I/O Operations** | ~3N reads/sec | N = number of processes |
+| **Container Mapping** | ~1 MB | Cache for container paths |
+| **I/O Operations** | ~4N reads/sec | N = processes (includes cgroup) |
 | **Collection Time** | 10-50ms | For 1000 processes |
+| **Container Discovery** | +5-10ms | Additional container context |
 
 ### Optimization Strategies
 

@@ -16,6 +16,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Data Flow](Data-Flow) - How data moves through the system
 - [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture) - Event routing and metric processing pipeline
 - [Hardware Discovery](Hardware-Discovery) - Hardware graph topology
+- [Container Graph Architecture](Container-Graph-Architecture) - Container and process graph system
 - [Runtime Discovery](Runtime-Discovery) - Container and process graph topology
 - [Container Manager](Container-Manager) - Container runtime coordination
 - [Performance Manager](Performance-Manager) - Performance data collection orchestration
@@ -54,6 +55,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 #### Container Metrics
 
 - [Container Monitoring Guide](Container-Monitoring) - Comprehensive container monitoring guide
+- [Container Runtime Discovery](Container-Runtime-Discovery) - Multi-runtime container detection and mapping
 - [Cgroup Collectors](Cgroup) - Container-level resource monitoring
   - [CPU Collector](Cgroup/CPU-Collector) - Container CPU metrics
   - [Memory Collector](Cgroup/Memory-Collector) - Container memory metrics
