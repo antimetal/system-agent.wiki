@@ -690,6 +690,51 @@ This systematic approach ensures documentation quality while maintaining develop
 
 ## Additional Documentation Best Practices
 
+### Current State Documentation Policy
+
+**IMPORTANT**: The wiki documents the CURRENT state of the System Agent, not its history.
+
+#### What to Avoid
+
+- **Historical References**: Do not include "previously known as", "formerly", or "renamed from" notes
+- **Version History**: Avoid "In v1.0...", "Before version X..." unless absolutely critical for understanding
+- **Migration Notes**: Do not embed migration guides in main documentation pages
+- **Change Tracking**: The wiki is not a changelog - use Git history and releases for that
+
+#### Examples
+
+❌ **Incorrect - Includes History**:
+```markdown
+The Performance Manager (previously known as Hardware Manager) coordinates...
+
+The `cpu_percent` field (renamed from `cpu_usage` in v2.0) represents...
+
+BlorpManager was renamed from BlorpsManager to better reflect...
+```
+
+✅ **Correct - Current State Only**:
+```markdown
+The Performance Manager coordinates the lifecycle of performance collectors...
+
+The `cpu_percent` field represents CPU utilization as a percentage...
+
+BlorpManager handles the processing of blorp events...
+```
+
+#### Exceptions
+
+Historical information is only appropriate when:
+1. **Breaking Changes**: In dedicated migration guides (separate from main docs)
+2. **API Versioning**: When documenting multiple supported API versions
+3. **Deprecation Notices**: Clear warnings about features being removed
+
+#### Rationale
+
+- **Clarity**: Historical notes clutter documentation and confuse new users
+- **Maintenance**: Reduces documentation debt and conflicting information
+- **Focus**: Keeps attention on how the system works now, not how it used to work
+- **Git History**: Version control already tracks changes perfectly
+
 ### Creating New Documentation Pages
 
 When creating new documentation pages, especially those referenced by existing pages:

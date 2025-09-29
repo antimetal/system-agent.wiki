@@ -179,6 +179,22 @@ npm run check:code-links
 - [ ] Proper syntax highlighting tags used
 - [ ] Cross-references use correct format
 - [ ] No unnecessary emojis
+- [ ] No historical change notes (see Current State Policy below)
+
+**Current State Policy**:
+The wiki documents the CURRENT state of the system, not its history:
+- [ ] No "previously known as" or "formerly called" references
+- [ ] No "renamed from" or "changed from" notes
+- [ ] No migration guides for old versions (unless explicitly needed)
+- [ ] No changelog-style content in main documentation
+- [ ] Remove any "In v1.0..." or "Before version X..." unless critical
+
+Examples to avoid:
+- ❌ "The Performance Manager (previously Hardware Manager)..."
+- ❌ "This field was renamed from cpu_usage to cpu_percent"
+- ❌ "BlorpManager was renamed from BlorpsManager"
+- ✅ "The Performance Manager coordinates collector lifecycle"
+- ✅ "The cpu_percent field indicates CPU utilization"
 
 ### 3.2 Style and Formatting
 
