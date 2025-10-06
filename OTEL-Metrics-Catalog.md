@@ -971,24 +971,127 @@ Source: `KernelMessage` from `/dev/kmsg`
 ### NUMA Metrics
 Source: `NUMAStatistics` from `/sys/devices/system/node/`
 
-#### system.memory.usage (NUMA variant)
+**Delta Calculation:** This collector uses delta calculations for counter metrics. Counters receive increments between collections, not cumulative values. See [Delta Calculation Requirements](#delta-calculation-requirements) for details.
+
+#### system.memory.numa.usage
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:**
   - `numa_node` - NUMA node ID as string (`"0"`, `"1"`, etc.)
-  - `state` - Always `free` (free memory on this node)
-- **Description:** Free memory per NUMA node
+  - `type` - Memory type (`free`, `used`)
+- **Description:** NUMA node memory usage by type (instantaneous value)
+- **Source:** `NUMANodeStatistics.MemFree`, `NUMANodeStatistics.MemUsed`
 - **Datadog Queries:**
   ```
   # Free memory on NUMA node 0
-  avg:system.memory.usage{numa_node:0,state:free}
+  avg:system.memory.numa.usage{numa_node:0,type:free}
 
-  # Free memory across all NUMA nodes
-  avg:system.memory.usage{numa_node:*,state:free} by {numa_node}
+  # Used memory across all NUMA nodes
+  avg:system.memory.numa.usage{type:used} by {numa_node}
 
-  # NUMA memory imbalance detection
-  stddev:system.memory.usage{numa_node:*,state:free}
+  # NUMA memory imbalance detection (variance in free memory)
+  stddev:system.memory.numa.usage{type:free}
+
+  # Total NUMA memory usage
+  sum:system.memory.numa.usage{type:used}
   ```
+
+**Note:** Only exported when NUMA is enabled on the system. Each NUMA node has separate free and used memory values.
+
+#### system.memory.numa.pages
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:**
+  - `numa_node` - NUMA node ID as string (`"0"`, `"1"`, etc.)
+  - `type` - Page type (`file`, `anon`)
+- **Description:** NUMA node memory pages by type (instantaneous value)
+- **Source:** `NUMANodeStatistics.FilePages`, `NUMANodeStatistics.AnonPages`
+- **Datadog Queries:**
+  ```
+  # File-backed pages on NUMA node 0
+  avg:system.memory.numa.pages{numa_node:0,type:file}
+
+  # Anonymous pages (heap, stack) across all nodes
+  avg:system.memory.numa.pages{type:anon} by {numa_node}
+
+  # File vs anon ratio per node
+  avg:system.memory.numa.pages{type:file} /
+  avg:system.memory.numa.pages{type:anon} by {numa_node}
+
+  # Nodes with high anonymous memory usage
+  top:system.memory.numa.pages{type:anon} by {numa_node}
+  ```
+
+**Note:** File pages are disk-backed (page cache), while anonymous pages are not backed by disk (application heap/stack).
+
+#### system.memory.numa.events
+- **Type:** Counter (Int64)
+- **Unit:** `1` (pages)
+- **Attributes:**
+  - `numa_node` - NUMA node ID as string (`"0"`, `"1"`, etc.)
+  - `type` - Event type:
+    - `hit` - Memory allocation succeeded on target node
+    - `miss` - Memory allocation failed on target node, allocated elsewhere
+    - `foreign` - Memory allocated on this node for a different node's process
+    - `interleave_hit` - Successful interleave allocation on this node
+- **Description:** NUMA memory allocation events by type (delta since last collection)
+- **Source:** `NUMANodeStatistics.Delta.NumaHit`, `Delta.NumaMiss`, `Delta.NumaForeign`, `Delta.InterleaveHit`
+- **Datadog Queries:**
+  ```
+  # Allocation hit rate per node (successful allocations)
+  rate(system.memory.numa.events{type:hit}) by {numa_node}
+
+  # Allocation miss rate (memory pressure indicator)
+  rate(system.memory.numa.events{type:miss}) by {numa_node}
+
+  # Foreign allocations (cross-node allocations)
+  rate(system.memory.numa.events{type:foreign}) by {numa_node}
+
+  # Hit ratio (hit / (hit + miss))
+  rate(system.memory.numa.events{type:hit}) /
+  (rate(system.memory.numa.events{type:hit}) + rate(system.memory.numa.events{type:miss}))
+  by {numa_node}
+
+  # Nodes with high miss rates (allocation failures)
+  rate(system.memory.numa.events{type:miss}) by {numa_node}
+  ```
+
+**Operational insight:** High miss rates indicate NUMA node memory pressure. Misses force allocations on remote nodes, degrading performance. Foreign allocations indicate cross-node memory access patterns.
+
+#### system.memory.numa.locality
+- **Type:** Counter (Int64)
+- **Unit:** `1` (pages)
+- **Attributes:**
+  - `numa_node` - NUMA node ID as string (`"0"`, `"1"`, etc.)
+  - `type` - Locality type:
+    - `local_node` - Allocations local to this node (optimal)
+    - `other_node` - Allocations on remote nodes (sub-optimal)
+- **Description:** NUMA memory allocation locality by type (delta since last collection)
+- **Source:** `NUMANodeStatistics.Delta.LocalNode`, `Delta.OtherNode`
+- **Datadog Queries:**
+  ```
+  # Local allocation rate (optimal NUMA locality)
+  rate(system.memory.numa.locality{type:local_node}) by {numa_node}
+
+  # Remote allocation rate (NUMA penalty)
+  rate(system.memory.numa.locality{type:other_node}) by {numa_node}
+
+  # NUMA locality ratio (local / (local + other))
+  rate(system.memory.numa.locality{type:local_node}) /
+  (rate(system.memory.numa.locality{type:local_node}) +
+   rate(system.memory.numa.locality{type:other_node}))
+  by {numa_node}
+
+  # Nodes with poor locality (high remote allocations)
+  rate(system.memory.numa.locality{type:other_node}) by {numa_node}
+
+  # Alert on degraded NUMA locality (< 80% local)
+  (rate(system.memory.numa.locality{type:local_node}) /
+   (rate(system.memory.numa.locality{type:local_node}) +
+    rate(system.memory.numa.locality{type:other_node}))) < 0.8
+  ```
+
+**Operational insight:** High `other_node` rates indicate poor NUMA locality, causing memory access latency. Ideal workloads have >90% local allocations. Poor locality suggests process migration, memory pressure, or incorrect NUMA pinning.
 
 ## Metrics NOT Exported
 
