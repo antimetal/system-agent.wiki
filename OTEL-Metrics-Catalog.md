@@ -1093,6 +1093,229 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 
 **Operational insight:** High `other_node` rates indicate poor NUMA locality, causing memory access latency. Ideal workloads have >90% local allocations. Poor locality suggests process migration, memory pressure, or incorrect NUMA pinning.
 
+## Process Data (OTEL Logs, Not Metrics)
+
+**Important:** Process data is exported as **OTEL structured logs**, not time-series metrics. This avoids cardinality explosion while providing rich, queryable process snapshots.
+
+### Why Logs Instead of Metrics?
+
+Process data is fundamentally better suited for logs:
+- **High-dimensional** (24+ fields per process)
+- **Transient** (PIDs change constantly)
+- **Contextual** (needs full command lines, paths)
+- **Snapshot-based** (periodic state, not continuous trends)
+
+**Metrics approach problems:**
+- 100 processes × 10 metrics = 1,000 series per node
+- 100-node cluster = 100,000 series = **$5,000-15,000/month** (unacceptable cost)
+- PID churn creates new series constantly
+- Can't include rich context (command lines, etc.)
+
+**Logs approach benefits:**
+- ✅ No cardinality problem (logs ≠ time series)
+- ✅ Full process details (all 24+ fields)
+- ✅ Cost-effective (~$12-43/month for 100 nodes)
+- ✅ Rich search/filtering in log aggregators
+- ✅ Natural fit for snapshot data
+
+### Process Log Format
+
+The agent implements "`top`-like" behavior: every 30s (configurable), it captures a snapshot of all processes, selects the **top 20 by CPU%**, and exports each as a structured OTEL log entry.
+
+#### Log Entry Structure
+
+**One log entry per process** (OTEL semantic conventions):
+
+```json
+{
+  "timestamp": "2025-10-06T14:30:00.123Z",
+  "severity": "INFO",
+  "body": "Process snapshot: rank 1 by CPU",
+  "attributes": {
+    "log.type": "process.snapshot",
+    "snapshot.rank": 1,
+    "snapshot.sort_by": "cpu_percent",
+    "snapshot.total_processes": 247,
+
+    "host.name": "k8s-node-01",
+    "k8s.cluster.name": "prod-cluster",
+
+    "process.pid": 12345,
+    "process.parent_pid": 1,
+    "process.executable.name": "kubelet",
+    "process.command_line": "/usr/bin/kubelet --config=/etc/kubernetes/kubelet-config.yaml",
+    "process.runtime.state": "R",
+
+    "process.cpu.utilization": 0.452,
+    "process.cpu.time": 182934,
+
+    "process.memory.virtual": 2147483648,
+    "process.memory.rss": 524288000,
+    "process.memory.pss": 487234560,
+    "process.memory.uss": 456789012,
+
+    "process.thread.count": 42,
+    "process.open_file_descriptors": 128,
+
+    "process.context_switches.voluntary": 9234567,
+    "process.context_switches.involuntary": 23456,
+
+    "process.nice": 0,
+    "process.priority": 20,
+    "process.start_time": 1696157700
+  }
+}
+```
+
+### Log Attributes Reference
+
+| Attribute | Type | Description | Source |
+|-----------|------|-------------|--------|
+| `log.type` | string | Always `"process.snapshot"` | - |
+| `snapshot.rank` | int | Rank in top-N (1-20) | Calculated |
+| `snapshot.sort_by` | string | Sorting criteria: `"cpu_percent"` | Configuration |
+| `snapshot.total_processes` | int | Total processes on node | Count |
+| **Process Identification** ||||
+| `process.pid` | int64 | Process ID | `/proc/[pid]/stat` |
+| `process.parent_pid` | int64 | Parent process ID | `/proc/[pid]/stat` (PPID) |
+| `process.executable.name` | string | Command name | `/proc/[pid]/comm` |
+| `process.command_line` | string | Full command line with args | `/proc/[pid]/cmdline` |
+| `process.runtime.state` | string | Process state (R/S/D/Z/T) | `/proc/[pid]/stat` |
+| **CPU Metrics** ||||
+| `process.cpu.utilization` | float64 | CPU usage ratio (0-1, e.g., 0.45 = 45%) | Calculated from `/proc/[pid]/stat` |
+| `process.cpu.time` | int64 | Total CPU time in ticks | `/proc/[pid]/stat` (utime+stime) |
+| **Memory Metrics** ||||
+| `process.memory.virtual` | int64 | Virtual memory size (bytes) | `/proc/[pid]/stat` (VSZ) |
+| `process.memory.rss` | int64 | Resident set size (bytes) | `/proc/[pid]/stat` (RSS) |
+| `process.memory.pss` | int64 | Proportional set size (bytes) | `/proc/[pid]/smaps_rollup` |
+| `process.memory.uss` | int64 | Unique set size (bytes) | `/proc/[pid]/smaps_rollup` |
+| **Other Metrics** ||||
+| `process.thread.count` | int64 | Number of threads | `/proc/[pid]/stat` |
+| `process.open_file_descriptors` | int64 | Open file descriptors | `/proc/[pid]/fd/` count |
+| `process.context_switches.voluntary` | int64 | Voluntary context switches | `/proc/[pid]/status` |
+| `process.context_switches.involuntary` | int64 | Involuntary context switches | `/proc/[pid]/status` |
+| `process.nice` | int64 | Nice value (-20 to 19) | `/proc/[pid]/stat` |
+| `process.priority` | int64 | Priority value | `/proc/[pid]/stat` |
+| `process.start_time` | int64 | Process start time (Unix timestamp) | Calculated from boot time + start ticks |
+
+### Example Queries (Datadog)
+
+#### Top CPU Consumers Across Cluster
+
+```
+@log.type:process.snapshot @process.cpu.utilization:>0.5
+| top @process.executable.name by @host.name
+```
+
+#### Memory-Heavy Processes on Specific Node
+
+```
+@host.name:k8s-node-01 @log.type:process.snapshot
+| sort @process.memory.rss desc
+| limit 10
+```
+
+#### Track Specific Process Over Time
+
+```
+@process.executable.name:kubelet @log.type:process.snapshot
+| timeseries avg(@process.cpu.utilization) by @host.name
+```
+
+#### Detect High Context Switch Rates
+
+```
+@log.type:process.snapshot @process.context_switches.involuntary:>10000
+| top @process.executable.name
+```
+
+#### Find Processes with Many Open Files
+
+```
+@log.type:process.snapshot @process.open_file_descriptors:>500
+| table @host.name, @process.executable.name, @process.pid, @process.open_file_descriptors
+```
+
+#### Process State Distribution
+
+```
+@log.type:process.snapshot
+| stats count by @process.runtime.state
+```
+
+### Log Volume Estimate
+
+**100-node cluster, top 20 processes every 30s:**
+
+| Metric | Value |
+|--------|-------|
+| **Log entries/minute** | 4,000 (20 processes × 2 collections/min × 100 nodes) |
+| **Log entries/hour** | 240,000 |
+| **Data volume/day** | ~4.3 GB |
+| **Estimated cost** (Datadog) | **$12-43/month** |
+
+**vs Metrics Approach:**
+- Naive (all processes): $5,000-15,000/month (100,000 series)
+- Tiered (filtered): $21-72/month (14,500 series, limited context)
+- **Logs (implemented)**: $12-43/month (full context, no cardinality) ✅
+
+### Configuration
+
+Process log export is currently **hardcoded with these defaults:**
+
+- **Enabled:** Yes (when OTEL log exporter is configured)
+- **Top-N count:** 20 processes
+- **Sort criteria:** CPU percentage (descending)
+- **Collection interval:** Inherits from process collector (typically 30s)
+- **All fields included:** Yes (24+ attributes per process)
+
+Future enhancement: Configurable top-N count, sort criteria, and field selection.
+
+### Operational Insights
+
+**What to look for:**
+
+1. **CPU hotspots:**
+   - Processes with `cpu.utilization > 0.8` sustained over time
+   - Unexpected high-CPU processes appearing in top-N
+
+2. **Memory leaks:**
+   - Processes with steadily increasing `memory.rss` over time
+   - Compare `memory.rss` vs `memory.pss` (PSS = fair share accounting)
+
+3. **File descriptor exhaustion:**
+   - Processes approaching system limits (`open_file_descriptors > 1000`)
+   - Monitor `ulimit -n` against actual FD count
+
+4. **Context switch storms:**
+   - High `context_switches.involuntary` indicates CPU contention
+   - Compare voluntary vs involuntary ratios
+
+5. **Process churn:**
+   - Frequent PID changes for same `executable.name`
+   - May indicate crash loops or intentional restarts
+
+**Alert Examples:**
+
+```datadog
+# Alert on high CPU usage
+@log.type:process.snapshot @process.cpu.utilization:>0.9
+
+# Alert on memory-heavy processes
+@log.type:process.snapshot @process.memory.rss:>4000000000
+
+# Alert on file descriptor pressure
+@log.type:process.snapshot @process.open_file_descriptors:>5000
+```
+
+### Implementation Details
+
+- **Source:** `internal/metrics/consumers/otel/log_transformer.go`
+- **Collector:** Process collector (`pkg/performance/collectors/process.go`)
+- **Selection algorithm:** Top-N by CPU% using partial sort
+- **Attributes:** Follow OTEL semantic conventions for process telemetry
+- **Emit frequency:** Every process collection interval (typically 30s)
+
 ## Metrics NOT Exported
 
 The following collector types are **not** exported as time-series metrics. They are used as resource attributes or metadata:
