@@ -266,7 +266,9 @@ Source: `DiskStats` from `/proc/diskstats`
 **Note:** WeightedIOTime accumulates based on queue depth. Higher values indicate deeper I/O queues and potential saturation.
 
 ### Network Metrics
-Source: `NetworkStats` from `/proc/net/dev`
+Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
+
+**Delta Calculation:** This collector uses delta calculations by default. Counters receive increments between collections, not cumulative values. See [Delta Calculation Requirements](#delta-calculation-requirements) for details.
 
 #### system.network.io
 - **Type:** Counter (Int64)
@@ -274,7 +276,8 @@ Source: `NetworkStats` from `/proc/net/dev`
 - **Attributes:**
   - `device` - Network interface name (`eth0`, `ens5`, etc.)
   - `direction` - Traffic direction (`receive`, `transmit`)
-- **Description:** Network bytes transferred
+- **Description:** Network bytes transferred (delta since last collection)
+- **Source:** `NetworkStats.Delta.RxBytes`, `NetworkStats.Delta.TxBytes`
 - **Datadog Queries:**
   ```
   # Receive bandwidth on eth0 in Mbps
@@ -287,20 +290,26 @@ Source: `NetworkStats` from `/proc/net/dev`
   rate(system.network.io{*})
   ```
 
+**Note:** Use `rate()` to convert deltas to bytes per second, then multiply by 8 and divide by 1,000,000 for Mbps.
+
 #### system.network.packets
 - **Type:** Counter (Int64)
 - **Unit:** `1` (packets)
 - **Attributes:**
   - `device` - Network interface
   - `direction` - Direction (`receive`, `transmit`)
-- **Description:** Network packets transferred
+- **Description:** Network packets transferred (delta since last collection)
+- **Source:** `NetworkStats.Delta.RxPackets`, `NetworkStats.Delta.TxPackets`
 - **Datadog Queries:**
   ```
-  # Packets per second
+  # Packets per second on eth0
   rate(system.network.packets{device:eth0,direction:receive})
 
-  # Packet rate by direction
+  # Packet rate by direction across all interfaces
   rate(system.network.packets{*}) by {direction}
+
+  # Total packet rate
+  rate(system.network.packets{*})
   ```
 
 #### system.network.errors
@@ -309,15 +318,105 @@ Source: `NetworkStats` from `/proc/net/dev`
 - **Attributes:**
   - `device` - Network interface
   - `direction` - Direction (`receive`, `transmit`)
-- **Description:** Network transmission errors
+- **Description:** Network transmission errors (delta since last collection)
+- **Source:** `NetworkStats.Delta.RxErrors`, `NetworkStats.Delta.TxErrors`
 - **Datadog Queries:**
   ```
-  # Error rate
+  # Error rate on eth0
   rate(system.network.errors{device:eth0,direction:receive})
 
-  # Total network errors
+  # Error percentage (errors / packets)
+  rate(system.network.errors{device:eth0,direction:receive}) /
+  rate(system.network.packets{device:eth0,direction:receive}) * 100
+
+  # Total network error rate
   rate(system.network.errors{*})
   ```
+
+**Note:** High error rates (>0.1%) may indicate hardware issues or network congestion.
+
+#### system.network.dropped
+- **Type:** Counter (Int64)
+- **Unit:** `1` (packets)
+- **Attributes:**
+  - `device` - Network interface
+  - `direction` - Direction (`receive`, `transmit`)
+- **Description:** Network packets dropped by the kernel (delta since last collection)
+- **Source:** `NetworkStats.Delta.RxDropped`, `NetworkStats.Delta.TxDropped`
+- **Datadog Queries:**
+  ```
+  # Dropped packet rate
+  rate(system.network.dropped{device:eth0,direction:receive})
+
+  # Drop percentage (dropped / packets)
+  rate(system.network.dropped{device:eth0,direction:receive}) /
+  rate(system.network.packets{device:eth0,direction:receive}) * 100
+
+  # Interfaces with highest drop rate
+  rate(system.network.dropped{*}) by {device,direction}
+  ```
+
+**Note:** Drops indicate the kernel couldn't process packets fast enough. Common causes: buffer overflow, resource limits, or application not reading data quickly enough.
+
+#### system.network.interface.speed
+- **Type:** Gauge (Int64)
+- **Unit:** `Mbit/s` (megabits per second)
+- **Attributes:**
+  - `device` - Network interface
+- **Description:** Network interface link speed (instantaneous value)
+- **Source:** `NetworkStats.Speed` from `/sys/class/net/[interface]/speed`
+- **Datadog Queries:**
+  ```
+  # Current link speed
+  avg:system.network.interface.speed{device:eth0}
+
+  # Interfaces by speed
+  avg:system.network.interface.speed{*} by {device}
+  ```
+
+**Note:** Value is 0 if link is down or speed detection not supported. This is a gauge (not a counter).
+
+#### system.network.interface.up
+- **Type:** Gauge (Int64)
+- **Unit:** `1` (binary state)
+- **Attributes:**
+  - `device` - Network interface
+- **Description:** Network interface operational state: 1 if up, 0 if down (instantaneous value)
+- **Source:** `NetworkStats.OperState` from `/sys/class/net/[interface]/operstate`
+- **Datadog Queries:**
+  ```
+  # Interface status
+  avg:system.network.interface.up{device:eth0}
+
+  # Count of down interfaces
+  count_nonzero(avg:system.network.interface.up{*} < 0.5)
+
+  # Alert on interface down
+  avg:system.network.interface.up{device:eth0} < 0.5
+  ```
+
+**Note:** Binary gauge for easier alerting (0/1 instead of string states).
+
+#### system.network.interface.carrier
+- **Type:** Gauge (Int64)
+- **Unit:** `1` (binary state)
+- **Attributes:**
+  - `device` - Network interface
+- **Description:** Network interface carrier detection: 1 if carrier detected, 0 if not (instantaneous value)
+- **Source:** `NetworkStats.LinkDetected` from `/sys/class/net/[interface]/carrier`
+- **Datadog Queries:**
+  ```
+  # Carrier status
+  avg:system.network.interface.carrier{device:eth0}
+
+  # Interfaces without carrier
+  count_nonzero(avg:system.network.interface.carrier{*} < 0.5)
+
+  # Alert on carrier loss
+  avg:system.network.interface.carrier{device:eth0} < 0.5
+  ```
+
+**Note:** Carrier detection indicates physical layer connectivity (cable connected, link negotiation successful).
 
 ### TCP Connection Metrics
 Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/proc/net/netstat`
