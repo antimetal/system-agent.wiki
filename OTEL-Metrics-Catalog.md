@@ -1120,7 +1120,7 @@ Process data is fundamentally better suited for logs:
 
 ### Process Log Format
 
-The agent implements "`top`-like" behavior: every 30s (configurable), it captures a snapshot of all processes, selects the **top 20 by CPU%**, and exports each as a structured OTEL log entry.
+The agent implements "`top`-like" behavior: every 30s (configurable), the **Process Collector** captures and sorts all processes by CPU%, then limits to the **top 20** (configurable via `TopProcessCount`). The OTEL log transformer receives these pre-sorted, pre-limited processes and exports each as a structured OTEL log entry.
 
 #### Log Entry Structure
 
@@ -1310,9 +1310,10 @@ Future enhancement: Configurable top-N count, sort criteria, and field selection
 
 ### Implementation Details
 
-- **Source:** `internal/metrics/consumers/otel/log_transformer.go`
-- **Collector:** Process collector (`pkg/performance/collectors/process.go`)
-- **Selection algorithm:** Top-N by CPU% using partial sort
+- **Transformer:** `internal/metrics/consumers/otel/log_transformer.go` - Converts process snapshots to OTEL logs
+- **Collector:** `pkg/performance/collectors/process.go` - Handles process collection, sorting, and top-N selection
+- **Selection:** Process collector sorts by CPU% and limits to `TopProcessCount` (default 20)
+- **Architecture:** Transformer consumes pre-sorted, pre-limited processes (no re-sorting)
 - **Attributes:** Follow OTEL semantic conventions for process telemetry
 - **Emit frequency:** Every process collection interval (typically 30s)
 
