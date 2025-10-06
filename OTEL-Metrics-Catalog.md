@@ -57,6 +57,8 @@ Source: `LoadStats` from `/proc/loadavg` and `/proc/stat`
 ### Memory Metrics
 Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 
+**Note:** Most memory metrics are gauges (instantaneous values). Only swap I/O uses delta calculations for proper counter semantics.
+
 #### system.memory.usage
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
@@ -66,26 +68,274 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
   - `available` - Available memory for new applications
   - `buffers` - Buffer cache
   - `cached` - Page cache
-  - `processes` - Total memory used by processes (from ProcessStats aggregation)
-- **Description:** Memory usage by state
+- **Description:** Memory usage by state (instantaneous value)
+- **Source:** `MemoryStats.MemFree`, `MemTotal`, `MemAvailable`, `Buffers`, `Cached`
 - **Datadog Queries:**
   ```
   # Used memory
   avg:system.memory.usage{state:used,host.name:my-node}
 
   # Available memory percentage
-  (avg:system.memory.usage{state:available} / avg:system.memory.usage{state:available} + avg:system.memory.usage{state:used}) * 100
+  (avg:system.memory.usage{state:available} /
+   (avg:system.memory.usage{state:available} + avg:system.memory.usage{state:used})) * 100
 
-  # Process memory
-  avg:system.memory.usage{state:processes}
+  # Memory pressure indicator
+  avg:system.memory.usage{state:used} /
+  (avg:system.memory.usage{state:used} + avg:system.memory.usage{state:available})
   ```
 
 #### system.memory.swap_usage
 - **Type:** Gauge (Int64)
-- **Unit:** `By`
+- **Unit:** `By` (bytes)
 - **Attributes:** `state` (`free`, `used`)
-- **Description:** Swap space usage
-- **Datadog Query:** `avg:system.memory.swap_usage{state:used,host.name:*}`
+- **Description:** Swap space usage (instantaneous value)
+- **Source:** `MemoryStats.SwapFree`, `SwapTotal`
+- **Datadog Query:**
+  ```
+  # Swap usage
+  avg:system.memory.swap_usage{state:used}
+
+  # Swap usage percentage
+  avg:system.memory.swap_usage{state:used} /
+  (avg:system.memory.swap_usage{state:used} + avg:system.memory.swap_usage{state:free}) * 100
+  ```
+
+#### system.memory.swap.cached
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Memory that was swapped out and is now back in RAM (instantaneous value)
+- **Source:** `MemoryStats.SwapCached`
+- **Datadog Query:**
+  ```
+  # Swap cached memory
+  avg:system.memory.swap.cached{*}
+  ```
+
+**Note:** High values indicate pages were swapped out but brought back into RAM (thrashing indicator).
+
+#### system.memory.swap.io
+- **Type:** Counter (Int64)
+- **Unit:** `1` (pages)
+- **Attributes:** `direction` (`in`, `out`)
+- **Description:** Pages swapped in/out (delta since last collection)
+- **Source:** `MemoryStats.Delta.SwapIn`, `Delta.SwapOut` from `/proc/vmstat`
+- **Datadog Queries:**
+  ```
+  # Swap in rate (pages/sec)
+  rate(system.memory.swap.io{direction:in})
+
+  # Swap out rate (pages/sec)
+  rate(system.memory.swap.io{direction:out})
+
+  # Total swap activity
+  rate(system.memory.swap.io{*})
+  ```
+
+**Note:** Non-zero values indicate active swapping. Sustained swapping degrades performance significantly.
+
+#### system.memory.active
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Memory used recently (instantaneous value)
+- **Source:** `MemoryStats.Active`
+- **Datadog Query:**
+  ```
+  # Active memory
+  avg:system.memory.active{*}
+  ```
+
+#### system.memory.inactive
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Memory not used recently (instantaneous value)
+- **Source:** `MemoryStats.Inactive`
+- **Datadog Query:**
+  ```
+  # Inactive memory
+  avg:system.memory.inactive{*}
+
+  # Active/Inactive ratio
+  avg:system.memory.active{*} / avg:system.memory.inactive{*}
+  ```
+
+**Note:** Inactive memory is a candidate for reclamation if system needs more memory.
+
+#### system.memory.dirty
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Memory waiting to be written back to disk (instantaneous value)
+- **Source:** `MemoryStats.Dirty`
+- **Datadog Query:**
+  ```
+  # Dirty pages
+  avg:system.memory.dirty{*}
+  ```
+
+**Note:** High values may indicate I/O bottleneck or large pending writes.
+
+#### system.memory.writeback
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Memory actively being written back to disk (instantaneous value)
+- **Source:** `MemoryStats.Writeback`
+- **Datadog Query:**
+  ```
+  # Writeback activity
+  avg:system.memory.writeback{*}
+  ```
+
+#### system.memory.anon_pages
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Non-file backed pages mapped into userspace (instantaneous value)
+- **Source:** `MemoryStats.AnonPages`
+- **Datadog Query:**
+  ```
+  # Anonymous pages
+  avg:system.memory.anon_pages{*}
+  ```
+
+**Note:** Includes heap, stack, and anonymous mmaps. Cannot be freed without swapping.
+
+#### system.memory.mapped
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Files mapped into memory (instantaneous value)
+- **Source:** `MemoryStats.Mapped`
+- **Datadog Query:**
+  ```
+  # Mapped files
+  avg:system.memory.mapped{*}
+  ```
+
+#### system.memory.shmem
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Shared memory (instantaneous value)
+- **Source:** `MemoryStats.Shmem`
+- **Datadog Query:**
+  ```
+  # Shared memory
+  avg:system.memory.shmem{*}
+  ```
+
+**Note:** Includes tmpfs, shared anonymous mappings, and System V shared memory.
+
+#### system.memory.slab
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:** `type` (`reclaimable`, `unreclaimable`)
+- **Description:** Kernel slab allocator memory by type (instantaneous value)
+- **Source:** `MemoryStats.SReclaimable`, `SUnreclaim`
+- **Datadog Queries:**
+  ```
+  # Reclaimable slab
+  avg:system.memory.slab{type:reclaimable}
+
+  # Unreclaimable slab
+  avg:system.memory.slab{type:unreclaimable}
+
+  # Total slab memory
+  avg:system.memory.slab{*}
+  ```
+
+**Note:** Reclaimable slab can be freed under memory pressure. Unreclaimable cannot.
+
+#### system.memory.kernel_stack
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Memory used by kernel stacks (instantaneous value)
+- **Source:** `MemoryStats.KernelStack`
+- **Datadog Query:**
+  ```
+  # Kernel stack memory
+  avg:system.memory.kernel_stack{*}
+  ```
+
+#### system.memory.page_tables
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Memory used by page tables (instantaneous value)
+- **Source:** `MemoryStats.PageTables`
+- **Datadog Query:**
+  ```
+  # Page table memory
+  avg:system.memory.page_tables{*}
+  ```
+
+**Note:** High values indicate many mappings or large virtual address space usage.
+
+#### system.memory.commit
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:** `type` (`limit`, `committed_as`)
+- **Description:** Memory commit statistics by type (instantaneous value)
+- **Source:** `MemoryStats.CommitLimit`, `CommittedAS`
+- **Datadog Queries:**
+  ```
+  # Commit limit
+  avg:system.memory.commit{type:limit}
+
+  # Actually committed
+  avg:system.memory.commit{type:committed_as}
+
+  # Overcommit ratio
+  avg:system.memory.commit{type:committed_as} / avg:system.memory.commit{type:limit}
+  ```
+
+**Note:** CommittedAS > CommitLimit indicates memory overcommit.
+
+#### system.memory.vmalloc
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:** `type` (`total`, `used`)
+- **Description:** Virtual memory allocator statistics by type (instantaneous value)
+- **Source:** `MemoryStats.VmallocTotal`, `VmallocUsed`
+- **Datadog Queries:**
+  ```
+  # Vmalloc total space
+  avg:system.memory.vmalloc{type:total}
+
+  # Vmalloc used space
+  avg:system.memory.vmalloc{type:used}
+
+  # Vmalloc utilization
+  avg:system.memory.vmalloc{type:used} / avg:system.memory.vmalloc{type:total}
+  ```
+
+#### system.memory.huge_pages
+- **Type:** Gauge (Int64)
+- **Unit:** `1` (count)
+- **Attributes:** `state` (`total`, `free`, `reserved`, `surplus`)
+- **Description:** HugePages by state (instantaneous value)
+- **Source:** `MemoryStats.HugePages_Total`, `HugePages_Free`, `HugePages_Rsvd`, `HugePages_Surp`
+- **Datadog Queries:**
+  ```
+  # Total hugepages
+  avg:system.memory.huge_pages{state:total}
+
+  # Free hugepages
+  avg:system.memory.huge_pages{state:free}
+
+  # Hugepages utilization
+  (avg:system.memory.huge_pages{state:total} - avg:system.memory.huge_pages{state:free}) /
+   avg:system.memory.huge_pages{state:total}
+  ```
+
+**Note:** Only exported if HugePages_Total > 0.
+
+#### system.memory.huge_pages.bytes
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Description:** Total memory consumed by huge pages (instantaneous value)
+- **Source:** `MemoryStats.Hugetlb`
+- **Datadog Query:**
+  ```
+  # HugeTLB memory
+  avg:system.memory.huge_pages.bytes{*}
+  ```
+
+**Note:** Only exported if HugePages_Total > 0. Includes all hugepage sizes.
 
 ### CPU Metrics
 Source: `CPUStats` from `/proc/stat`
