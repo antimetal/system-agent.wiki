@@ -72,6 +72,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 - [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture) - Event-driven metrics export architecture
 - [OpenTelemetry Integration](OpenTelemetry-Integration) - OTLP gRPC export configuration and usage
+- [OTEL Metrics Catalog](OTEL-Metrics-Catalog) - Complete reference of all exported OpenTelemetry metrics
 
 ### Integration
 

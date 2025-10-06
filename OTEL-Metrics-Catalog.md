@@ -1,0 +1,873 @@
+# OpenTelemetry Metrics Catalog
+
+Complete reference of all OpenTelemetry metrics exported by the Antimetal Agent, including metric names, types, units, tags, and Datadog query examples.
+
+## Overview
+
+The Antimetal Agent exports performance metrics via OpenTelemetry (OTEL) to observability platforms like Datadog. This catalog documents all available metrics, their semantics, and how to query them.
+
+### Standard Attributes (All Metrics)
+
+Every metric includes these attributes for filtering and aggregation:
+
+| Attribute | Description | Example |
+|-----------|-------------|---------|
+| `host.name` | Node name where metric was collected | `node-1`, `ip-10-0-1-42` |
+| `k8s.cluster.name` | Kubernetes cluster name | `prod-cluster`, `staging` |
+| `service.instance.id` | Service instance identifier | `performance-collector` |
+| `service.version` | Agent version | `1.0.0` |
+| `telemetry.distro.name` | Always `antimetal-agent` | Used to filter for our metrics |
+
+## Metric Categories
+
+### System Load Metrics
+Source: `LoadStats` from `/proc/loadavg` and `/proc/stat`
+
+#### system.cpu.load_average.1m
+- **Type:** Gauge (Float64)
+- **Unit:** `1` (dimensionless)
+- **Description:** System load average over 1 minute
+- **Datadog Query:** `avg:system.cpu.load_average.1m{host.name:my-node}`
+
+#### system.cpu.load_average.5m
+- **Type:** Gauge (Float64)
+- **Unit:** `1`
+- **Description:** System load average over 5 minutes
+- **Datadog Query:** `avg:system.cpu.load_average.5m{k8s.cluster.name:prod}`
+
+#### system.cpu.load_average.15m
+- **Type:** Gauge (Float64)
+- **Unit:** `1`
+- **Description:** System load average over 15 minutes
+- **Datadog Query:** `avg:system.cpu.load_average.15m{*}`
+
+#### system.processes.count
+- **Type:** Gauge (Int64)
+- **Unit:** `1`
+- **Attributes:** `state` (`running`)
+- **Description:** Number of processes by state
+- **Datadog Query:** `avg:system.processes.count{state:running,host.name:my-node}`
+
+#### system.uptime
+- **Type:** Gauge (Float64)
+- **Unit:** `s` (seconds)
+- **Description:** System uptime in seconds
+- **Datadog Query:** `avg:system.uptime{host.name:my-node}`
+
+### Memory Metrics
+Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
+
+#### system.memory.usage
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:** `state` - Memory state
+  - `free` - Free memory
+  - `used` - Used memory (MemTotal - MemAvailable)
+  - `available` - Available memory for new applications
+  - `buffers` - Buffer cache
+  - `cached` - Page cache
+  - `processes` - Total memory used by processes (from ProcessStats aggregation)
+- **Description:** Memory usage by state
+- **Datadog Queries:**
+  ```
+  # Used memory
+  avg:system.memory.usage{state:used,host.name:my-node}
+
+  # Available memory percentage
+  (avg:system.memory.usage{state:available} / avg:system.memory.usage{state:available} + avg:system.memory.usage{state:used}) * 100
+
+  # Process memory
+  avg:system.memory.usage{state:processes}
+  ```
+
+#### system.memory.swap_usage
+- **Type:** Gauge (Int64)
+- **Unit:** `By`
+- **Attributes:** `state` (`free`, `used`)
+- **Description:** Swap space usage
+- **Datadog Query:** `avg:system.memory.swap_usage{state:used,host.name:*}`
+
+### CPU Metrics
+Source: `CPUStats` from `/proc/stat`
+
+#### system.cpu.utilization
+- **Type:** Gauge (Float64)
+- **Unit:** `1` (ratio 0.0-1.0, not percentage)
+- **Attributes:**
+  - `cpu` - CPU index as string (`"0"`, `"1"`, `"2"`, etc.)
+  - `state` - CPU state:
+    - `user` - Time in user mode
+    - `system` - Time in kernel mode
+    - `idle` - Idle time
+    - `iowait` - Time waiting for I/O
+    - `steal` - Time stolen in virtualized environment
+- **Description:** CPU time distribution as fraction of total CPU time
+- **Datadog Queries:**
+  ```
+  # CPU 0 user utilization as percentage
+  avg:system.cpu.utilization{cpu:0,state:user} * 100
+
+  # I/O wait across all CPUs
+  avg:system.cpu.utilization{state:iowait,host.name:my-node} by {cpu}
+
+  # Total busy time (100 - idle%)
+  (1 - avg:system.cpu.utilization{state:idle}) * 100
+  ```
+
+**Note:** Values are fractions (0.0-1.0), multiply by 100 for percentages.
+
+### Disk I/O Metrics
+Source: `DiskStats` from `/proc/diskstats`
+
+**Delta Calculation:** This collector uses delta calculations by default. Counters receive increments between collections, not cumulative values. See [Delta Calculation Requirements](#delta-calculation-requirements) for details.
+
+#### system.disk.operations
+- **Type:** Counter (Int64)
+- **Unit:** `1` (operations)
+- **Attributes:**
+  - `device` - Disk device name (`sda`, `nvme0n1`, etc.)
+  - `direction` - I/O direction (`read`, `write`)
+- **Description:** Completed disk I/O operations (delta since last collection)
+- **Source:** `DiskStats.Delta.ReadsCompleted`, `DiskStats.Delta.WritesCompleted`
+- **Datadog Queries:**
+  ```
+  # Read IOPS on sda
+  rate(system.disk.operations{device:sda,direction:read})
+
+  # Write IOPS across all disks
+  rate(system.disk.operations{direction:write}) by {device}
+
+  # Total IOPS
+  rate(system.disk.operations{*})
+  ```
+
+**Note:** Use `rate()` function to convert deltas to operations per second.
+
+#### system.disk.operations.merged
+- **Type:** Counter (Int64)
+- **Unit:** `1` (operations)
+- **Attributes:**
+  - `device` - Disk device name
+  - `direction` - I/O direction (`read`, `write`)
+- **Description:** Disk I/O operations merged before queuing (delta since last collection)
+- **Source:** `DiskStats.Delta.ReadsMerged`, `DiskStats.Delta.WritesMerged`
+- **Datadog Queries:**
+  ```
+  # Merge efficiency ratio (merged ops / total ops)
+  rate(system.disk.operations.merged{device:sda,direction:read}) /
+  rate(system.disk.operations{device:sda,direction:read})
+
+  # Merged operations per second
+  rate(system.disk.operations.merged{*}) by {device,direction}
+  ```
+
+**Note:** High merge ratios indicate sequential I/O patterns and effective I/O scheduler optimization.
+
+#### system.disk.io
+- **Type:** Counter (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:**
+  - `device` - Disk device name
+  - `direction` - I/O direction (`read`, `write`)
+- **Description:** Disk I/O bytes transferred (delta since last collection, sectors × 512)
+- **Source:** `DiskStats.Delta.SectorsRead * 512`, `DiskStats.Delta.SectorsWritten * 512`
+- **Datadog Queries:**
+  ```
+  # Read throughput in bytes/sec
+  rate(system.disk.io{device:sda,direction:read})
+
+  # Write throughput in MB/sec
+  rate(system.disk.io{device:nvme0n1,direction:write}) / 1024 / 1024
+
+  # Total disk throughput
+  rate(system.disk.io{*}) by {device,direction}
+  ```
+
+#### system.disk.io.time
+- **Type:** Counter (Int64)
+- **Unit:** `ms` (milliseconds)
+- **Attributes:**
+  - `device` - Disk device name
+  - `direction` - I/O direction (`read`, `write`)
+- **Description:** Time spent on disk I/O operations (delta since last collection)
+- **Source:** `DiskStats.Delta.ReadTime`, `DiskStats.Delta.WriteTime`
+- **Datadog Queries:**
+  ```
+  # Average read latency (ms per operation)
+  rate(system.disk.io.time{device:sda,direction:read}) /
+  rate(system.disk.operations{device:sda,direction:read})
+
+  # Average write latency
+  rate(system.disk.io.time{device:nvme0n1,direction:write}) /
+  rate(system.disk.operations{device:nvme0n1,direction:write})
+
+  # Total I/O time per second (utilization indicator)
+  rate(system.disk.io.time{*}) by {device,direction}
+  ```
+
+**Note:** Average latency calculation is `time / operations`. Values >> 10ms may indicate I/O bottlenecks.
+
+#### system.disk.io.in_progress
+- **Type:** Gauge (Int64)
+- **Unit:** `1` (operations)
+- **Attributes:**
+  - `device` - Disk device name
+- **Description:** I/O operations currently in progress (instantaneous value)
+- **Source:** `DiskStats.IOsInProgress`
+- **Datadog Queries:**
+  ```
+  # Current queue depth
+  avg:system.disk.io.in_progress{device:sda}
+
+  # Maximum queue depth over time
+  max:system.disk.io.in_progress{device:sda}
+
+  # Average queue depth across all disks
+  avg:system.disk.io.in_progress{*} by {device}
+  ```
+
+**Note:** High values indicate disk saturation. This is a gauge (not a counter), representing the current queue depth.
+
+#### system.disk.io.active_time
+- **Type:** Counter (Int64)
+- **Unit:** `ms` (milliseconds)
+- **Attributes:**
+  - `device` - Disk device name
+- **Description:** Time disk was active doing I/O (delta since last collection)
+- **Source:** `DiskStats.Delta.IOTime`
+- **Datadog Queries:**
+  ```
+  # Disk utilization percentage (active time / collection interval)
+  rate(system.disk.io.active_time{device:sda}) / 10  # Assuming 10s collection interval
+
+  # Busy devices
+  rate(system.disk.io.active_time{*}) by {device}
+  ```
+
+**Note:** IOTime is incremented when any I/O is in progress. Divide by collection interval (ms) to get utilization ratio.
+
+#### system.disk.io.weighted_time
+- **Type:** Counter (Int64)
+- **Unit:** `ms` (milliseconds)
+- **Attributes:**
+  - `device` - Disk device name
+- **Description:** Weighted time spent on disk I/O (delta since last collection)
+- **Source:** `DiskStats.Delta.WeightedIOTime`
+- **Datadog Queries:**
+  ```
+  # Average weighted queue depth
+  rate(system.disk.io.weighted_time{device:sda}) /
+  rate(system.disk.io.active_time{device:sda})
+
+  # Devices with highest weighted I/O time
+  rate(system.disk.io.weighted_time{*}) by {device}
+  ```
+
+**Note:** WeightedIOTime accumulates based on queue depth. Higher values indicate deeper I/O queues and potential saturation.
+
+### Network Metrics
+Source: `NetworkStats` from `/proc/net/dev`
+
+#### system.network.io
+- **Type:** Counter (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:**
+  - `device` - Network interface name (`eth0`, `ens5`, etc.)
+  - `direction` - Traffic direction (`receive`, `transmit`)
+- **Description:** Network bytes transferred
+- **Datadog Queries:**
+  ```
+  # Receive bandwidth on eth0 in Mbps
+  rate(system.network.io{device:eth0,direction:receive}) * 8 / 1000000
+
+  # Transmit bandwidth across all interfaces
+  rate(system.network.io{direction:transmit}) by {device}
+
+  # Total network traffic
+  rate(system.network.io{*})
+  ```
+
+#### system.network.packets
+- **Type:** Counter (Int64)
+- **Unit:** `1` (packets)
+- **Attributes:**
+  - `device` - Network interface
+  - `direction` - Direction (`receive`, `transmit`)
+- **Description:** Network packets transferred
+- **Datadog Queries:**
+  ```
+  # Packets per second
+  rate(system.network.packets{device:eth0,direction:receive})
+
+  # Packet rate by direction
+  rate(system.network.packets{*}) by {direction}
+  ```
+
+#### system.network.errors
+- **Type:** Counter (Int64)
+- **Unit:** `1` (errors)
+- **Attributes:**
+  - `device` - Network interface
+  - `direction` - Direction (`receive`, `transmit`)
+- **Description:** Network transmission errors
+- **Datadog Queries:**
+  ```
+  # Error rate
+  rate(system.network.errors{device:eth0,direction:receive})
+
+  # Total network errors
+  rate(system.network.errors{*})
+  ```
+
+### TCP Connection Metrics
+Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/proc/net/netstat`
+
+#### system.network.connections
+- **Type:** Gauge (Int64)
+- **Unit:** `1` (connections)
+- **Attributes:**
+  - `protocol` - Always `tcp`
+  - `state` - TCP connection state:
+    - `ESTABLISHED` - Active established connections
+    - `SYN_SENT` - Outbound connection attempts
+    - `SYN_RECV` - Inbound connection attempts
+    - `FIN_WAIT1`, `FIN_WAIT2` - Connection closing states
+    - `TIME_WAIT` - Connections in time-wait (lingering)
+    - `CLOSE` - Closed connections
+    - `CLOSE_WAIT` - Passive close wait
+    - `LAST_ACK` - Last ACK state
+    - `LISTEN` - Listening sockets
+    - `CLOSING` - Simultaneous close
+- **Description:** Current TCP connection count by state
+- **Datadog Queries:**
+  ```
+  # Active connections
+  avg:system.network.connections{protocol:tcp,state:ESTABLISHED}
+
+  # TIME_WAIT connections (potential socket exhaustion indicator)
+  avg:system.network.connections{protocol:tcp,state:TIME_WAIT}
+
+  # Listening sockets
+  avg:system.network.connections{protocol:tcp,state:LISTEN}
+
+  # Connection states overview
+  avg:system.network.connections{protocol:tcp} by {state}
+  ```
+
+#### system.network.tcp.connection.opens
+- **Type:** Counter (Int64)
+- **Unit:** `1` (connections)
+- **Attributes:** `type` - Connection direction:
+  - `active` - Outbound connections initiated by this host
+  - `passive` - Inbound connections accepted by this host
+- **Description:** TCP connection openings by type (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Active connection establishment rate (outbound)
+  rate(system.network.tcp.connection.opens{type:active,host.name:my-node})
+
+  # Passive connection acceptance rate (inbound)
+  rate(system.network.tcp.connection.opens{type:passive,k8s.cluster.name:prod})
+
+  # Total connection establishment rate
+  rate(system.network.tcp.connection.opens{*})
+
+  # Compare active vs passive by host
+  rate(system.network.tcp.connection.opens{*}) by {host.name,type}
+  ```
+
+**Operational insight:** Active opens reveal outbound connection patterns (detecting unexpected egress); passive opens show inbound traffic distribution (load balancing, service health).
+
+#### system.network.tcp.connection.attempt_fails
+- **Type:** Counter (Int64)
+- **Unit:** `1` (connections)
+- **Description:** Failed TCP connection attempts (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Connection failure rate
+  rate(system.network.tcp.connection.attempt_fails{host.name:my-node})
+
+  # High failure rate alert
+  rate(system.network.tcp.connection.attempt_fails{*}) > 100
+  ```
+
+**Operational insight:** Spikes indicate network unreachability, firewall blocks, or service unavailability.
+
+#### system.network.tcp.connection.estab_resets
+- **Type:** Counter (Int64)
+- **Unit:** `1` (resets)
+- **Description:** TCP resets from established state (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Reset rate
+  rate(system.network.tcp.connection.estab_resets{host.name:*})
+
+  # Abnormal reset detection
+  anomalies(rate(system.network.tcp.connection.estab_resets{*}), 'basic', 2)
+  ```
+
+**Operational insight:** High reset rates suggest application crashes, network issues, or aggressive connection timeouts.
+
+#### system.network.tcp.connection.established
+- **Type:** Gauge (Int64)
+- **Unit:** `1` (connections)
+- **Description:** Current number of established TCP connections (instantaneous)
+- **Datadog Queries:**
+  ```
+  # Current established connections
+  avg:system.network.tcp.connection.established{host.name:my-node}
+
+  # Capacity planning - max established
+  max:system.network.tcp.connection.established{k8s.cluster.name:prod}
+  ```
+
+**Note:** Different from `system.network.connections{state:ESTABLISHED}` - this is a dedicated gauge from `/proc/net/snmp` CurrEstab field.
+
+#### system.network.tcp.segments
+- **Type:** Counter (Int64)
+- **Unit:** `1` (segments)
+- **Attributes:** `direction` - Traffic direction:
+  - `in` - Segments received
+  - `out` - Segments sent
+- **Description:** TCP segments transferred (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Inbound segment rate
+  rate(system.network.tcp.segments{direction:in,host.name:my-node})
+
+  # Outbound segment rate
+  rate(system.network.tcp.segments{direction:out})
+
+  # Total TCP traffic (segments/sec)
+  rate(system.network.tcp.segments{*})
+  ```
+
+#### system.network.tcp.retrans_segs
+- **Type:** Counter (Int64)
+- **Unit:** `1` (segments)
+- **Description:** TCP segments retransmitted (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Retransmission rate
+  rate(system.network.tcp.retrans_segs{host.name:my-node})
+
+  # Retransmission ratio (% of outbound segments)
+  (rate(system.network.tcp.retrans_segs{*}) /
+   rate(system.network.tcp.segments{direction:out})) * 100
+  ```
+
+**Operational insight:** Retransmission ratio > 1-2% suggests packet loss, congestion, or network path issues.
+
+#### system.network.tcp.errors
+- **Type:** Counter (Int64)
+- **Unit:** `1` (errors)
+- **Attributes:** `type` - Error type:
+  - `in_errors` - Inbound segment errors
+  - `out_resets` - Outbound RST segments sent
+  - `checksum_errors` - Segments with checksum failures
+- **Description:** TCP errors by type (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Inbound segment errors
+  rate(system.network.tcp.errors{type:in_errors})
+
+  # Checksum errors (possible hardware/network issues)
+  rate(system.network.tcp.errors{type:checksum_errors})
+
+  # All TCP errors
+  rate(system.network.tcp.errors{*}) by {type}
+  ```
+
+**Operational insight:** Checksum errors may indicate faulty NICs, cables, or switches; RST errors suggest abrupt connection terminations.
+
+#### system.network.tcp.syncookies
+- **Type:** Counter (Int64)
+- **Unit:** `1` (cookies)
+- **Attributes:** `result` - SYN cookie result:
+  - `sent` - SYN cookies sent (flood protection activated)
+  - `received` - SYN cookies received and validated
+  - `failed` - SYN cookies failed validation
+- **Description:** SYN cookies for SYN flood protection (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # SYN flood detection - cookies being sent
+  rate(system.network.tcp.syncookies{result:sent})
+
+  # SYN cookie success rate
+  (rate(system.network.tcp.syncookies{result:received}) /
+   rate(system.network.tcp.syncookies{result:sent})) * 100
+
+  # Failed SYN cookie validation
+  rate(system.network.tcp.syncookies{result:failed})
+  ```
+
+**Operational insight:** Non-zero `sent` rate indicates SYN flood attack or listen queue saturation; high `failed` rate suggests spoofed SYN packets.
+
+#### system.network.tcp.listen_issues
+- **Type:** Counter (Int64)
+- **Unit:** `1` (events)
+- **Attributes:** `type` - Issue type:
+  - `overflows` - Listen queue overflows
+  - `drops` - Connections dropped due to queue saturation
+- **Description:** TCP listen queue issues (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Listen queue overflow rate
+  rate(system.network.tcp.listen_issues{type:overflows})
+
+  # Connection drops due to backlog
+  rate(system.network.tcp.listen_issues{type:drops})
+
+  # Alert on listen queue saturation
+  rate(system.network.tcp.listen_issues{*}) > 10
+  ```
+
+**Operational insight:** Non-zero rates indicate `somaxconn` or application backlog too small; tune `net.core.somaxconn` and application listen backlog.
+
+#### system.network.tcp.retrans_detail
+- **Type:** Counter (Int64)
+- **Unit:** `1` (retransmissions)
+- **Attributes:** `type` - Retransmission type:
+  - `lost` - Lost retransmissions (RTO-based)
+  - `fast` - Fast retransmissions (3 duplicate ACKs)
+  - `slow_start` - Slow start retransmissions
+- **Description:** TCP retransmissions by recovery mechanism (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Fast retransmissions (typical recovery)
+  rate(system.network.tcp.retrans_detail{type:fast})
+
+  # Lost retransmissions (timeout-based, more severe)
+  rate(system.network.tcp.retrans_detail{type:lost})
+
+  # Retransmission breakdown
+  rate(system.network.tcp.retrans_detail{*}) by {type}
+  ```
+
+**Operational insight:** High `fast` retrans is normal under congestion; high `lost` retrans indicates severe packet loss or latency spikes.
+
+#### system.network.tcp.timeouts
+- **Type:** Counter (Int64)
+- **Unit:** `1` (timeouts)
+- **Description:** TCP retransmission timeouts (cumulative since boot)
+- **Datadog Queries:**
+  ```
+  # Timeout rate
+  rate(system.network.tcp.timeouts{host.name:my-node})
+
+  # High timeout alert
+  rate(system.network.tcp.timeouts{*}) > 50
+  ```
+
+**Operational insight:** Timeouts indicate severe packet loss or very high latency; investigate network path quality.
+
+### System Activity Metrics
+Source: `SystemStats` from `/proc/stat`
+
+#### system.interrupts
+- **Type:** Counter (Int64)
+- **Unit:** `1` (interrupts)
+- **Description:** Total hardware interrupts serviced (cumulative since boot)
+- **Datadog Query:**
+  ```
+  # Interrupts per second
+  rate(system.interrupts{host.name:my-node})
+  ```
+
+#### system.context_switches
+- **Type:** Counter (Int64)
+- **Unit:** `1` (switches)
+- **Description:** Total context switches (cumulative since boot)
+- **Datadog Query:**
+  ```
+  # Context switches per second
+  rate(system.context_switches{host.name:*})
+
+  # Compare across hosts
+  rate(system.context_switches{*}) by {host.name}
+  ```
+
+### Kernel Message Metrics
+Source: `KernelMessage` from `/dev/kmsg`
+
+#### system.kernel.messages
+- **Type:** Counter (Int64)
+- **Unit:** `1` (messages)
+- **Attributes:** `severity` - Kernel log severity:
+  - `severity_0` - Emergency (system unusable)
+  - `severity_1` - Alert (immediate action required)
+  - `severity_2` - Critical
+  - `severity_3` - Error
+  - `severity_4` - Warning
+  - `severity_5` - Notice
+  - `severity_6` - Info
+  - `severity_7` - Debug
+- **Description:** Kernel log message counts by severity
+- **Datadog Queries:**
+  ```
+  # Error messages per second
+  rate(system.kernel.messages{severity:severity_3})
+
+  # Critical and above
+  rate(system.kernel.messages{severity:severity_0})
+  + rate(system.kernel.messages{severity:severity_1})
+  + rate(system.kernel.messages{severity:severity_2})
+
+  # All kernel messages by severity
+  rate(system.kernel.messages{*}) by {severity}
+  ```
+
+**Note:** Kernel messages are also exported as OTEL logs for full message content.
+
+### NUMA Metrics
+Source: `NUMAStatistics` from `/sys/devices/system/node/`
+
+#### system.memory.usage (NUMA variant)
+- **Type:** Gauge (Int64)
+- **Unit:** `By` (bytes)
+- **Attributes:**
+  - `numa_node` - NUMA node ID as string (`"0"`, `"1"`, etc.)
+  - `state` - Always `free` (free memory on this node)
+- **Description:** Free memory per NUMA node
+- **Datadog Queries:**
+  ```
+  # Free memory on NUMA node 0
+  avg:system.memory.usage{numa_node:0,state:free}
+
+  # Free memory across all NUMA nodes
+  avg:system.memory.usage{numa_node:*,state:free} by {numa_node}
+
+  # NUMA memory imbalance detection
+  stddev:system.memory.usage{numa_node:*,state:free}
+  ```
+
+## Metrics NOT Exported
+
+The following collector types are **not** exported as time-series metrics. They are used as resource attributes or metadata:
+
+- **MetricTypeCPUInfo** - Static CPU hardware information
+- **MetricTypeMemoryInfo** - Static memory configuration
+- **MetricTypeDiskInfo** - Static disk hardware details
+- **MetricTypeNetworkInfo** - Static network interface configuration
+
+These info collectors provide context but don't generate time-series data.
+
+## Common Query Patterns
+
+### Aggregation Across Hosts
+
+```datadog
+# Average CPU utilization across cluster
+avg:system.cpu.utilization{state:user,k8s.cluster.name:prod} by {host.name}
+
+# Total network bandwidth for cluster
+sum:rate(system.network.io{direction:transmit,k8s.cluster.name:prod})
+
+# Memory usage percentage per node
+(avg:system.memory.usage{state:used} /
+ (avg:system.memory.usage{state:used} + avg:system.memory.usage{state:available})) * 100
+ by {host.name}
+```
+
+### Rate Calculations for Counters
+
+All counter metrics require `rate()` to get meaningful per-second values:
+
+```datadog
+# Disk write throughput in MB/s
+rate(system.disk.io{direction:write,device:sda}) / 1048576
+
+# Network packet rate
+rate(system.network.packets{device:eth0,direction:receive})
+
+# TCP connection establishment rate
+rate(system.network.connections{protocol:tcp,state:ESTABLISHED})
+```
+
+### Top-N Queries
+
+```datadog
+# Top 5 disks by write IOPS
+top(rate(system.disk.operations{direction:write}) by {device}, 5, 'mean', 'desc')
+
+# Top 3 network interfaces by bandwidth
+top(rate(system.network.io{direction:transmit}) by {device}, 3, 'mean', 'desc')
+```
+
+### Anomaly Detection
+
+```datadog
+# Detect abnormal CPU I/O wait
+anomalies(avg:system.cpu.utilization{state:iowait}, 'basic', 2)
+
+# Detect memory usage spikes
+anomalies(avg:system.memory.usage{state:used}, 'agile', 3)
+```
+
+## Metric Transformation Details
+
+### Field Mapping: Collector → OTEL
+
+| Collector Type | Struct Field | OTEL Metric | Transformation |
+|----------------|--------------|-------------|----------------|
+| LoadStats | Load1Min | system.cpu.load_average.1m | Direct value |
+| MemoryStats | MemFree | system.memory.usage{state:free} | kB → bytes (× 1024) |
+| CPUStats | User | system.cpu.utilization{state:user} | Time delta → fraction of total |
+| DiskStats | SectorsRead | system.disk.io{direction:read} | Sectors → bytes (× 512) |
+| NetworkStats | RxBytes | system.network.io{direction:receive} | Direct value |
+| TCPStats | ConnectionsByState["ESTABLISHED"] | system.network.connections{state:ESTABLISHED} | Direct count |
+
+### Unit Conversions
+
+- **Memory:** `/proc/meminfo` values in kB → multiply by 1024 for bytes
+- **Disk:** Sector counts → multiply by 512 for bytes
+- **CPU:** Time values (jiffies) → calculate fraction of total time
+- **Network:** Bytes and packets are direct from `/proc/net/dev`
+
+## Delta Calculation Requirements
+
+### Counter Metrics and Delta Mode
+
+All OTEL counter metrics exported by the Antimetal Agent use **delta values** rather than cumulative kernel counters. This ensures correct OpenTelemetry semantics where `counter.Add()` receives increments (deltas) instead of cumulative totals.
+
+**Why Delta Mode is Required:**
+
+OpenTelemetry counters expect:
+```go
+counter.Add(ctx, 10)  // "10 new events since last collection"
+counter.Add(ctx, 5)   // "5 more new events"
+// OTEL SDK maintains cumulative: 0 → 10 → 15
+```
+
+Without delta calculations:
+```go
+counter.Add(ctx, 1000)  // Cumulative value from /proc
+counter.Add(ctx, 1010)  // Next cumulative value
+// Result: 1000 + 1010 = 2010 (INCORRECT!)
+```
+
+### Configuration
+
+Delta mode is **enabled by default** in the performance manager:
+
+```go
+performance.DefaultDeltaConfig()
+// Returns: DeltaConfig{Mode: DeltaModeEnabled}
+```
+
+This ensures all counter metrics use delta values:
+- TCP counters: `stats.Delta.ActiveOpens`, `stats.Delta.RetransSegs`, etc.
+- Disk counters: `stats.Delta.ReadsCompleted`, `stats.Delta.SectorsRead`, etc.
+- Network counters: `stats.Delta.RxBytes`, `stats.Delta.TxPackets`, etc.
+- System counters: `stats.Delta.Interrupts`, `stats.Delta.ContextSwitches`
+
+### Gauge vs Counter Behavior
+
+**Gauges** use instantaneous values (no delta calculation needed):
+- `system.network.connections{state:ESTABLISHED}` - current connection count
+- `system.network.tcp.connection.established` - current established count
+- `system.memory.usage{state:free}` - current free memory
+
+**Counters** use delta values (change since last collection):
+- `system.network.tcp.connection.opens` - new connections opened (delta)
+- `system.disk.operations` - new I/O operations completed (delta)
+- `system.network.tcp.retrans_segs` - new retransmissions (delta)
+
+### First Collection Behavior
+
+On the **first collection**, delta data is not available (`stats.Delta == nil`):
+- Counter metrics are **skipped** (no baseline for delta calculation)
+- Gauge metrics are **exported** (instantaneous values don't need history)
+- Subsequent collections export counter deltas normally
+
+### Delta Calculation Internals
+
+The performance collectors use `DeltaCalculator` to compute deltas:
+
+1. **Store previous values** in collector state
+2. **Calculate delta** on each collection:
+   ```go
+   delta = currentValue - previousValue
+   ```
+3. **Handle counter resets** (e.g., system reboot):
+   - If `currentValue < previousValue`, counter reset detected
+   - Delta calculation skipped, new baseline established
+4. **Time-based rates** (optional):
+   ```go
+   ratePerSec = delta / collectionInterval.Seconds()
+   ```
+
+### Query Implications
+
+**Datadog queries work identically to Prometheus:**
+
+```datadog
+# Cumulative counter (OTEL SDK maintains this)
+system.network.tcp.connection.opens{type:active}
+
+# Rate per second (standard for all counters)
+rate(system.network.tcp.connection.opens{type:active})
+
+# Delta over time window
+increase(system.network.tcp.connection.opens{type:active}[5m])
+```
+
+This matches industry-standard observability platforms where:
+- Counters are always monotonically increasing
+- `rate()` is used to calculate per-second rates
+- The platform handles aggregation and rollups
+
+### Troubleshooting Delta Issues
+
+**Symptom:** Counter metrics not appearing
+- **Cause:** Delta mode disabled or first collection
+- **Solution:** Verify `DeltaConfig.Mode == DeltaModeEnabled` in logs
+
+**Symptom:** Counter values seem too high
+- **Cause:** Using cumulative values instead of deltas (bug)
+- **Solution:** Check transformer uses `stats.Delta.*` not `stats.*`
+
+**Symptom:** Gaps in counter data after restarts
+- **Cause:** Expected behavior - delta calculation resets baseline
+- **Solution:** Normal; counters resume after second collection
+
+## Troubleshooting
+
+### Metric Not Appearing in Datadog
+
+1. **Check telemetry distro filter:**
+   ```
+   telemetry.distro.name:antimetal-agent
+   ```
+
+2. **Verify collector is enabled:**
+   Check agent logs for collector initialization
+
+3. **Check metric type:**
+   - Counters need `rate()` function
+   - Gauges show instant values
+
+4. **Verify attribute spelling:**
+   - Use exact values: `state:user` not `state:User`
+   - Device names are case-sensitive: `device:sda` not `device:SDA`
+
+### High Cardinality Issues
+
+If Datadog shows cardinality warnings:
+
+- **CPU metrics:** High cardinality from `cpu` tag (one per core)
+- **Disk metrics:** High cardinality from `device` tag
+- **Network metrics:** High cardinality from `device` tag
+
+**Solution:** Use aggregation and filtering to reduce cardinality:
+```datadog
+# Instead of: avg:system.cpu.utilization{*} by {cpu}
+# Use:        avg:system.cpu.utilization{*}  # Aggregate across CPUs
+```
+
+## References
+
+- [OpenTelemetry Integration](OpenTelemetry-Integration) - OTEL configuration and setup
+- [Performance Collectors](Performance-Collectors) - Collector implementation details
+- [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture) - How metrics flow through the system
+- Code reference: `internal/metrics/consumers/otel/transformer.go` - Metric transformation logic
