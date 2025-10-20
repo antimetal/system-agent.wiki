@@ -306,6 +306,18 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: spec.nodeName
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POD_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
         - name: HOST_PROC
           value: "/host/proc"
         - name: HOST_SYS
@@ -391,6 +403,107 @@ Deploy with:
 kubectl apply -f namespace.yaml
 kubectl apply -f .
 ```
+
+## Pod Metadata via Downward API
+
+Starting from System Agent v2.0.0, the agent uses Kubernetes Downward API to capture pod metadata for Instance resource publishing to CloudInventory. This enables proper agent identification and Pod → Instance relationship tracking.
+
+### Environment Variables Configuration
+
+The following environment variables are configured via the Downward API:
+
+```yaml
+env:
+- name: POD_NAME
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.name
+- name: POD_NAMESPACE
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.namespace
+- name: POD_UID
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.uid
+```
+
+### Purpose and Benefits
+
+1. **Instance Resource Publishing**: The agent publishes an Instance resource to CloudInventory at startup, containing build info, kernel version, cgroup capabilities, and supported collectors.
+
+2. **Pod → Instance Relationships**: Creates a `kubernetes.v1.RegisteredAs` relationship linking the agent pod to its Instance resource.
+
+3. **Multi-Instance Support**: Enables scenarios with multiple agents per node (e.g., different agent versions for testing).
+
+4. **Fleet Management**: CloudInventory can track agent versions, capabilities, and distribution across the cluster.
+
+5. **Graceful Degradation**: When not running in Kubernetes (e.g., bare metal), these variables are empty and the agent operates without Pod relationships.
+
+### Complete Environment Variable Set
+
+For a production deployment, configure all required environment variables:
+
+```yaml
+env:
+# Node identification
+- name: NODE_NAME
+  valueFrom:
+    fieldRef:
+      fieldPath: spec.nodeName
+
+# Pod metadata (v2.0.0+)
+- name: POD_NAME
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.name
+- name: POD_NAMESPACE
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.namespace
+- name: POD_UID
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.uid
+
+# Cluster identification
+- name: CLUSTER_NAME
+  value: "production-cluster"
+
+# Host filesystem paths
+- name: HOST_PROC
+  value: "/host/proc"
+- name: HOST_SYS
+  value: "/host/sys"
+- name: HOST_DEV
+  value: "/host/dev"
+```
+
+### Verification
+
+To verify Pod metadata is properly configured:
+
+```bash
+# Check environment variables in running pod
+kubectl exec -n antimetal-system deployment/antimetal-agent -- env | grep POD_
+
+# Expected output:
+# POD_NAME=antimetal-agent-7d8c9b6f5-x2m4k
+# POD_NAMESPACE=antimetal-system
+# POD_UID=a1b2c3d4-e5f6-g7h8-i9j0-k1l2m3n4o5p6
+
+# Check agent logs for Instance resource creation
+kubectl logs -n antimetal-system -l app=antimetal-agent | grep -i instance
+
+# Look for messages like:
+# "Publishing Instance resource to CloudInventory"
+# "Created Pod → Instance relationship"
+```
+
+### Related Documentation
+
+- [Environment Configuration](Environment-Configuration) - Complete environment variable reference
+- [Resource Types](Resource-Types) - Instance resource and relationship details
 
 ## Cloud-Specific Deployments
 

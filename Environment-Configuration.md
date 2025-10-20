@@ -99,6 +99,36 @@ type HostPaths struct {
 - **Set By**: Deployment configuration
 - **Example**: `CLUSTER_NAME=production-us-east-1`
 
+### POD_NAME
+
+- **Purpose**: Pod name from Kubernetes downward API
+- **Default**: Empty string (no fallback - gracefully degrades when not running in Kubernetes)
+- **Set By**: Kubernetes Downward API: `fieldRef.fieldPath: metadata.name`
+- **Usage**: Used to create Pod → Instance relationships in CloudInventory for agent identification
+- **Example**: `POD_NAME=antimetal-agent-zk7l7`
+- **Required For**: Instance resource publishing in Kubernetes environments
+- **Availability**: System Agent v2.0.0+
+
+### POD_NAMESPACE
+
+- **Purpose**: Pod namespace from Kubernetes downward API
+- **Default**: Empty string (no fallback - gracefully degrades when not running in Kubernetes)
+- **Set By**: Kubernetes Downward API: `fieldRef.fieldPath: metadata.namespace`
+- **Usage**: Used to properly scope Pod → Instance relationships in multi-namespace deployments
+- **Example**: `POD_NAMESPACE=antimetal-system`
+- **Required For**: Proper namespace scoping of Instance resources
+- **Availability**: System Agent v2.0.0+
+
+### POD_UID
+
+- **Purpose**: Pod UID from Kubernetes downward API
+- **Default**: Empty string (no fallback - gracefully degrades when not running in Kubernetes)
+- **Set By**: Kubernetes Downward API: `fieldRef.fieldPath: metadata.uid`
+- **Usage**: Unique identifier for the pod, used for unambiguous Pod → Instance relationships
+- **Example**: `POD_UID=1a2b3c4d-5e6f-7g8h-9i0j-1k2l3m4n5o6p`
+- **Required For**: Unique pod identification in Instance relationships
+- **Availability**: System Agent v2.0.0+
+
 ### HOST_PROC
 
 - **Purpose**: Path to the `/proc` filesystem
@@ -142,6 +172,18 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: spec.nodeName
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POD_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
         - name: CLUSTER_NAME
           value: "production-cluster"
         - name: HOST_PROC

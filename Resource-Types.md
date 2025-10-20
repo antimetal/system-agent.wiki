@@ -103,6 +103,30 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
   - Status (replicas, ready replicas)
   - Owner references (usually Deployment)
 
+## Agent Resources
+
+### Instance
+
+- **API Version**: antimetal.agent.v1
+- **Kind**: Instance
+- **Purpose**: Represents a running system-agent process
+- **Resource Name**: Base64-encoded UUID v7 (ensures uniqueness and time-ordering)
+- **Collected Fields**:
+  - Metadata (name, labels, annotations)
+  - Build information (version, commit, build date)
+  - Kernel version and OS information
+  - Cgroup information (version, mode, capabilities)
+  - Supported collectors and their capabilities
+  - Runtime environment details
+- **Collection Behavior**: Published once at agent startup to CloudInventory
+- **Availability**: System Agent v2.0.0+
+
+**Key Characteristics**:
+- Enables agent discovery and capability detection
+- Provides version tracking across fleet
+- Supports graceful degradation when not in Kubernetes (no Pod relationship)
+- Allows CloudInventory to understand agent capabilities per node
+
 ## Performance Metrics
 
 ### System Metrics
@@ -292,6 +316,20 @@ filters:
 - Service --> Endpoints
 - Node --> Pod
 
+### Agent Relationships
+
+#### Instance Relationships
+
+- **Pod → Instance** (`kubernetes.v1.RegisteredAs`): Indicates that a Pod (the system-agent pod) is registered as this Instance resource
+- **SystemNode → Instance** (`antimetal.runtime.v1.Contains`): Bidirectional relationship indicating a node contains an agent instance
+- **Instance → SystemNode** (`antimetal.runtime.v1.ContainedBy`): Bidirectional relationship indicating an instance runs on a specific node
+
+These relationships enable:
+- Tracking which agent instances are running on which nodes
+- Correlating Kubernetes pod identity with agent instances
+- Understanding agent distribution across the cluster
+- Supporting multi-instance scenarios (e.g., multiple agents on same node)
+
 ### Cross-References
 
 Resources maintain references through:
@@ -300,6 +338,7 @@ Resources maintain references through:
 - Label selectors
 - Service endpoints
 - Node assignments
+- Agent instance registrations
 
 ## API Integration
 
