@@ -5,6 +5,7 @@
 The Container Graph Architecture provides a comprehensive runtime discovery and topology mapping system for containerized workloads. It builds a directed graph representing containers, processes, and their relationships, integrating seamlessly with the existing hardware graph to provide a complete view of the system from hardware to application layer.
 
 The graph architecture enables:
+
 - Multi-runtime container discovery (Docker, containerd, CRI-O, Podman)
 - Process-to-container mapping
 - Resource constraint tracking
@@ -226,6 +227,7 @@ Memory limits and NUMA bindings create allocation relationships:
 | Relationships | 500-5000 | ~100 bytes | N/A |
 
 **Typical System**:
+
 - 50 containers × 500 bytes = 25 KB
 - 500 processes × 200 bytes = 100 KB
 - 2000 relationships × 100 bytes = 200 KB

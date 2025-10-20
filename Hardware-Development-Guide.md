@@ -407,9 +407,9 @@ func readBatch(paths []string) (map[string][]byte, error) {
 
 ### Internal Documentation
 
-- [Performance Collectors Guide](Performance-Collectors.md)
-- [Resource Store Architecture](Resource-Store.md)
-- [Hardware Discovery](Hardware-Discovery-WIP.md)
+- [Performance Collectors Guide](Performance-Collectors)
+- [Resource Store Architecture](Resource-Store)
+- [Hardware Discovery](Hardware-Discovery)
 
 ### External Resources
 

@@ -21,7 +21,7 @@ The Runtime Graph feature adds container and process discovery with graph repres
 
 ### Components
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                  Container Discovery                        │
 │  (Cgroup filesystem scanning, multi-runtime support)       │
@@ -48,7 +48,7 @@ The Runtime Graph feature adds container and process discovery with graph repres
 │                    Resource Store                          │
 │   (BadgerDB - stores nodes and relationships)              │
 └─────────────────────────────────────────────────────────────┘
-```
+```text
 
 ### Data Flow
 
@@ -120,7 +120,7 @@ graph TB
     class NGINX_MASTER,NGINX_WORKER1,NGINX_WORKER2,POSTGRES_MAIN,POSTGRES_WRITER,REDIS_MAIN processNode
     class SYSTEMD systemProcess
     class KUBELET k8sProcess
-```
+```text
 
 ### Relationship Types in the Diagram
 
@@ -233,17 +233,17 @@ The container discovery system supports all major container runtimes through cgr
 
 **Cgroup v1 Search Paths:**
 
-```
+```text
 /sys/fs/cgroup/cpu/docker/          # Docker containers
 /sys/fs/cgroup/cpu/containerd/      # containerd containers  
 /sys/fs/cgroup/cpu/system.slice/    # systemd-managed containers
 /sys/fs/cgroup/cpu/machine.slice/   # systemd machines (Podman)
 /sys/fs/cgroup/cpu/crio/            # CRI-O containers
-```
+```text
 
 **Cgroup v2 Unified Hierarchy:**
 
-```
+```text
 /sys/fs/cgroup/                     # All containers in unified hierarchy
 ├── system.slice/
 │   ├── docker-abc123.scope         # Docker containers
@@ -251,7 +251,7 @@ The container discovery system supports all major container runtimes through cgr
 │   └── crio-ghi789.scope          # CRI-O containers
 └── machine.slice/
     └── libpod-jkl012.scope        # Podman containers
-```
+```text
 
 #### Container ID Extraction Patterns
 
@@ -271,7 +271,7 @@ The system handles various container ID formats:
 
 // Kubernetes pod paths
 "/kubepods.slice/kubepods-pod123.slice/abc123def456" → "abc123def456"
-```
+```text
 
 ### Cross-Cgroup Version Compatibility
 
@@ -296,7 +296,7 @@ The discovery system handles mixed environments where different runtimes use dif
 
 The system builds complete process trees using PPID (Parent Process ID) relationships:
 
-```
+```text
 systemd (PID: 1)
 ├── kubelet (PID: 4567, PPID: 1)
 ├── nginx-master (PID: 1234, PPID: 1)
@@ -304,7 +304,7 @@ systemd (PID: 1)
 │   └── nginx-worker (PID: 1236, PPID: 1234)
 └── postgres (PID: 2345, PPID: 1)
     └── postgres-writer (PID: 2346, PPID: 2345)
-```
+```text
 
 ### Process State Mapping
 
@@ -344,7 +344,7 @@ The runtime graph integrates with performance collectors for comprehensive proce
 
 ### Real-World Kubernetes Node
 
-```
+```text
 Runtime Graph Structure:
 ├── ContainerNode (pause-container-k8s-pod-abc123)
 │   └── [Contains] → ProcessNode (pause, PID: 5678)
@@ -363,7 +363,7 @@ Runtime Graph Structure:
     └── ProcessNode (nginx-master, PID: 1234)
         ├── [ParentOf] → ProcessNode (nginx-worker, PID: 1235)
         └── [ParentOf] → ProcessNode (nginx-worker, PID: 1236)
-```
+```text
 
 ### Container Discovery Results
 
@@ -377,13 +377,13 @@ Runtime Graph Structure:
 
 **Runtime Breakdown:**
 
-```
+```text
 Runtime Distribution:
 ├── containerd: 35 containers
 ├── docker: 6 containers  
 ├── cri-containerd: 2 containers
 └── unknown: 1 container
-```
+```text
 
 ## Cgroup Integration
 
@@ -393,24 +393,24 @@ Container resource limits are extracted from cgroup files:
 
 #### Cgroup v1 Files
 
-```
+```text
 /sys/fs/cgroup/cpu/docker/abc123/cpu.shares        → cpu_shares
 /sys/fs/cgroup/cpu/docker/abc123/cpu.cfs_quota_us  → cpu_quota_us  
 /sys/fs/cgroup/cpu/docker/abc123/cpu.cfs_period_us → cpu_period_us
 /sys/fs/cgroup/memory/docker/abc123/memory.limit_in_bytes → memory_limit_bytes
 /sys/fs/cgroup/cpuset/docker/abc123/cpuset.cpus    → cpuset_cpus
 /sys/fs/cgroup/cpuset/docker/abc123/cpuset.mems    → cpuset_mems
-```
+```text
 
 #### Cgroup v2 Files
 
-```
+```text
 /sys/fs/cgroup/system.slice/docker-abc123.scope/cpu.weight     → cpu_shares (converted)
 /sys/fs/cgroup/system.slice/docker-abc123.scope/cpu.max        → cpu_quota_us/cpu_period_us
 /sys/fs/cgroup/system.slice/docker-abc123.scope/memory.max     → memory_limit_bytes
 /sys/fs/cgroup/system.slice/docker-abc123.scope/cpuset.cpus    → cpuset_cpus
 /sys/fs/cgroup/system.slice/docker-abc123.scope/cpuset.mems    → cpuset_mems
-```
+```text
 
 ### Cgroup-to-Hardware Mapping (Planned)
 
@@ -418,17 +418,17 @@ Container hardware affinity will be determined by parsing cgroup constraints:
 
 **CPU Affinity:**
 
-```
+```text
 cpuset.cpus = "0-3,8" → Container runs on CPU cores 0, 1, 2, 3, 8
 Creates RunsOn relationships: Container → CPU Core 0, 1, 2, 3, 8
-```
+```text
 
 **NUMA Affinity:**
 
-```
+```text
 cpuset.mems = "0,1" → Container uses NUMA nodes 0 and 1
 Creates AllocatedTo relationships: Container → NUMA Node 0, 1
-```
+```text
 
 ## Performance Considerations
 
@@ -458,9 +458,9 @@ Creates AllocatedTo relationships: Container → NUMA Node 0, 1
 
 Link containers to their processes via cgroup membership:
 
-```
+```text
 Container → [Contains] → Process (via /proc/[pid]/cgroup)
-```
+```text
 
 **Implementation Plan:**
 
@@ -472,10 +472,10 @@ Container → [Contains] → Process (via /proc/[pid]/cgroup)
 
 Link containers to hardware resources via cgroup constraints:
 
-```
+```text
 Container → [RunsOn] → CPU Core (via cpuset.cpus)
 Container → [AllocatedTo] → NUMA Node (via cpuset.mems)
-```
+```text
 
 **Implementation Plan:**
 
@@ -487,11 +487,11 @@ Container → [AllocatedTo] → NUMA Node (via cpuset.mems)
 
 Bridge runtime graph with Kubernetes and hardware graphs:
 
-```
+```text
 K8s Pod → [ScheduledOn] → ContainerNode
 ContainerNode → [RunsOn] → SystemNode
 ProcessNode → [ExecutesOn] → CPUCoreNode
-```
+```text
 
 ### Extended Process Metrics
 

@@ -256,7 +256,7 @@ Exports performance and system metrics using OpenTelemetry standards:
 - Configurable retry logic and exponential backoff
 - Health monitoring and graceful degradation
 
-For detailed information, see [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture.md).
+For detailed information, see [Metrics Pipeline Architecture](Metrics-Pipeline-Architecture).
 
 ## Key Design Patterns
 

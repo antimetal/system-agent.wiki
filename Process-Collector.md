@@ -41,7 +41,7 @@ CollectorCapabilities{
     RequiresEBPF:       false,
     MinKernelVersion:   "2.6.0",
 }
-```
+```text
 
 ### Collection Strategy
 
@@ -101,14 +101,14 @@ The Process Collector returns `[]*performance.ProcessStats`. See the implementat
 antimetal-agent \
   --performance-top-process-count=50 \
   --performance-interval=2s
-```
+```text
 
 ### Via Environment Variables
 
 ```bash
 export PERFORMANCE_TOP_PROCESS_COUNT=50
 export PERFORMANCE_INTERVAL=2s
-```
+```text
 
 ### Configuration Options
 
@@ -126,7 +126,7 @@ config := performance.CollectionConfig{
     TopProcessCount:  30,        // Return top 30 processes
     Interval:         2 * time.Second,
 }
-```
+```text
 
 ## Platform Considerations
 
@@ -194,10 +194,10 @@ The collector now captures both the command name and full command line arguments
 
 This enables better process identification, especially for interpreted languages:
 
-```
+```text
 Command: "python3"
 Cmdline: "python3 /app/server.py --port 8080"
-```
+```text
 
 ### Integration with Container Discovery
 
@@ -311,7 +311,7 @@ With the new cpulist parsing functionality, the collector can track CPU affinity
     "InvoluntaryCtxt": 500
   }
 ]
-```
+```text
 
 
 ## Performance Impact

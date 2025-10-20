@@ -26,7 +26,7 @@ struct {
     __uint(type, BPF_MAP_TYPE_RINGBUF);
     __uint(max_entries, 8 * 1024 * 1024);  // 8MB buffer
 } events SEC(".maps");
-```
+```text
 
 #### Profile Event Structure (32 bytes)
 
@@ -40,7 +40,7 @@ struct profile_event {
     __u32 cpu;              // CPU number
     __u32 flags;            // event flags
 } __attribute__((packed));
-```
+```text
 
 ### Go Implementation
 
@@ -122,7 +122,7 @@ summary, err := profiler.GetEventSummary()
 
 // Find specific event
 event, err := profiler.FindEventByName("cpu-cycles")
-```
+```text
 
 ## Usage
 
@@ -168,13 +168,13 @@ for event := range eventChan {
     fmt.Printf("PID %d, CPU %d, Timestamp %d\n", 
         profileEvent.PID, profileEvent.CPU, profileEvent.Timestamp)
 }
-```
+```text
 
 ### Error Handling
 
 The profiler uses fail-fast design with actionable error messages:
 
-```
+```text
 failed to attach hardware perf event 'cpu-cycles'. This usually means:
 1. Running in a VM without PMU access
 2. Missing CAP_SYS_ADMIN or CAP_PERFMON capabilities
@@ -183,7 +183,7 @@ failed to attach hardware perf event 'cpu-cycles'. This usually means:
 Available events on this system: [cpu-clock, task-clock, page-faults, context-switches]
 
 To use software events, explicitly configure the profiler with events like 'cpu-clock' or 'task-clock'.
-```
+```text
 
 ## Platform Support
 
@@ -231,19 +231,19 @@ Provides compatible interface with error messages:
 
 ```bash
 go test ./pkg/performance/collectors -run TestProfiler
-```
+```text
 
 ### Integration Tests
 
 ```bash
 go test -tags=integration ./pkg/performance/collectors -run TestProfilerIntegration
-```
+```text
 
 ### Hardware Tests (Bare Metal)
 
 ```bash
 go test -tags=hardware ./pkg/performance/collectors -run TestProfilerHardware
-```
+```text
 
 ## Troubleshooting
 
@@ -278,7 +278,7 @@ perf list hw | head -5
 
 # Check kernel version
 uname -r
-```
+```text
 
 ### VM vs Bare Metal
 
@@ -319,7 +319,7 @@ performance.Register(performance.MetricTypeProfile,
         return NewProfiler(logger, config)
     },
 )
-```
+```text
 
 ### Data Types
 
@@ -339,7 +339,7 @@ type ProfileStats struct {
     Stacks         []ProfileStack
     Processes      map[int32]ProfileProcess
 }
-```
+```text
 
 ## Current Limitations
 

@@ -21,16 +21,16 @@ Docker organizes containers under a dedicated `docker` directory in each cgroup 
 
 **Path Pattern:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/docker/<container_id>/
-```
+```text
 
 **Example:**
 
-```
+```text
 /sys/fs/cgroup/memory/docker/e4b6c2d8a9f3.../
 /sys/fs/cgroup/cpu/docker/e4b6c2d8a9f3.../
-```
+```text
 
 **Characteristics:**
 
@@ -51,9 +51,9 @@ Containerd can operate in multiple modes, with different path patterns for each.
 
 **Path Pattern:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/system.slice/containerd-<container_id>.scope
-```
+```text
 
 **Characteristics:**
 
@@ -65,9 +65,9 @@ Containerd can operate in multiple modes, with different path patterns for each.
 
 **Path Pattern:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/kubepods.slice/kubepods-<qos>.slice/kubepods-<qos>-pod<pod_uid>.slice/cri-containerd-<container_id>.scope
-```
+```text
 
 Where `<qos>` is one of:
 
@@ -77,9 +77,9 @@ Where `<qos>` is one of:
 
 **Example:**
 
-```
+```text
 /sys/fs/cgroup/memory/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod7c5d8e9a_1234_5678_9abc_def012345678.slice/cri-containerd-abc123def456.scope
-```
+```text
 
 **References:**
 
@@ -95,21 +95,21 @@ CRI-O is the lightweight container runtime for Kubernetes.
 
 **Systemd Driver:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/machine.slice/crio-<container_id>.scope
-```
+```text
 
 **Cgroupfs Driver:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/crio/<container_id>
-```
+```text
 
 **Kubernetes Integration:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/kubepods.slice/kubepods-<qos>.slice/kubepods-<qos>-pod<pod_uid>.slice/crio-<container_id>.scope
-```
+```text
 
 **Characteristics:**
 
@@ -128,15 +128,15 @@ Podman supports both rootful and rootless containers with different cgroup organ
 
 **Rootful Path Pattern:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/machine.slice/libpod-<container_id>.scope
-```
+```text
 
 **Rootless Path Pattern:**
 
-```
+```text
 /sys/fs/cgroup/<subsystem>/user.slice/user-<uid>.slice/user@<uid>.service/user.slice/libpod-<container_id>.scope
-```
+```text
 
 **Characteristics:**
 
@@ -213,7 +213,7 @@ find /sys/fs/cgroup -name "*.scope" -o -name "docker" -o -name "containerd" | gr
 
 # Check specific container
 cat /sys/fs/cgroup/memory/docker/<container_id>/memory.usage_in_bytes
-```
+```text
 
 ## Related Documentation
 

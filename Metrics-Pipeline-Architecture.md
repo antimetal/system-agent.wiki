@@ -506,7 +506,7 @@ curl localhost:8080/healthz
 
 ## Related Documentation
 
-- [Performance Collectors](Performance-Collectors.md)
-- [OpenTelemetry Integration](OpenTelemetry-Integration.md)
-- [Configuration Guide](Configuration-Guide.md)
-- [Architecture Overview](Architecture-Overview.md)
+- [Performance Collectors](Performance-Collectors)
+- [OpenTelemetry Integration](OpenTelemetry-Integration)
+- [Configuration Guide](Configuration-Guide)
+- [Architecture Overview](Architecture-Overview)

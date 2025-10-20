@@ -65,7 +65,7 @@ kubectl get events -n antimetal-system --field-selector reason=Failed
 
 **Invalid API Key**
 
-```
+```text
 Error: intake authentication failed: invalid API key
 ```
 
@@ -84,7 +84,7 @@ kubectl rollout restart deployment/antimetal-agent -n antimetal-system
 
 **Network Connectivity Issues**
 
-```
+```text
 Error: failed to connect to intake service: dial tcp: i/o timeout
 ```
 
@@ -103,7 +103,7 @@ kubectl get networkpolicies -n antimetal-system
 
 **Insufficient Permissions**
 
-```
+```text
 Error: pods is forbidden: User "system:serviceaccount:antimetal-system:antimetal-agent" cannot list resource "pods"
 ```
 

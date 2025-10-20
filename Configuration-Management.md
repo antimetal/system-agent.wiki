@@ -399,6 +399,6 @@ After:
 
 ## Related Documentation
 
-- [Performance Manager](Performance-Manager.md) - Primary configuration consumer
-- [Architecture Overview](Architecture-Overview.md) - System architecture
-- [API Reference](API-Reference.md) - Configuration protobuf definitions
+- [Performance Manager](Performance-Manager) - Primary configuration consumer
+- [Architecture Overview](Architecture-Overview) - System architecture
+- [API Reference](API-Reference) - Configuration protobuf definitions

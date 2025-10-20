@@ -13,6 +13,7 @@ The discovery system consists of three primary components working in concert:
 ### 1. Discovery Engine (`pkg/containers/discovery.go`)
 
 The core discovery engine implements the low-level container detection logic:
+
 - **Runtime-agnostic discovery** through cgroup filesystem traversal
 - **Pattern matching** for container ID extraction from cgroup paths
 - **Runtime identification** from cgroup path structures
@@ -21,6 +22,7 @@ The core discovery engine implements the low-level container detection logic:
 ### 2. Container Manager (`internal/containers/manager.go`)
 
 The manager orchestrates the discovery process:
+
 - **Periodic discovery** with configurable intervals (default: 30 seconds)
 - **Snapshot collection** capturing container state at specific points in time
 - **Performance metrics** tracking discovery duration and success rates
@@ -29,6 +31,7 @@ The manager orchestrates the discovery process:
 ### 3. Graph Builder (`internal/containers/graph/builder.go`)
 
 The graph builder constructs the resource topology:
+
 - **Container node creation** in the resource store
 - **Process-to-container mapping** via cgroup analysis
 - **Hardware affinity relationships** based on cpuset constraints
@@ -94,6 +97,7 @@ func (d *Discovery) scanCgroupV1Directory(basePath string, cgroupVersion int) []
 ```
 
 **Path Patterns by Runtime:**
+
 - Docker: `/sys/fs/cgroup/*/docker/<container_id>`
 - Containerd: `/sys/fs/cgroup/*/system.slice/containerd-<container_id>.scope`
 - CRI-O: `/sys/fs/cgroup/*/machine.slice/crio-<container_id>.scope`
@@ -115,6 +119,7 @@ func (d *Discovery) scanCgroupV2Directory(basePath string, cgroupVersion int) []
 ```
 
 **Unified Hierarchy Patterns:**
+
 - Docker: `/sys/fs/cgroup/docker/<container_id>` or `/sys/fs/cgroup/system.slice/docker-<container_id>.scope`
 - Containerd: `/sys/fs/cgroup/system.slice/containerd-<container_id>.scope`
 - Kubernetes: `/sys/fs/cgroup/kubepods.slice/kubepods-<qos>.slice/kubepods-<qos>-pod<pod_uid>.slice/<runtime>-<container_id>.scope`
@@ -318,11 +323,13 @@ ls -la /var/run/*.sock /run/*.sock 2>/dev/null
 **Symptoms**: Discovery returns empty container list
 
 **Causes**:
+
 - Missing volume mounts in container deployment
 - Incorrect cgroup path
 - Permission issues
 
 **Solution**:
+
 ```bash
 # Verify cgroup mount
 mount | grep cgroup
@@ -339,10 +346,12 @@ find /sys/fs/cgroup -name "*docker*" -o -name "*containerd*"
 **Symptoms**: Containers labeled with incorrect runtime
 
 **Causes**:
+
 - Multiple runtimes with overlapping patterns
 - Custom cgroup drivers
 
 **Solution**:
+
 - Check detection order in code
 - Verify cgroup driver configuration
 - Review path patterns for conflicts
@@ -352,11 +361,13 @@ find /sys/fs/cgroup -name "*docker*" -o -name "*containerd*"
 **Symptoms**: Processes not associated with containers
 
 **Causes**:
+
 - Process exited between discovery and mapping
 - Permission denied reading /proc/[pid]/cgroup
 - Container using host PID namespace
 
 **Solution**:
+
 - Increase discovery frequency
 - Ensure proper permissions
 - Check container PID namespace configuration

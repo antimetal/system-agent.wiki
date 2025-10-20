@@ -35,25 +35,25 @@ Docker's cgroup v2 organization depends on the cgroup driver configuration.
 
 **Cgroupfs Driver:**
 
-```
+```text
 /sys/fs/cgroup/docker/<container_id>/
-```
+```text
 
 **Systemd Driver:**
 
-```
+```text
 /sys/fs/cgroup/system.slice/docker-<container_id>.scope/
-```
+```text
 
 **Example:**
 
-```
+```text
 # Cgroupfs
 /sys/fs/cgroup/docker/e4b6c2d8a9f3b7c1d2e3f4a5b6c7d8e9/
 
 # Systemd
 /sys/fs/cgroup/system.slice/docker-e4b6c2d8a9f3b7c1d2e3f4a5b6c7d8e9.scope/
-```
+```text
 
 **References:**
 
@@ -66,13 +66,13 @@ Kubernetes with containerd creates a complex hierarchy for QoS management.
 
 **Path Pattern:**
 
-```
+```text
 /sys/fs/cgroup/kubepods.slice/kubepods-<qos>.slice/kubepods-<qos>-pod<pod_uid>.slice/<runtime>-<container_id>.scope/
-```
+```text
 
 **QoS Classes Structure:**
 
-```
+```text
 /sys/fs/cgroup/
 ├── kubepods.slice/
 │   ├── kubepods-besteffort.slice/
@@ -84,13 +84,13 @@ Kubernetes with containerd creates a complex hierarchy for QoS management.
 │   └── kubepods-guaranteed.slice/
 │       └── kubepods-guaranteed-pod<uid>.slice/
 │           └── cri-containerd-<container_id>.scope/
-```
+```text
 
 **Real Example:**
 
-```
+```text
 /sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-podd0e4f6a8_9e5c_4d64_b550_3f31c68e99a2.slice/cri-containerd-4b5c8d9a6f7e3b2c1d0e9f8a7b6c5d4e3f2a1b0c.scope/
-```
+```text
 
 **References:**
 
@@ -104,15 +104,15 @@ CRI-O's cgroup v2 support is optimized for Kubernetes.
 
 **Standalone:**
 
-```
+```text
 /sys/fs/cgroup/machine.slice/crio-<container_id>.scope/
-```
+```text
 
 **With Kubernetes:**
 
-```
+```text
 /sys/fs/cgroup/kubepods.slice/kubepods-<qos>.slice/kubepods-<qos>-pod<pod_uid>.slice/crio-<container_id>.scope/
-```
+```text
 
 **Characteristics:**
 
@@ -131,21 +131,21 @@ Podman has different patterns for rootful vs rootless containers.
 
 **Rootful Containers:**
 
-```
+```text
 /sys/fs/cgroup/machine.slice/libpod-<container_id>.scope/
-```
+```text
 
 **Rootless Containers:**
 
-```
+```text
 /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/user.slice/libpod-<container_id>.scope/
-```
+```text
 
 **Example Rootless Path:**
 
-```
+```text
 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-8f3b7c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b.scope/
-```
+```text
 
 **Characteristics:**
 
@@ -164,15 +164,15 @@ Systemd-nspawn containers appear as machine slices.
 
 **Path Pattern:**
 
-```
+```text
 /sys/fs/cgroup/machine.slice/machine-<name>.scope/
-```
+```text
 
 **Example:**
 
-```
+```text
 /sys/fs/cgroup/machine.slice/machine-mycontainer.scope/
-```
+```text
 
 **References:**
 
@@ -193,7 +193,7 @@ cat /sys/fs/cgroup/cgroup.controllers
 # List controllers enabled for children
 cat /sys/fs/cgroup/docker/<container_id>/cgroup.subtree_control
 # Output: cpu memory pids
-```
+```text
 
 ### Delegation
 
@@ -203,7 +203,7 @@ Cgroup v2 has proper delegation support:
 # Check if cgroup is delegated
 cat /sys/fs/cgroup/docker/<container_id>/cgroup.type
 # Output: "domain" (delegated) or "normal"
-```
+```text
 
 ### Pressure Stall Information (PSI)
 
@@ -218,7 +218,7 @@ cat /sys/fs/cgroup/docker/<container_id>/memory.pressure
 
 # IO pressure
 cat /sys/fs/cgroup/docker/<container_id>/io.pressure
-```
+```text
 
 **References:**
 
@@ -254,7 +254,7 @@ def discover_containers_v2(base_path="/sys/fs/cgroup"):
                 })
     
     return containers
-```
+```text
 
 ## Migration from Cgroup v1 to v2
 
@@ -290,7 +290,7 @@ cat /sys/fs/cgroup/cgroup.controllers
 
 # Find all container cgroups
 find /sys/fs/cgroup -name "*.scope" -type d | grep -E "(docker|containerd|crio|libpod)"
-```
+```text
 
 ### Verify Container Detection
 
@@ -303,7 +303,7 @@ ls -la /sys/fs/cgroup/system.slice/ | grep docker
 
 # Verify container cgroup exists
 test -d /sys/fs/cgroup/system.slice/docker-<container_id>.scope && echo "Found"
-```
+```text
 
 ## Performance Considerations
 
@@ -337,7 +337,7 @@ Cgroup v2 offers better performance for container discovery:
 ```bash
 # Add systemd.unified_cgroup_hierarchy=1 to kernel cmdline
 # Reboot system
-```
+```text
 
 ### Issue: Permission Denied
 

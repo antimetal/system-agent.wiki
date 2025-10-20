@@ -704,6 +704,7 @@ This systematic approach ensures documentation quality while maintaining develop
 #### Examples
 
 ❌ **Incorrect - Includes History**:
+
 ```markdown
 The Performance Manager (previously known as Hardware Manager) coordinates...
 
@@ -713,6 +714,7 @@ BlorpManager was renamed from BlorpsManager to better reflect...
 ```
 
 ✅ **Correct - Current State Only**:
+
 ```markdown
 The Performance Manager coordinates the lifecycle of performance collectors...
 
@@ -724,6 +726,7 @@ BlorpManager handles the processing of blorp events...
 #### Exceptions
 
 Historical information is only appropriate when:
+
 1. **Breaking Changes**: In dedicated migration guides (separate from main docs)
 2. **API Versioning**: When documenting multiple supported API versions
 3. **Deprecation Notices**: Clear warnings about features being removed

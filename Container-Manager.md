@@ -7,6 +7,7 @@ The Container Manager (`internal/containers`) coordinates runtime discovery of c
 The Container Manager discovers containers across multiple runtime environments (Docker, containerd, CRI-O, Podman) and correlates them with processes to build a complete runtime topology. It works alongside the Hardware Manager to provide full system visibility.
 
 **Key Features:**
+
 - **Automatic Runtime Detection**: Discovers Docker, containerd, CRI-O, and Podman containers without configuration
 - **Process Correlation**: Maps processes to containers via cgroup membership
 - **Resource Limit Tracking**: Extracts CPU, memory, and cpuset limits from cgroups

@@ -122,6 +122,7 @@ The Antimetal System Agent collects and monitors various types of Kubernetes res
 - **Availability**: System Agent v2.0.0+
 
 **Key Characteristics**:
+
 - Enables agent discovery and capability detection
 - Provides version tracking across fleet
 - Supports graceful degradation when not in Kubernetes (no Pod relationship)
@@ -325,6 +326,7 @@ filters:
 - **Instance → SystemNode** (`antimetal.runtime.v1.ContainedBy`): Bidirectional relationship indicating an instance runs on a specific node
 
 These relationships enable:
+
 - Tracking which agent instances are running on which nodes
 - Correlating Kubernetes pod identity with agent instances
 - Understanding agent distribution across the cluster

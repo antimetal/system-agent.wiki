@@ -1,0 +1,81 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Pre-commit hook for System Agent Wiki
+# Prevents common documentation errors from being committed
+
+echo "🔍 Running wiki pre-commit checks..."
+
+# Get list of staged markdown files
+STAGED_MD_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep '\.md$' || true)
+
+if [ -z "$STAGED_MD_FILES" ]; then
+  echo "✅ No markdown files to check"
+  exit 0
+fi
+
+ERRORS_FOUND=0
+
+# Check 1: Detect .md extension in wiki links (violates Gollum format)
+echo "📝 Checking for .md extensions in wiki links..."
+for file in $STAGED_MD_FILES; do
+  # Skip documentation files that explain the rules (contain intentional examples)
+  if [ "$file" = "CLAUDE.md" ] || \
+     [ "$file" = "README.md" ] || \
+     [ "$file" = "QUICK-WINS-SUMMARY.md" ] || \
+     [ "$file" = "AUDIT-FIXES-2025-10-20.md" ] || \
+     echo "$file" | grep -q "^AUDIT-REPORT"; then
+    continue
+  fi
+
+  # Check for wiki-internal links with .md extension
+  # Pattern: [text](Something.md) or [text](Something-Else.md)
+  # Excludes: External links (http), anchors (#), and subdirectory paths with /
+  if grep -n '\[.*\]([A-Z][A-Za-z-]*\.md)' "$file" 2>/dev/null; then
+    echo "❌ ERROR in $file: Wiki link contains .md extension"
+    echo "   Wiki links should not include .md extension (Gollum format)"
+    echo "   Example: Use [Link](Page) not [Link](Page.md)"
+    ERRORS_FOUND=1
+  fi
+done
+
+# Check 2: Detect historical references (Current State Policy)
+echo "📜 Checking for historical references..."
+for file in $STAGED_MD_FILES; do
+  # Skip documentation files that explain the rules
+  if [ "$file" = "CLAUDE.md" ] || \
+     [ "$file" = "README.md" ] || \
+     [ "$file" = "QUICK-WINS-SUMMARY.md" ] || \
+     [ "$file" = "AUDIT-FIXES-2025-10-20.md" ] || \
+     echo "$file" | grep -q "^AUDIT-REPORT"; then
+    continue
+  fi
+
+  # Check for common historical reference patterns
+  if grep -nE "(previously (known as|called)|formerly|renamed from|renamed to|In v[0-9]|Before version)" "$file" 2>/dev/null; then
+    echo "⚠️  WARNING in $file: Historical reference detected"
+    echo "   Consider: Documentation should describe current state, not history"
+    echo "   See: CLAUDE.md Current State Policy"
+    # Don't fail commit, just warn
+  fi
+done
+
+# Check 3: Run markdownlint on staged files
+echo "🔧 Running markdownlint on staged files..."
+if command -v markdownlint >/dev/null 2>&1; then
+  echo "$STAGED_MD_FILES" | xargs markdownlint --config .markdownlint.json 2>&1 | head -20
+  # Don't fail on lint warnings, just show them
+else
+  echo "⚠️  markdownlint not found (install with: npm install)"
+fi
+
+# Exit with error if critical issues found
+if [ $ERRORS_FOUND -eq 1 ]; then
+  echo ""
+  echo "❌ Pre-commit check failed! Please fix errors above."
+  echo "   To bypass this check (not recommended): git commit --no-verify"
+  exit 1
+fi
+
+echo "✅ Pre-commit checks passed!"
+exit 0

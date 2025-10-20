@@ -157,7 +157,7 @@ if stats.Swap > 0 {
 
 Working set is the amount of memory that cannot be reclaimed:
 
-```
+```text
 WorkingSet = RSS + ActiveFile
 ```
 

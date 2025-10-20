@@ -216,15 +216,6 @@ The Performance Manager includes comprehensive tests:
 - Concurrent collector management tests
 - Configuration update scenarios
 
-## Migration from v1.0
-
-In v1.0, the Hardware Manager directly managed collectors. The v2.0 Performance Manager provides:
-
-- **Dynamic Configuration**: No hardcoded collector list
-- **Version Management**: Configuration versioning support
-- **Better Separation**: Clear boundaries between concerns
-- **Flexible Deployment**: Enable/disable collectors at runtime
-
 ## Source Code
 
 The implementation is located at:
@@ -234,7 +225,7 @@ The implementation is located at:
 
 ## Related Documentation
 
-- [Configuration Management](Configuration-Management.md) - Config system architecture
-- [Performance Collectors](Performance-Collectors.md) - Collector implementation
-- [Metrics Pipeline](Metrics-Pipeline-Architecture.md) - Event routing
-- [Architecture Overview](Architecture-Overview.md) - System architecture
+- [Configuration Management](Configuration-Management) - Config system architecture
+- [Performance Collectors](Performance-Collectors) - Collector implementation
+- [Metrics Pipeline](Metrics-Pipeline-Architecture) - Event routing
+- [Architecture Overview](Architecture-Overview) - System architecture

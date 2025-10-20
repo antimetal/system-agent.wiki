@@ -21,27 +21,32 @@ Every metric includes these attributes for filtering and aggregation:
 ## Metric Categories
 
 ### System Load Metrics
+
 Source: `LoadStats` from `/proc/loadavg` and `/proc/stat`
 
 #### system.cpu.load_average.1m
+
 - **Type:** Gauge (Float64)
 - **Unit:** `1` (dimensionless)
 - **Description:** System load average over 1 minute
 - **Datadog Query:** `avg:system.cpu.load_average.1m{host.name:my-node}`
 
 #### system.cpu.load_average.5m
+
 - **Type:** Gauge (Float64)
 - **Unit:** `1`
 - **Description:** System load average over 5 minutes
 - **Datadog Query:** `avg:system.cpu.load_average.5m{k8s.cluster.name:prod}`
 
 #### system.cpu.load_average.15m
+
 - **Type:** Gauge (Float64)
 - **Unit:** `1`
 - **Description:** System load average over 15 minutes
 - **Datadog Query:** `avg:system.cpu.load_average.15m{*}`
 
 #### system.processes.count
+
 - **Type:** Gauge (Int64)
 - **Unit:** `1`
 - **Attributes:** `state` (`running`)
@@ -49,17 +54,20 @@ Source: `LoadStats` from `/proc/loadavg` and `/proc/stat`
 - **Datadog Query:** `avg:system.processes.count{state:running,host.name:my-node}`
 
 #### system.uptime
+
 - **Type:** Gauge (Float64)
 - **Unit:** `s` (seconds)
 - **Description:** System uptime in seconds
 - **Datadog Query:** `avg:system.uptime{host.name:my-node}`
 
 ### Memory Metrics
+
 Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 
 **Note:** Most memory metrics are gauges (instantaneous values). Only swap I/O uses delta calculations for proper counter semantics.
 
 #### system.memory.usage
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:** `state` - Memory state
@@ -71,6 +79,7 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 - **Description:** Memory usage by state (instantaneous value)
 - **Source:** `MemoryStats.MemFree`, `MemTotal`, `MemAvailable`, `Buffers`, `Cached`
 - **Datadog Queries:**
+
   ```
   # Used memory
   avg:system.memory.usage{state:used,host.name:my-node}
@@ -85,12 +94,14 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
   ```
 
 #### system.memory.swap_usage
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:** `state` (`free`, `used`)
 - **Description:** Swap space usage (instantaneous value)
 - **Source:** `MemoryStats.SwapFree`, `SwapTotal`
 - **Datadog Query:**
+
   ```
   # Swap usage
   avg:system.memory.swap_usage{state:used}
@@ -101,11 +112,13 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
   ```
 
 #### system.memory.swap.cached
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Memory that was swapped out and is now back in RAM (instantaneous value)
 - **Source:** `MemoryStats.SwapCached`
 - **Datadog Query:**
+
   ```
   # Swap cached memory
   avg:system.memory.swap.cached{*}
@@ -114,12 +127,14 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** High values indicate pages were swapped out but brought back into RAM (thrashing indicator).
 
 #### system.memory.swap.io
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (pages)
 - **Attributes:** `direction` (`in`, `out`)
 - **Description:** Pages swapped in/out (delta since last collection)
 - **Source:** `MemoryStats.Delta.SwapIn`, `Delta.SwapOut` from `/proc/vmstat`
 - **Datadog Queries:**
+
   ```
   # Swap in rate (pages/sec)
   rate(system.memory.swap.io{direction:in})
@@ -134,22 +149,26 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** Non-zero values indicate active swapping. Sustained swapping degrades performance significantly.
 
 #### system.memory.active
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Memory used recently (instantaneous value)
 - **Source:** `MemoryStats.Active`
 - **Datadog Query:**
+
   ```
   # Active memory
   avg:system.memory.active{*}
   ```
 
 #### system.memory.inactive
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Memory not used recently (instantaneous value)
 - **Source:** `MemoryStats.Inactive`
 - **Datadog Query:**
+
   ```
   # Inactive memory
   avg:system.memory.inactive{*}
@@ -161,11 +180,13 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** Inactive memory is a candidate for reclamation if system needs more memory.
 
 #### system.memory.dirty
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Memory waiting to be written back to disk (instantaneous value)
 - **Source:** `MemoryStats.Dirty`
 - **Datadog Query:**
+
   ```
   # Dirty pages
   avg:system.memory.dirty{*}
@@ -174,22 +195,26 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** High values may indicate I/O bottleneck or large pending writes.
 
 #### system.memory.writeback
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Memory actively being written back to disk (instantaneous value)
 - **Source:** `MemoryStats.Writeback`
 - **Datadog Query:**
+
   ```
   # Writeback activity
   avg:system.memory.writeback{*}
   ```
 
 #### system.memory.anon_pages
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Non-file backed pages mapped into userspace (instantaneous value)
 - **Source:** `MemoryStats.AnonPages`
 - **Datadog Query:**
+
   ```
   # Anonymous pages
   avg:system.memory.anon_pages{*}
@@ -198,22 +223,26 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** Includes heap, stack, and anonymous mmaps. Cannot be freed without swapping.
 
 #### system.memory.mapped
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Files mapped into memory (instantaneous value)
 - **Source:** `MemoryStats.Mapped`
 - **Datadog Query:**
+
   ```
   # Mapped files
   avg:system.memory.mapped{*}
   ```
 
 #### system.memory.shmem
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Shared memory (instantaneous value)
 - **Source:** `MemoryStats.Shmem`
 - **Datadog Query:**
+
   ```
   # Shared memory
   avg:system.memory.shmem{*}
@@ -222,12 +251,14 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** Includes tmpfs, shared anonymous mappings, and System V shared memory.
 
 #### system.memory.slab
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:** `type` (`reclaimable`, `unreclaimable`)
 - **Description:** Kernel slab allocator memory by type (instantaneous value)
 - **Source:** `MemoryStats.SReclaimable`, `SUnreclaim`
 - **Datadog Queries:**
+
   ```
   # Reclaimable slab
   avg:system.memory.slab{type:reclaimable}
@@ -242,22 +273,26 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** Reclaimable slab can be freed under memory pressure. Unreclaimable cannot.
 
 #### system.memory.kernel_stack
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Memory used by kernel stacks (instantaneous value)
 - **Source:** `MemoryStats.KernelStack`
 - **Datadog Query:**
+
   ```
   # Kernel stack memory
   avg:system.memory.kernel_stack{*}
   ```
 
 #### system.memory.page_tables
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Memory used by page tables (instantaneous value)
 - **Source:** `MemoryStats.PageTables`
 - **Datadog Query:**
+
   ```
   # Page table memory
   avg:system.memory.page_tables{*}
@@ -266,12 +301,14 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** High values indicate many mappings or large virtual address space usage.
 
 #### system.memory.commit
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:** `type` (`limit`, `committed_as`)
 - **Description:** Memory commit statistics by type (instantaneous value)
 - **Source:** `MemoryStats.CommitLimit`, `CommittedAS`
 - **Datadog Queries:**
+
   ```
   # Commit limit
   avg:system.memory.commit{type:limit}
@@ -286,12 +323,14 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** CommittedAS > CommitLimit indicates memory overcommit.
 
 #### system.memory.vmalloc
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:** `type` (`total`, `used`)
 - **Description:** Virtual memory allocator statistics by type (instantaneous value)
 - **Source:** `MemoryStats.VmallocTotal`, `VmallocUsed`
 - **Datadog Queries:**
+
   ```
   # Vmalloc total space
   avg:system.memory.vmalloc{type:total}
@@ -304,12 +343,14 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
   ```
 
 #### system.memory.huge_pages
+
 - **Type:** Gauge (Int64)
 - **Unit:** `1` (count)
 - **Attributes:** `state` (`total`, `free`, `reserved`, `surplus`)
 - **Description:** HugePages by state (instantaneous value)
 - **Source:** `MemoryStats.HugePages_Total`, `HugePages_Free`, `HugePages_Rsvd`, `HugePages_Surp`
 - **Datadog Queries:**
+
   ```
   # Total hugepages
   avg:system.memory.huge_pages{state:total}
@@ -325,11 +366,13 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** Only exported if HugePages_Total > 0.
 
 #### system.memory.huge_pages.bytes
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Description:** Total memory consumed by huge pages (instantaneous value)
 - **Source:** `MemoryStats.Hugetlb`
 - **Datadog Query:**
+
   ```
   # HugeTLB memory
   avg:system.memory.huge_pages.bytes{*}
@@ -338,9 +381,11 @@ Source: `MemoryStats` from `/proc/meminfo` and `/proc/vmstat`
 **Note:** Only exported if HugePages_Total > 0. Includes all hugepage sizes.
 
 ### CPU Metrics
+
 Source: `CPUStats` from `/proc/stat`
 
 #### system.cpu.utilization
+
 - **Type:** Gauge (Float64)
 - **Unit:** `1` (ratio 0.0-1.0, not percentage)
 - **Attributes:**
@@ -353,6 +398,7 @@ Source: `CPUStats` from `/proc/stat`
     - `steal` - Time stolen in virtualized environment
 - **Description:** CPU time distribution as fraction of total CPU time
 - **Datadog Queries:**
+
   ```
   # CPU 0 user utilization as percentage
   avg:system.cpu.utilization{cpu:0,state:user} * 100
@@ -367,11 +413,13 @@ Source: `CPUStats` from `/proc/stat`
 **Note:** Values are fractions (0.0-1.0), multiply by 100 for percentages.
 
 ### Disk I/O Metrics
+
 Source: `DiskStats` from `/proc/diskstats`
 
 **Delta Calculation:** This collector uses delta calculations by default. Counters receive increments between collections, not cumulative values. See [Delta Calculation Requirements](#delta-calculation-requirements) for details.
 
 #### system.disk.operations
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (operations)
 - **Attributes:**
@@ -380,6 +428,7 @@ Source: `DiskStats` from `/proc/diskstats`
 - **Description:** Completed disk I/O operations (delta since last collection)
 - **Source:** `DiskStats.Delta.ReadsCompleted`, `DiskStats.Delta.WritesCompleted`
 - **Datadog Queries:**
+
   ```
   # Read IOPS on sda
   rate(system.disk.operations{device:sda,direction:read})
@@ -394,6 +443,7 @@ Source: `DiskStats` from `/proc/diskstats`
 **Note:** Use `rate()` function to convert deltas to operations per second.
 
 #### system.disk.operations.merged
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (operations)
 - **Attributes:**
@@ -402,6 +452,7 @@ Source: `DiskStats` from `/proc/diskstats`
 - **Description:** Disk I/O operations merged before queuing (delta since last collection)
 - **Source:** `DiskStats.Delta.ReadsMerged`, `DiskStats.Delta.WritesMerged`
 - **Datadog Queries:**
+
   ```
   # Merge efficiency ratio (merged ops / total ops)
   rate(system.disk.operations.merged{device:sda,direction:read}) /
@@ -414,6 +465,7 @@ Source: `DiskStats` from `/proc/diskstats`
 **Note:** High merge ratios indicate sequential I/O patterns and effective I/O scheduler optimization.
 
 #### system.disk.io
+
 - **Type:** Counter (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:**
@@ -422,6 +474,7 @@ Source: `DiskStats` from `/proc/diskstats`
 - **Description:** Disk I/O bytes transferred (delta since last collection, sectors × 512)
 - **Source:** `DiskStats.Delta.SectorsRead * 512`, `DiskStats.Delta.SectorsWritten * 512`
 - **Datadog Queries:**
+
   ```
   # Read throughput in bytes/sec
   rate(system.disk.io{device:sda,direction:read})
@@ -434,6 +487,7 @@ Source: `DiskStats` from `/proc/diskstats`
   ```
 
 #### system.disk.io.time
+
 - **Type:** Counter (Int64)
 - **Unit:** `ms` (milliseconds)
 - **Attributes:**
@@ -442,6 +496,7 @@ Source: `DiskStats` from `/proc/diskstats`
 - **Description:** Time spent on disk I/O operations (delta since last collection)
 - **Source:** `DiskStats.Delta.ReadTime`, `DiskStats.Delta.WriteTime`
 - **Datadog Queries:**
+
   ```
   # Average read latency (ms per operation)
   rate(system.disk.io.time{device:sda,direction:read}) /
@@ -458,6 +513,7 @@ Source: `DiskStats` from `/proc/diskstats`
 **Note:** Average latency calculation is `time / operations`. Values >> 10ms may indicate I/O bottlenecks.
 
 #### system.disk.io.in_progress
+
 - **Type:** Gauge (Int64)
 - **Unit:** `1` (operations)
 - **Attributes:**
@@ -465,6 +521,7 @@ Source: `DiskStats` from `/proc/diskstats`
 - **Description:** I/O operations currently in progress (instantaneous value)
 - **Source:** `DiskStats.IOsInProgress`
 - **Datadog Queries:**
+
   ```
   # Current queue depth
   avg:system.disk.io.in_progress{device:sda}
@@ -479,6 +536,7 @@ Source: `DiskStats` from `/proc/diskstats`
 **Note:** High values indicate disk saturation. This is a gauge (not a counter), representing the current queue depth.
 
 #### system.disk.io.active_time
+
 - **Type:** Counter (Int64)
 - **Unit:** `ms` (milliseconds)
 - **Attributes:**
@@ -486,6 +544,7 @@ Source: `DiskStats` from `/proc/diskstats`
 - **Description:** Time disk was active doing I/O (delta since last collection)
 - **Source:** `DiskStats.Delta.IOTime`
 - **Datadog Queries:**
+
   ```
   # Disk utilization percentage (active time / collection interval)
   rate(system.disk.io.active_time{device:sda}) / 10  # Assuming 10s collection interval
@@ -497,6 +556,7 @@ Source: `DiskStats` from `/proc/diskstats`
 **Note:** IOTime is incremented when any I/O is in progress. Divide by collection interval (ms) to get utilization ratio.
 
 #### system.disk.io.weighted_time
+
 - **Type:** Counter (Int64)
 - **Unit:** `ms` (milliseconds)
 - **Attributes:**
@@ -504,6 +564,7 @@ Source: `DiskStats` from `/proc/diskstats`
 - **Description:** Weighted time spent on disk I/O (delta since last collection)
 - **Source:** `DiskStats.Delta.WeightedIOTime`
 - **Datadog Queries:**
+
   ```
   # Average weighted queue depth
   rate(system.disk.io.weighted_time{device:sda}) /
@@ -516,11 +577,13 @@ Source: `DiskStats` from `/proc/diskstats`
 **Note:** WeightedIOTime accumulates based on queue depth. Higher values indicate deeper I/O queues and potential saturation.
 
 ### Network Metrics
+
 Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 
 **Delta Calculation:** This collector uses delta calculations by default. Counters receive increments between collections, not cumulative values. See [Delta Calculation Requirements](#delta-calculation-requirements) for details.
 
 #### system.network.io
+
 - **Type:** Counter (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:**
@@ -529,6 +592,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 - **Description:** Network bytes transferred (delta since last collection)
 - **Source:** `NetworkStats.Delta.RxBytes`, `NetworkStats.Delta.TxBytes`
 - **Datadog Queries:**
+
   ```
   # Receive bandwidth on eth0 in Mbps
   rate(system.network.io{device:eth0,direction:receive}) * 8 / 1000000
@@ -543,6 +607,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 **Note:** Use `rate()` to convert deltas to bytes per second, then multiply by 8 and divide by 1,000,000 for Mbps.
 
 #### system.network.packets
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (packets)
 - **Attributes:**
@@ -551,6 +616,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 - **Description:** Network packets transferred (delta since last collection)
 - **Source:** `NetworkStats.Delta.RxPackets`, `NetworkStats.Delta.TxPackets`
 - **Datadog Queries:**
+
   ```
   # Packets per second on eth0
   rate(system.network.packets{device:eth0,direction:receive})
@@ -563,6 +629,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
   ```
 
 #### system.network.errors
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (errors)
 - **Attributes:**
@@ -571,6 +638,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 - **Description:** Network transmission errors (delta since last collection)
 - **Source:** `NetworkStats.Delta.RxErrors`, `NetworkStats.Delta.TxErrors`
 - **Datadog Queries:**
+
   ```
   # Error rate on eth0
   rate(system.network.errors{device:eth0,direction:receive})
@@ -586,6 +654,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 **Note:** High error rates (>0.1%) may indicate hardware issues or network congestion.
 
 #### system.network.dropped
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (packets)
 - **Attributes:**
@@ -594,6 +663,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 - **Description:** Network packets dropped by the kernel (delta since last collection)
 - **Source:** `NetworkStats.Delta.RxDropped`, `NetworkStats.Delta.TxDropped`
 - **Datadog Queries:**
+
   ```
   # Dropped packet rate
   rate(system.network.dropped{device:eth0,direction:receive})
@@ -609,6 +679,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 **Note:** Drops indicate the kernel couldn't process packets fast enough. Common causes: buffer overflow, resource limits, or application not reading data quickly enough.
 
 #### system.network.interface.speed
+
 - **Type:** Gauge (Int64)
 - **Unit:** `Mbit/s` (megabits per second)
 - **Attributes:**
@@ -616,6 +687,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 - **Description:** Network interface link speed (instantaneous value)
 - **Source:** `NetworkStats.Speed` from `/sys/class/net/[interface]/speed`
 - **Datadog Queries:**
+
   ```
   # Current link speed
   avg:system.network.interface.speed{device:eth0}
@@ -627,6 +699,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 **Note:** Value is 0 if link is down or speed detection not supported. This is a gauge (not a counter).
 
 #### system.network.interface.up
+
 - **Type:** Gauge (Int64)
 - **Unit:** `1` (binary state)
 - **Attributes:**
@@ -634,6 +707,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 - **Description:** Network interface operational state: 1 if up, 0 if down (instantaneous value)
 - **Source:** `NetworkStats.OperState` from `/sys/class/net/[interface]/operstate`
 - **Datadog Queries:**
+
   ```
   # Interface status
   avg:system.network.interface.up{device:eth0}
@@ -648,6 +722,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 **Note:** Binary gauge for easier alerting (0/1 instead of string states).
 
 #### system.network.interface.carrier
+
 - **Type:** Gauge (Int64)
 - **Unit:** `1` (binary state)
 - **Attributes:**
@@ -655,6 +730,7 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 - **Description:** Network interface carrier detection: 1 if carrier detected, 0 if not (instantaneous value)
 - **Source:** `NetworkStats.LinkDetected` from `/sys/class/net/[interface]/carrier`
 - **Datadog Queries:**
+
   ```
   # Carrier status
   avg:system.network.interface.carrier{device:eth0}
@@ -669,9 +745,11 @@ Source: `NetworkStats` from `/proc/net/dev` and `/sys/class/net/[interface]/`
 **Note:** Carrier detection indicates physical layer connectivity (cable connected, link negotiation successful).
 
 ### TCP Connection Metrics
+
 Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/proc/net/netstat`
 
 #### system.network.connections
+
 - **Type:** Gauge (Int64)
 - **Unit:** `1` (connections)
 - **Attributes:**
@@ -689,6 +767,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
     - `CLOSING` - Simultaneous close
 - **Description:** Current TCP connection count by state
 - **Datadog Queries:**
+
   ```
   # Active connections
   avg:system.network.connections{protocol:tcp,state:ESTABLISHED}
@@ -704,6 +783,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   ```
 
 #### system.network.tcp.connection.opens
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (connections)
 - **Attributes:** `type` - Connection direction:
@@ -711,6 +791,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   - `passive` - Inbound connections accepted by this host
 - **Description:** TCP connection openings by type (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Active connection establishment rate (outbound)
   rate(system.network.tcp.connection.opens{type:active,host.name:my-node})
@@ -728,10 +809,12 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** Active opens reveal outbound connection patterns (detecting unexpected egress); passive opens show inbound traffic distribution (load balancing, service health).
 
 #### system.network.tcp.connection.attempt_fails
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (connections)
 - **Description:** Failed TCP connection attempts (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Connection failure rate
   rate(system.network.tcp.connection.attempt_fails{host.name:my-node})
@@ -743,10 +826,12 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** Spikes indicate network unreachability, firewall blocks, or service unavailability.
 
 #### system.network.tcp.connection.estab_resets
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (resets)
 - **Description:** TCP resets from established state (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Reset rate
   rate(system.network.tcp.connection.estab_resets{host.name:*})
@@ -758,10 +843,12 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** High reset rates suggest application crashes, network issues, or aggressive connection timeouts.
 
 #### system.network.tcp.connection.established
+
 - **Type:** Gauge (Int64)
 - **Unit:** `1` (connections)
 - **Description:** Current number of established TCP connections (instantaneous)
 - **Datadog Queries:**
+
   ```
   # Current established connections
   avg:system.network.tcp.connection.established{host.name:my-node}
@@ -773,6 +860,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Note:** Different from `system.network.connections{state:ESTABLISHED}` - this is a dedicated gauge from `/proc/net/snmp` CurrEstab field.
 
 #### system.network.tcp.segments
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (segments)
 - **Attributes:** `direction` - Traffic direction:
@@ -780,6 +868,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   - `out` - Segments sent
 - **Description:** TCP segments transferred (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Inbound segment rate
   rate(system.network.tcp.segments{direction:in,host.name:my-node})
@@ -792,10 +881,12 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   ```
 
 #### system.network.tcp.retrans_segs
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (segments)
 - **Description:** TCP segments retransmitted (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Retransmission rate
   rate(system.network.tcp.retrans_segs{host.name:my-node})
@@ -808,6 +899,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** Retransmission ratio > 1-2% suggests packet loss, congestion, or network path issues.
 
 #### system.network.tcp.errors
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (errors)
 - **Attributes:** `type` - Error type:
@@ -816,6 +908,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   - `checksum_errors` - Segments with checksum failures
 - **Description:** TCP errors by type (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Inbound segment errors
   rate(system.network.tcp.errors{type:in_errors})
@@ -830,6 +923,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** Checksum errors may indicate faulty NICs, cables, or switches; RST errors suggest abrupt connection terminations.
 
 #### system.network.tcp.syncookies
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (cookies)
 - **Attributes:** `result` - SYN cookie result:
@@ -838,6 +932,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   - `failed` - SYN cookies failed validation
 - **Description:** SYN cookies for SYN flood protection (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # SYN flood detection - cookies being sent
   rate(system.network.tcp.syncookies{result:sent})
@@ -853,6 +948,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** Non-zero `sent` rate indicates SYN flood attack or listen queue saturation; high `failed` rate suggests spoofed SYN packets.
 
 #### system.network.tcp.listen_issues
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (events)
 - **Attributes:** `type` - Issue type:
@@ -860,6 +956,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   - `drops` - Connections dropped due to queue saturation
 - **Description:** TCP listen queue issues (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Listen queue overflow rate
   rate(system.network.tcp.listen_issues{type:overflows})
@@ -874,6 +971,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** Non-zero rates indicate `somaxconn` or application backlog too small; tune `net.core.somaxconn` and application listen backlog.
 
 #### system.network.tcp.retrans_detail
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (retransmissions)
 - **Attributes:** `type` - Retransmission type:
@@ -882,6 +980,7 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
   - `slow_start` - Slow start retransmissions
 - **Description:** TCP retransmissions by recovery mechanism (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Fast retransmissions (typical recovery)
   rate(system.network.tcp.retrans_detail{type:fast})
@@ -896,10 +995,12 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** High `fast` retrans is normal under congestion; high `lost` retrans indicates severe packet loss or latency spikes.
 
 #### system.network.tcp.timeouts
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (timeouts)
 - **Description:** TCP retransmission timeouts (cumulative since boot)
 - **Datadog Queries:**
+
   ```
   # Timeout rate
   rate(system.network.tcp.timeouts{host.name:my-node})
@@ -911,23 +1012,28 @@ Source: `TCPStats` from `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/p
 **Operational insight:** Timeouts indicate severe packet loss or very high latency; investigate network path quality.
 
 ### System Activity Metrics
+
 Source: `SystemStats` from `/proc/stat`
 
 #### system.interrupts
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (interrupts)
 - **Description:** Total hardware interrupts serviced (cumulative since boot)
 - **Datadog Query:**
+
   ```
   # Interrupts per second
   rate(system.interrupts{host.name:my-node})
   ```
 
 #### system.context_switches
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (switches)
 - **Description:** Total context switches (cumulative since boot)
 - **Datadog Query:**
+
   ```
   # Context switches per second
   rate(system.context_switches{host.name:*})
@@ -937,9 +1043,11 @@ Source: `SystemStats` from `/proc/stat`
   ```
 
 ### Kernel Message Metrics
+
 Source: `KernelMessage` from `/dev/kmsg`
 
 #### system.kernel.messages
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (messages)
 - **Attributes:** `severity` - Kernel log severity:
@@ -953,6 +1061,7 @@ Source: `KernelMessage` from `/dev/kmsg`
   - `severity_7` - Debug
 - **Description:** Kernel log message counts by severity
 - **Datadog Queries:**
+
   ```
   # Error messages per second
   rate(system.kernel.messages{severity:severity_3})
@@ -969,11 +1078,13 @@ Source: `KernelMessage` from `/dev/kmsg`
 **Note:** Kernel messages are also exported as OTEL logs for full message content.
 
 ### NUMA Metrics
+
 Source: `NUMAStatistics` from `/sys/devices/system/node/`
 
 **Delta Calculation:** This collector uses delta calculations for counter metrics. Counters receive increments between collections, not cumulative values. See [Delta Calculation Requirements](#delta-calculation-requirements) for details.
 
 #### system.memory.numa.usage
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:**
@@ -982,6 +1093,7 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 - **Description:** NUMA node memory usage by type (instantaneous value)
 - **Source:** `NUMANodeStatistics.MemFree`, `NUMANodeStatistics.MemUsed`
 - **Datadog Queries:**
+
   ```
   # Free memory on NUMA node 0
   avg:system.memory.numa.usage{numa_node:0,type:free}
@@ -999,6 +1111,7 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 **Note:** Only exported when NUMA is enabled on the system. Each NUMA node has separate free and used memory values.
 
 #### system.memory.numa.pages
+
 - **Type:** Gauge (Int64)
 - **Unit:** `By` (bytes)
 - **Attributes:**
@@ -1007,6 +1120,7 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 - **Description:** NUMA node memory pages by type (instantaneous value)
 - **Source:** `NUMANodeStatistics.FilePages`, `NUMANodeStatistics.AnonPages`
 - **Datadog Queries:**
+
   ```
   # File-backed pages on NUMA node 0
   avg:system.memory.numa.pages{numa_node:0,type:file}
@@ -1025,6 +1139,7 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 **Note:** File pages are disk-backed (page cache), while anonymous pages are not backed by disk (application heap/stack).
 
 #### system.memory.numa.events
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (pages)
 - **Attributes:**
@@ -1037,6 +1152,7 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 - **Description:** NUMA memory allocation events by type (delta since last collection)
 - **Source:** `NUMANodeStatistics.Delta.NumaHit`, `Delta.NumaMiss`, `Delta.NumaForeign`, `Delta.InterleaveHit`
 - **Datadog Queries:**
+
   ```
   # Allocation hit rate per node (successful allocations)
   rate(system.memory.numa.events{type:hit}) by {numa_node}
@@ -1059,6 +1175,7 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 **Operational insight:** High miss rates indicate NUMA node memory pressure. Misses force allocations on remote nodes, degrading performance. Foreign allocations indicate cross-node memory access patterns.
 
 #### system.memory.numa.locality
+
 - **Type:** Counter (Int64)
 - **Unit:** `1` (pages)
 - **Attributes:**
@@ -1069,6 +1186,7 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 - **Description:** NUMA memory allocation locality by type (delta since last collection)
 - **Source:** `NUMANodeStatistics.Delta.LocalNode`, `Delta.OtherNode`
 - **Datadog Queries:**
+
   ```
   # Local allocation rate (optimal NUMA locality)
   rate(system.memory.numa.locality{type:local_node}) by {numa_node}
@@ -1100,18 +1218,21 @@ Source: `NUMAStatistics` from `/sys/devices/system/node/`
 ### Why Logs Instead of Metrics?
 
 Process data is fundamentally better suited for logs:
+
 - **High-dimensional** (24+ fields per process)
 - **Transient** (PIDs change constantly)
 - **Contextual** (needs full command lines, paths)
 - **Snapshot-based** (periodic state, not continuous trends)
 
 **Metrics approach problems:**
+
 - 100 processes × 10 metrics = 1,000 series per node
 - 100-node cluster = 100,000 series = **$5,000-15,000/month** (unacceptable cost)
 - PID churn creates new series constantly
 - Can't include rich context (command lines, etc.)
 
 **Logs approach benefits:**
+
 - ✅ No cardinality problem (logs ≠ time series)
 - ✅ Full process details (all 24+ fields)
 - ✅ Cost-effective (~$12-43/month for 100 nodes)
@@ -1255,6 +1376,7 @@ The agent implements "`top`-like" behavior: every 30s (configurable), the **Proc
 | **Estimated cost** (Datadog) | **$12-43/month** |
 
 **vs Metrics Approach:**
+
 - Naive (all processes): $5,000-15,000/month (100,000 series)
 - Tiered (filtered): $21-72/month (14,500 series, limited context)
 - **Logs (implemented)**: $12-43/month (full context, no cardinality) ✅
@@ -1409,6 +1531,7 @@ All OTEL counter metrics exported by the Antimetal Agent use **delta values** ra
 **Why Delta Mode is Required:**
 
 OpenTelemetry counters expect:
+
 ```go
 counter.Add(ctx, 10)  // "10 new events since last collection"
 counter.Add(ctx, 5)   // "5 more new events"
@@ -1416,6 +1539,7 @@ counter.Add(ctx, 5)   // "5 more new events"
 ```
 
 Without delta calculations:
+
 ```go
 counter.Add(ctx, 1000)  // Cumulative value from /proc
 counter.Add(ctx, 1010)  // Next cumulative value
@@ -1432,6 +1556,7 @@ performance.DefaultDeltaConfig()
 ```
 
 This ensures all counter metrics use delta values:
+
 - TCP counters: `stats.Delta.ActiveOpens`, `stats.Delta.RetransSegs`, etc.
 - Disk counters: `stats.Delta.ReadsCompleted`, `stats.Delta.SectorsRead`, etc.
 - Network counters: `stats.Delta.RxBytes`, `stats.Delta.TxPackets`, etc.
@@ -1440,11 +1565,13 @@ This ensures all counter metrics use delta values:
 ### Gauge vs Counter Behavior
 
 **Gauges** use instantaneous values (no delta calculation needed):
+
 - `system.network.connections{state:ESTABLISHED}` - current connection count
 - `system.network.tcp.connection.established` - current established count
 - `system.memory.usage{state:free}` - current free memory
 
 **Counters** use delta values (change since last collection):
+
 - `system.network.tcp.connection.opens` - new connections opened (delta)
 - `system.disk.operations` - new I/O operations completed (delta)
 - `system.network.tcp.retrans_segs` - new retransmissions (delta)
@@ -1452,6 +1579,7 @@ This ensures all counter metrics use delta values:
 ### First Collection Behavior
 
 On the **first collection**, delta data is not available (`stats.Delta == nil`):
+
 - Counter metrics are **skipped** (no baseline for delta calculation)
 - Gauge metrics are **exported** (instantaneous values don't need history)
 - Subsequent collections export counter deltas normally
@@ -1462,13 +1590,16 @@ The performance collectors use `DeltaCalculator` to compute deltas:
 
 1. **Store previous values** in collector state
 2. **Calculate delta** on each collection:
+
    ```go
    delta = currentValue - previousValue
    ```
+
 3. **Handle counter resets** (e.g., system reboot):
    - If `currentValue < previousValue`, counter reset detected
    - Delta calculation skipped, new baseline established
 4. **Time-based rates** (optional):
+
    ```go
    ratePerSec = delta / collectionInterval.Seconds()
    ```
@@ -1489,6 +1620,7 @@ increase(system.network.tcp.connection.opens{type:active}[5m])
 ```
 
 This matches industry-standard observability platforms where:
+
 - Counters are always monotonically increasing
 - `rate()` is used to calculate per-second rates
 - The platform handles aggregation and rollups
@@ -1496,14 +1628,17 @@ This matches industry-standard observability platforms where:
 ### Troubleshooting Delta Issues
 
 **Symptom:** Counter metrics not appearing
+
 - **Cause:** Delta mode disabled or first collection
 - **Solution:** Verify `DeltaConfig.Mode == DeltaModeEnabled` in logs
 
 **Symptom:** Counter values seem too high
+
 - **Cause:** Using cumulative values instead of deltas (bug)
 - **Solution:** Check transformer uses `stats.Delta.*` not `stats.*`
 
 **Symptom:** Gaps in counter data after restarts
+
 - **Cause:** Expected behavior - delta calculation resets baseline
 - **Solution:** Normal; counters resume after second collection
 
@@ -1512,6 +1647,7 @@ This matches industry-standard observability platforms where:
 ### Metric Not Appearing in Datadog
 
 1. **Check telemetry distro filter:**
+
    ```
    telemetry.distro.name:antimetal-agent
    ```
@@ -1536,6 +1672,7 @@ If Datadog shows cardinality warnings:
 - **Network metrics:** High cardinality from `device` tag
 
 **Solution:** Use aggregation and filtering to reduce cardinality:
+
 ```datadog
 # Instead of: avg:system.cpu.utilization{*} by {cpu}
 # Use:        avg:system.cpu.utilization{*}  # Aggregate across CPUs

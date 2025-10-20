@@ -35,7 +35,7 @@ graph TB
         EventRouter --- Indices
         RelationshipManager --- Indices
     end
-```
+```text
 
 ## Core Interfaces
 
@@ -64,7 +64,7 @@ type Store interface {
     Run(ctx context.Context) error
     Close() error
 }
-```
+```text
 
 ### Resource Model
 
@@ -97,7 +97,7 @@ type ResourceRef struct {
     Name      string  // Resource name
     UID       string  // Unique identifier
 }
-```
+```text
 
 ### Relationship Model
 
@@ -123,7 +123,7 @@ message OwnerReference {
 message PodNodeBinding {
     string node_name = 1;
 }
-```
+```text
 
 ## Event System
 
@@ -143,7 +143,7 @@ type Event struct {
     Resource *Resource
     Previous *Resource  // For updates
 }
-```
+```text
 
 ### Subscription Pattern
 
@@ -168,7 +168,7 @@ for event := range events {
         fmt.Printf("Pod deleted: %s\n", event.Resource.Ref.Name)
     }
 }
-```
+```text
 
 ### Event Routing
 
@@ -194,7 +194,7 @@ func (r *eventRouter) route(event Event) {
         }
     }
 }
-```
+```text
 
 ## Storage Implementation
 
@@ -202,12 +202,12 @@ func (r *eventRouter) route(event Event) {
 
 Resources are stored with structured keys:
 
-```
+```text
 /resources/{group}/{version}/{kind}/{namespace}/{name} --> Resource
 /indices/type/{group}/{version}/{kind} --> ResourceRef set
 /indices/namespace/{namespace} --> ResourceRef set
 /relationships/{subject_key}/{predicate_type} --> Relationship set
-```
+```text
 
 ### Transaction Handling
 
@@ -249,7 +249,7 @@ func (s *store) UpdateResource(rsrc *Resource) error {
         return nil
     })
 }
-```
+```text
 
 ### Index Management
 
@@ -283,7 +283,7 @@ func (s *store) updateTypeIndex(txn *badger.Txn, ref *ResourceRef, add bool) err
     
     return s.setIndex(txn, key, refs)
 }
-```
+```text
 
 ## Relationship Management
 
@@ -304,7 +304,7 @@ relationship := &Relationship{
 }
 
 err := store.AddRelationships(relationship)
-```
+```text
 
 ### Querying Relationships
 
@@ -322,7 +322,7 @@ relationships, err := store.GetRelationships(
     podRef,         // Object
     &OwnerReference{},
 )
-```
+```text
 
 ### Relationship Indexing
 
@@ -330,7 +330,7 @@ relationships, err := store.GetRelationships(
 // Bidirectional indexing for fast queries
 /relationships/subject/{subject_key}/{predicate_type} --> [objects]
 /relationships/object/{object_key}/{predicate_type} --> [subjects]
-```
+```text
 
 ## Performance Optimization
 
@@ -346,7 +346,7 @@ type store struct {
     namespaceIndex map[string][]*ResourceRef
     indexMu        sync.RWMutex
 }
-```
+```text
 
 ### Batch Operations
 
@@ -369,7 +369,7 @@ func (s *store) AddResourcesBatch(resources []*Resource) error {
     
     return batch.Flush()
 }
-```
+```text
 
 ### Query Optimization
 
@@ -416,7 +416,7 @@ func (s *store) ListResources(typeDef *TypeDescriptor, opts ...ListOption) ([]*R
     
     return resources, err
 }
-```
+```text
 
 ## Integration Examples
 
@@ -486,7 +486,7 @@ func (r *PodReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
     
     return ctrl.Result{}, nil
 }
-```
+```text
 
 ### Custom Integration
 
@@ -528,7 +528,7 @@ events := store.Subscribe(&TypeDescriptor{
 for event := range events {
     // Handle events
 }
-```
+```text
 
 ## Configuration
 
@@ -562,7 +562,7 @@ func DefaultConfig() Config {
         GCInterval:      5 * time.Minute,
     }
 }
-```
+```text
 
 ## Best Practices
 
@@ -615,7 +615,7 @@ var (
         },
     )
 )
-```
+```text
 
 ## Troubleshooting
 
