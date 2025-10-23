@@ -62,6 +62,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 #### eBPF Collectors
 
+- [Profiler Collector](Profiler-Collector) - CPU profiling with hardware PMU and software events
 - [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
 
 #### Advanced Monitoring
@@ -79,6 +80,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Getting Started](Getting-Started) - Quick start guide
 - [Integration Guide](Integration-Guide) - Complete integration guide for infrastructure and monitoring
 - [Configuration Guide](Configuration-Guide) - All configuration options
+- [ProfileCollectionConfig](ProfileCollectionConfig) - eBPF profiler configuration via YAML/JSON files
 - [Environment Configuration](Environment-Configuration) - Environment variables and host path configuration
 - [Custom Collectors](Custom-Collectors) - Build your own collectors
 - [Cloud Providers](Cloud-Providers) - Multi-cloud support and provider abstractions

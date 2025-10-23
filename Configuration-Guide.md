@@ -217,6 +217,93 @@ spec:
 # - health on :8081
 ```
 
+## ProfileCollectionConfig (eBPF Profiler)
+
+The System Agent supports eBPF-based CPU profiling through ProfileCollectionConfig files. This allows configuration of profiling parameters without code changes.
+
+### Basic Configuration
+
+```yaml
+apiVersion: antimetal.com/v1
+kind: ProfileCollectionConfig
+metadata:
+  name: cpu-profiling
+spec:
+  event_name: "cpu-cycles"      # Required: perf event to sample
+  sample_period: 1000000         # Optional: sampling frequency
+  interval_seconds: 60           # Optional: profile emission interval
+```
+
+### Configuration Options
+
+| Field | Description | Default | Example |
+|-------|-------------|---------|---------|
+| `event_name` | Perf event to sample | None (required) | `cpu-cycles`, `cpu-clock` |
+| `sample_period` | Sampling frequency | Event-dependent | `1000000` (hardware), `10000000` (software) |
+| `interval_seconds` | Profile emission interval | `60` | `30`, `120` |
+
+### Hardware vs Software Events
+
+**Hardware Events** (bare metal only):
+- `cpu-cycles`, `instructions`, `cache-misses`
+- Require PMU access
+- Lower overhead, higher accuracy
+
+**Software Events** (work everywhere):
+- `cpu-clock`, `task-clock`, `page-faults`
+- Work in VMs and containers
+- Slightly higher overhead
+
+### Deployment Examples
+
+#### Bare Metal Profiling
+
+```yaml
+# /etc/antimetal/configs/profile-hardware.yaml
+apiVersion: antimetal.com/v1
+kind: ProfileCollectionConfig
+metadata:
+  name: profile-hardware
+spec:
+  event_name: "cpu-cycles"
+  sample_period: 1000000
+  interval_seconds: 60
+```
+
+#### VM/Container Profiling
+
+```yaml
+# /etc/antimetal/configs/profile-software.yaml
+apiVersion: antimetal.com/v1
+kind: ProfileCollectionConfig
+metadata:
+  name: profile-software
+spec:
+  event_name: "cpu-clock"
+  sample_period: 10000000  # 10ms
+  interval_seconds: 30
+```
+
+### Multiple Event Profiling
+
+Create separate config files for each event:
+
+```bash
+# Deploy multiple profilers
+ls /etc/antimetal/configs/
+profile-cycles.yaml
+profile-instructions.yaml
+profile-cache.yaml
+```
+
+### Configuration Management
+
+- Place configs in `/etc/antimetal/configs/` or `/var/lib/antimetal/configs/`
+- Supports hot-reloading (add/modify/remove files dynamically)
+- Validates configuration on load
+
+For complete ProfileCollectionConfig documentation, see [ProfileCollectionConfig](ProfileCollectionConfig).
+
 ## Configuration Best Practices
 
 ### 1. API Key Security

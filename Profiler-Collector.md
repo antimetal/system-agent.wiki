@@ -124,6 +124,49 @@ summary, err := profiler.GetEventSummary()
 event, err := profiler.FindEventByName("cpu-cycles")
 ```text
 
+## Configuration
+
+The profiler collector can be configured through two methods:
+
+### File-Based Configuration (Recommended)
+
+The preferred method is using ProfileCollectionConfig files which allow configuration without code changes:
+
+```yaml
+apiVersion: antimetal.com/v1
+kind: ProfileCollectionConfig
+metadata:
+  name: cpu-profiling
+spec:
+  event_name: "cpu-cycles"      # Required: perf event to sample
+  sample_period: 1000000         # Optional: sampling frequency
+  interval_seconds: 60           # Optional: profile emission interval
+```
+
+See [ProfileCollectionConfig](ProfileCollectionConfig) for complete configuration documentation including:
+- Full configuration schema and field descriptions
+- Hardware vs software event selection guide
+- Platform-specific deployment examples
+- Multi-event profiling strategies
+- Configuration management and hot-reloading
+
+### Programmatic Configuration
+
+For direct integration, configure the profiler programmatically:
+
+```go
+config := performance.CollectionConfig{
+    Interval: 60 * time.Second,  // Profile emission interval
+}
+
+profilerConfig := collectors.ProfilerConfig{
+    Event: &collectors.PerfEventConfig{
+        Name:         "cpu-cycles",
+        SamplePeriod: 1000000,  // Sample every 1M cycles
+    },
+}
+```
+
 ## Usage
 
 ### Basic Usage
