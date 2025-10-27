@@ -65,6 +65,14 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Profiler Collector](Profiler-Collector) - CPU profiling with hardware PMU and software events
 - [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
 
+#### Profiling
+
+- [Profiling Consumers](Profiling-Consumers) - Multi-consumer profiling pipeline architecture
+- [Datadog Profiling Integration](Datadog-Profiling-Integration) - Native Datadog Continuous Profiler support
+- [OTLP Profiling Consumer](OTLP-Profiling-Consumer) - Export profiles to OpenTelemetry backends
+- [PerfData Consumer](PerfData-Consumer) - Generate perf.data files for local analysis
+- [ProfileCollectionConfig](ProfileCollectionConfig) - Configure profiling via YAML/JSON files
+
 #### Advanced Monitoring
 
 - [Memory Monitoring](Memory-Monitoring) - Memory pressure detection and analysis
@@ -80,7 +88,6 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 - [Getting Started](Getting-Started) - Quick start guide
 - [Integration Guide](Integration-Guide) - Complete integration guide for infrastructure and monitoring
 - [Configuration Guide](Configuration-Guide) - All configuration options
-- [ProfileCollectionConfig](ProfileCollectionConfig) - eBPF profiler configuration via YAML/JSON files
 - [Environment Configuration](Environment-Configuration) - Environment variables and host path configuration
 - [Custom Collectors](Custom-Collectors) - Build your own collectors
 - [Cloud Providers](Cloud-Providers) - Multi-cloud support and provider abstractions

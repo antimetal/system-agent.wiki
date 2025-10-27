@@ -353,7 +353,7 @@ uname -r
 
 ## Integration with System Agent
 
-The profiler integrator with the performance monitoring system:
+The profiler integrates with the performance monitoring system:
 
 ```go
 // Registered automatically via init()
@@ -383,6 +383,16 @@ type ProfileStats struct {
     Processes      map[int32]ProfileProcess
 }
 ```text
+
+### Profiling Consumers
+
+The ProfileStats data is distributed to multiple specialized consumers that handle format conversion and export:
+
+- **[Datadog Consumer](Datadog-Profiling-Integration)**: Converts to pprof format and uploads to Datadog Continuous Profiler
+- **[OTLP Consumer](OTLP-Profiling-Consumer)**: Exports to OpenTelemetry-compatible backends (Grafana Pyroscope, Jaeger)
+- **[PerfData Consumer](PerfData-Consumer)**: Writes perf.data files for local analysis with Linux perf tools
+
+See [Profiling-Consumers](Profiling-Consumers) for the complete consumer architecture documentation.
 
 ## Current Limitations
 
