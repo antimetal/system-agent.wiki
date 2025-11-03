@@ -1,6 +1,6 @@
 # Architecture Overview
 
-The Antimetal System Agent is built with a modular, event-driven architecture designed for reliability, performance, and extensibility.
+The Antimetal System Agent is built with a modular, event-driven architecture designed for reliability, performance, and extensibility. The agent supports both Kubernetes and standalone (non-Kubernetes) deployment modes.
 
 ## Core Design Principles
 
@@ -9,6 +9,7 @@ The Antimetal System Agent is built with a modular, event-driven architecture de
 3. **Cloud-Agnostic Design** - Abstractions allow for multiple cloud providers
 4. **Fault Tolerance** - Automatic recovery and retry mechanisms throughout
 5. **Performance First** - Efficient batching, caching, and concurrent processing
+6. **Flexible Deployment** - Runs in Kubernetes clusters or standalone on bare metal/VMs
 
 ## High-Level Architecture
 
@@ -63,6 +64,23 @@ graph TB
     ContainerManager --> ContainerRuntimes
 ```
 
+## Deployment Modes
+
+The System Agent supports two deployment modes controlled by the `--enable-kubernetes-controller` flag:
+
+### Kubernetes Mode (Default)
+- **Enabled**: K8s controller, K8s intake worker, leader election
+- **Use Case**: Monitoring Kubernetes clusters
+- **Components**: Full component set including Kubernetes integration
+
+### Standalone Mode
+- **Enabled**: Hardware manager, container manager, performance collectors
+- **Disabled**: K8s controller, K8s intake worker, leader election
+- **Use Case**: Bare metal servers, VMs, edge devices
+- **Components**: System monitoring without Kubernetes dependencies
+
+For detailed information, see [Deployment Modes](Deployment-Modes).
+
 ## Component Overview
 
 ### 1. Main Controller (`cmd/main.go`)
@@ -70,12 +88,14 @@ graph TB
 The orchestrator that initializes and manages all components:
 
 - Parses configuration and command-line flags
-- Sets up the controller-runtime manager
+- Sets up the controller-runtime manager (Kubernetes mode only)
 - Initializes the resource store and all managers
-- Starts all subsystems
+- Starts all subsystems based on deployment mode
 - Manages graceful shutdown
 
 ### 2. Kubernetes Controller (`internal/kubernetes/agent`)
+
+*Active only in Kubernetes mode (`--enable-kubernetes-controller=true`)*
 
 Monitors Kubernetes resources using the controller-runtime framework:
 

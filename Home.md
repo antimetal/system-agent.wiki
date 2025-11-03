@@ -101,6 +101,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 ### Deployment & Operations
 
+- [Deployment Modes](Deployment-Modes) - Kubernetes and standalone deployment options
 - [Kubernetes Deployment](Kubernetes-Deployment) - Deploy to K8s
 - [Configuration Options](Configuration-Options) - Runtime configuration
 - [Security Considerations](Security-Considerations) - Security best practices
@@ -128,10 +129,10 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 ## 🎯 What is the Antimetal System Agent?
 
-The Antimetal System Agent is a sophisticated Kubernetes controller that bridges your infrastructure with the Antimetal platform. It provides:
+The Antimetal System Agent is a sophisticated monitoring agent that bridges your infrastructure with the Antimetal platform. It supports both Kubernetes clusters and standalone Linux environments, providing:
 
-- **Real-time Kubernetes resource monitoring** - Tracks pods, nodes, deployments, and more
-- **Comprehensive performance monitoring** - CPU, memory, network, disk metrics
+- **Real-time Kubernetes resource monitoring** - Tracks pods, nodes, deployments, and more (Kubernetes mode)
+- **Comprehensive performance monitoring** - CPU, memory, network, disk metrics (all modes)
 - **OpenTelemetry metrics export** - Native OTLP gRPC support for modern observability stacks
 - **Multi-cloud support** - Works with EKS, GKE, AKS, and local clusters
 - **Efficient data streaming** - Batched gRPC uploads with automatic recovery

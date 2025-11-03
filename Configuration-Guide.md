@@ -34,7 +34,8 @@ The System Agent uses the following configuration methods:
 
 ```bash
 # Kubernetes Controller
---enable-kubernetes-controller  # Enable K8s resource collection (default: true)
+--enable-kubernetes-controller  # Enable Kubernetes mode (default: true)
+                               # Set to false for standalone mode (bare metal/VMs)
 --kubeconfig string             # Path to kubeconfig (only for out-of-cluster)
 --leader-elect                  # Enable leader election (default: true)
 
@@ -216,6 +217,31 @@ spec:
 # - metrics on :8080
 # - health on :8081
 ```
+
+### Standalone Mode (Non-Kubernetes)
+
+```bash
+# Run on bare metal or VM without Kubernetes
+./system-agent \
+  --intake-api-key="your-api-key" \
+  --enable-kubernetes-controller=false \
+  --data-directory="/var/lib/antimetal" \
+  --hardware-update-interval=5m
+
+# Standalone mode enables:
+# - Hardware manager for system metrics
+# - Container manager for Docker/containerd metrics
+# - Instance intake worker for streaming data
+# - Resource store for local data persistence
+# - Health checks and metrics endpoints
+
+# Standalone mode disables:
+# - Kubernetes controller
+# - Kubernetes intake worker
+# - Leader election
+```
+
+For detailed information about deployment modes, see [Deployment Modes](Deployment-Modes).
 
 ## ProfileCollectionConfig (eBPF Profiler)
 
