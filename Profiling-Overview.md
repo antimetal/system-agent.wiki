@@ -117,6 +117,102 @@ Using this approach further diminishes the work we need to do on customer system
 5. **Optimize**: Fix inefficient code, algorithms
 6. **Verify**: Re-profile to confirm improvement
 
+### Regression Analysis Workflow
+
+Comparing baseline and regressed profiles helps identify performance degradations introduced by code changes, new dependencies, or configuration updates.
+
+**1. Establish Baseline Profile**
+
+Before making changes, capture a profile under normal operating conditions:
+
+```bash
+# Retrieve baseline profile from S3
+aws s3 cp s3://profiles/tenant/host/cpu/baseline-timestamp.pb.gz baseline.pb.gz
+gunzip baseline.pb.gz
+
+# Or capture directly during baseline deployment
+# Profile captured automatically every 30s and aggregated at intake
+```
+
+**2. Deploy Change and Capture Regressed Profile**
+
+After deploying the suspected regression (new code, dependency update, config change):
+
+```bash
+# Wait for steady state (5-10 minutes)
+# Retrieve profile from same time window and load conditions
+aws s3 cp s3://profiles/tenant/host/cpu/regressed-timestamp.pb.gz regressed.pb.gz
+gunzip regressed.pb.gz
+```
+
+**3. Compare Profiles Using pprof Diff**
+
+```bash
+# Generate comparative flame graph
+go tool pprof -http=:8080 -diff_base=baseline.pb regressed.pb
+
+# Text-based comparison (top functions by delta)
+go tool pprof -base=baseline.pb -top regressed.pb
+
+# Focus on specific function
+go tool pprof -base=baseline.pb -list=mypackage.SuspectFunction regressed.pb
+```
+
+**4. Interpret the Comparison**
+
+Look for:
+
+- **New hot functions**: Functions consuming significant CPU that weren't in baseline
+  - Example: `json.Marshal` now appears with 15% samples (was <1%)
+  - Indicates new serialization bottleneck
+
+- **Increased sample counts**: Functions consuming more resources than baseline
+  - Example: `database.Query` increased from 5% to 25%
+  - May indicate N+1 queries or missing indexes
+
+- **Call path changes**: Same function but different callers
+  - Example: `http.Write` called from new middleware layer
+  - Suggests architectural change with overhead
+
+- **Shifted distribution**: Overall resource consumption pattern changed
+  - Example: User code dropped from 60% to 40%, runtime GC increased to 30%
+  - Indicates memory pressure or allocation regression
+
+**5. Example Regression Scenario**
+
+```
+Baseline Profile (v1.2.3):
+  Total samples: 10,000
+  - myapp.ProcessRequest: 3,000 samples (30%)
+  - encoding/json.Marshal: 100 samples (1%)
+  - database.Query: 500 samples (5%)
+
+Regressed Profile (v1.2.4):
+  Total samples: 10,000
+  - myapp.ProcessRequest: 3,200 samples (32%)
+    ↳ encoding/json.Marshal: 1,500 samples (15%)  ← NEW HOTSPOT
+  - database.Query: 500 samples (5%)
+
+Analysis:
+  ProcessRequest increased by 2%, but json.Marshal jumped from 1% to 15%.
+  This indicates a new serialization bottleneck within ProcessRequest.
+
+Investigation:
+  Code change in v1.2.4 added JSON logging on every request.
+
+Resolution:
+  Move to structured logging with conditional verbosity.
+```
+
+**6. Continuous Regression Monitoring**
+
+For production deployments:
+
+- **Automated baselines**: Capture profiles from stable releases (tagged in S3)
+- **Post-deployment comparison**: Compare new deployment profiles against baseline
+- **Threshold alerts**: Alert if key functions exceed baseline by >20%
+- **Historical trends**: Track function-level CPU consumption across versions
+
 ### Key Use Cases
 
 - **Hot Function Identification**: Find functions consuming most CPU time
