@@ -64,6 +64,7 @@ Welcome to the Antimetal System Agent documentation! This wiki provides comprehe
 
 - [Profiler Collector](Profiler-Collector) - CPU profiling with hardware PMU and software events
 - [Execsnoop Collector](Execsnoop-Collector) - Process execution tracking
+- [Profiling Overview](Profiling-Overview) - Function-level CPU profiling concepts and architecture
 
 #### Profiling
 

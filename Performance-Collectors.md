@@ -331,6 +331,7 @@ Planned collectors include:
 
 ## See Also
 
+- [Profiling Overview](Profiling-Overview) - Function-level CPU profiling and comparison with collectors
 - [Architecture Overview](Architecture-Overview) - System design
 - [Custom Collectors](Custom-Collectors) - Building collectors
 - [Configuration Guide](Configuration-Guide) - Configuration options
